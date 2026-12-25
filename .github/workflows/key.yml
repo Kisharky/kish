@@ -1,0 +1,26 @@
+name: Signing key moves in
+on: { push: { branches: [key-setup] } }
+permissions: { contents: write }
+jobs:
+  take:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # The private half is made here, is never written anywhere else, and goes away with this machine.
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -euo pipefail
+          umask 077; mkdir ~/h; cd ~/h
+          openssl req -x509 -newkey rsa:4096 -nodes -keyout priv.pem -out cert.pem -days 2 -subj /CN=handover 2>/dev/null
+          mkdir b; cp cert.pem b/; cd b; git init -q -b key-handover; git add cert.pem
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Public half, for the handover"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" key-handover; cd ..
+          for i in $(seq 110); do sleep 10; rm -rf o; git clone -q --depth 1 -b key-handover "https://github.com/$GITHUB_REPOSITORY_OWNER/hermes-glasses-ai-agent" o 2>/dev/null || continue; cmp -s o/cert.pem cert.pem && break; done
+          cmp o/cert.pem cert.pem
+          openssl cms -decrypt -binary -inform DER -in o/key.cms -inkey priv.pem -recip cert.pem -out app.p12
+          got=$(keytool -exportcert -keystore app.p12 -storepass android -alias app 2>/dev/null | sha256sum | cut -d' ' -f1)
+          [ "$got" = "6b9fa49b61a4c4fe2b298ec69d2f25c76784a6cf1f5be9b6f0559d716cac5497" ] && echo "It is the same key." || { echo "A different key: $got"; exit 1; }
+          gh release create signing-key --repo "$GITHUB_REPOSITORY" --draft --title "Signing key: never publish or delete this draft" --notes "Kish's updates are signed with this. Without it, installed apps can't be updated." app.p12
+          rm -f priv.pem app.p12
+          (cd b && git push -q "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" --delete key-handover)
+          echo "Done."
