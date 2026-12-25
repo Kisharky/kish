@@ -309,8 +309,10 @@ class WatchDesk(private val app: GlassesApp) {
             note = "Something went wrong with that."
         } finally {
             busy.value--
-            // Follow-up questions use the same chat for a while.
-            closing = scope.launch { delay(3 * 60_000); quiet?.close(); quiet = null }
+            // Follow-up questions use the same chat for a while. Only the last of these may run: after two questions at once, an older one
+            // would close the chat in the middle of a later answer.
+            closing?.cancel()
+            closing = scope.launch { delay(3 * 60_000); if (busy.value == 0) { quiet?.close(); quiet = null } }
         }
     }
 

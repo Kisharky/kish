@@ -152,8 +152,10 @@ def guide(name, what):
     n = look(what) if isinstance(what, str) else what; n = n.button or n
     shot("guide " + name); spots[name] = [n.x1, n.y1, n.x2, n.y2]; open(f"{out}/guide.json", "w").write(json.dumps(spots))
 def switch(label):
-    """The switch in the same row as [label]."""
-    row = look(label); near = [n for n in screen() if n.check]
+    """The switch in the same row as [label], away from the tab bar: in a tall row it's a good deal lower than the words."""
+    row = look(label)
+    if row.cy > 1500 and scroll(1500, 1000): row = look(label)
+    near = [n for n in screen() if n.check]
     if not near: raise Exception(f'no switch by "{label}"')
     s = min(near, key=lambda n: abs(n.cy - row.cy)); pressed.add("switch: " + label.lower()); return s
 hidden, lost, stays, silent, wrong = [], [], [], [], [] # what went wrong with the keyboard, for the end
@@ -339,6 +341,7 @@ def home_cards():
         check("Back returns to Home", in_kish() and sees("Talk to Kish", 5), front())
     for t, title in (("Modes", "Modes"), ("Memory", "/things Kish knows/"), ("Devices", "Devices"), ("AI", "AI"), ("Home", "Talk to Kish")):
         tab(t); check(f"tab {t}", sees(title, 6))
+    time.sleep(1); shot("home")
 step(home_cards)
 
 def a_warning():

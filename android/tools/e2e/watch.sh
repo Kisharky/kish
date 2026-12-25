@@ -13,6 +13,8 @@ echo no | "$tools/avdmanager" create avd -n watch -k "$image" -d wearos_large_ro
 printf "hw.gyroscope=yes\nhw.accelerometer=yes\n" >> ~/.android/avd/watch.avd/config.ini
 nohup "$ANDROID_HOME/emulator/emulator" -avd watch -port 5560 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 2048 > "$out/watch-emulator.log" 2>&1 &
 for _ in $(seq 150); do [ "$($W shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
+# Android freezes apps that left the screen. A real message from the phone wakes them; this test's plain connection can't.
+$W shell settings put global cached_apps_freezer disabled
 [ "$($W shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && pass "watch started" || { fail "the watch didn't start"; tail -20 "$out/watch-emulator.log"; }
 $W shell settings put global device_provisioned 1; $W shell settings put secure user_setup_complete 1; $W shell svc power stayon true
 $W shell wm size; $W shell wm density
@@ -124,7 +126,9 @@ quiet "Text the landlord that rent is two days late"; sees "Text Ravi Landlord?"
 $W shell input keyevent KEYCODE_HOME; sleep 2; n=$(logs | grep -c "watch button: Talk"); $W shell am start -n $pkg/$pkg.watch.MainActivity --ez talk true >/dev/null; sleep 6
 [ "$(logs | grep -c "watch button: Talk")" -gt "$n" ] && pass "the tile starts a call" || fail "the tile starts a call"; press Stop Stop "and Stop ends that one too"
 for _ in $(seq 30); do [ "$(logs | grep -o "phase: [A-Za-z]*" | tail -1)" = "phase: Ready" ] && break; sleep 1; done
-$W shell input keyevent KEYCODE_HOME; sleep 2; quiet "Text the landlord that rent is two days late"; sleep 7; shot 9g-notified; $W shell input swipe 227 430 227 90 200; sleep 2; shot 9h-notifications
+$W shell input keyevent KEYCODE_HOME; sleep 2; quiet "Text the landlord that rent is two days late"; for s in $(seq 20); do $W shell dumpsys notification --noredact | grep -q "Text Ravi Landlord?" && break; sleep 1; done
+[ "$s" -lt 20 ] && pass "a text that waits for a yes comes to the watch as a notification, after $s s" || { fail "no notification about the text"; logs | tail -15; $W logcat -d | grep -i "froz\|freez\|hermesglasses" | tail -40 | cut -c1-200; }
+sleep 1; shot 9g-notified; $W shell input swipe 227 430 227 90 200; sleep 2; shot 9h-notifications
 tap "Text Ravi Landlord?"; sleep 2; shot 9i-notification; press Cancel No "Cancel in a notification reaches the phone"; $W shell input keyevent KEYCODE_HOME; sleep 1; home
 quiet "Set a timer for twenty seconds"; sees "Timer set for 20 seconds" "timer from the watch" 15; $W shell input keyevent KEYCODE_BACK; sleep 1; shot 10-home-timer
 $W shell input swipe 227 350 227 80 300; sleep 1; shot 10b-timer

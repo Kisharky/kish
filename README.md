@@ -192,7 +192,7 @@ offers, just for Kish, on the **AI** page of the app.
 
 ## Set it up
 
-About 20 minutes, once. The pictures are Kish's real screens, with a ring around what to tap. Press one to see it bigger.
+About 20 minutes, once. The pictures are Kish's real screens: the number is the step, the ring is what to tap.
 
 | You need | |
 |---|---|
@@ -227,17 +227,12 @@ Your own Hermes does the thinking, so it comes first.
 
 ### Step 2. Put Kish on your phone
 
-<table><tr>
-<td width="190"><img src="docs/pictures/get-kish.svg" width="170" alt="QR code that downloads Kish for the phone"></td>
-<td>
+**On the phone:** [download Kish.apk](../../releases/latest/download/Kish.apk) and tap it when it's done. Android asks whether your browser
+may install apps. Allow it, go back, and tap **Install**.
 
-**On the phone:** [download Kish.apk](../../releases/latest/download/Kish.apk) and tap it when it's done.
+**On a computer:** point the phone's camera at this code. It downloads the same file.
 
-**On a computer:** point the phone's camera at the code.
-
-Android asks whether your browser may install apps. Allow it, go back, and tap **Install**.
-</td>
-</tr></table>
+<p><img src="docs/pictures/get-kish.svg" width="170" alt="QR code that downloads Kish for the phone"></p>
 
 <details>
 <summary><b>My Samsung says the app was blocked</b></summary>
@@ -250,11 +245,15 @@ long as you use Kish.
 
 ### Step 3. Sign in
 
-<table><tr>
-<td width="280" valign="top"><a href="docs/pictures/setup/welcome.webp"><img src="docs/pictures/setup/welcome.webp" width="260" alt="Kish's first page, with a ring around Get started"></a><br>1. Tap <b>Get started</b>.</td>
-<td width="280" valign="top"><a href="docs/pictures/setup/name.webp"><img src="docs/pictures/setup/name.webp" width="260" alt="The page that asks for your first name"></a><br>2. Type your first name, then <b>Continue</b>.</td>
-<td width="280" valign="top"><a href="docs/pictures/setup/address.webp"><img src="docs/pictures/setup/address.webp" width="260" alt="The page that asks for your Hermes address"></a><br>3. Type your Hermes address and tap <b>Sign in</b>. Your browser opens: sign in there, then tap <b>Back to the app</b>.</td>
-</tr></table>
+1. Tap **Get started**.
+2. Type your first name, then **Continue**.
+3. Type your Hermes address and tap **Sign in**. Your browser opens: sign in there, then tap **Back to the app**.
+
+<p>
+<a href="docs/pictures/setup/welcome.webp"><img src="docs/pictures/setup/welcome.webp" width="260" alt="1. Kish's first page, with a ring around Get started"></a>
+<a href="docs/pictures/setup/name.webp"><img src="docs/pictures/setup/name.webp" width="260" alt="2. The page that asks for your first name"></a>
+<a href="docs/pictures/setup/address.webp"><img src="docs/pictures/setup/address.webp" width="260" alt="3. The page that asks for your Hermes address"></a>
+</p>
 
 <details>
 <summary><b>Where do I find my Hermes address?</b></summary>
@@ -285,19 +284,27 @@ Meta explains it all in its [verification guide](https://wearables.developer.met
 
 In the **Meta AI** app open **Settings**, **App info** and tap the version number five times. Turn **Developer Mode** on. Then, in Kish:
 
-<table><tr>
-<td width="280" valign="top"><a href="docs/pictures/setup/glasses.webp"><img src="docs/pictures/setup/glasses.webp" width="260" alt="The page about the glasses, with a ring around Connect glasses"></a><br>1. Tap <b>Connect glasses</b>, allow Nearby devices, and approve Kish in the Meta AI app.</td>
-<td width="280" valign="top"><a href="docs/pictures/setup/done.webp"><img src="docs/pictures/setup/done.webp" width="260" alt="The last page of the first run"></a><br>2. Tap <b>Start using Kish</b>.</td>
-<td width="280" valign="top"><a href="docs/pictures/setup/camera.webp"><img src="docs/pictures/setup/camera.webp" width="260" alt="The glasses card in Devices, with a ring around Allow camera"></a><br>3. In <b>Devices</b>, tap <b>Allow camera</b>, then <b>Test photo</b>. You should see what you're looking at.</td>
-</tr></table>
+1. Tap **Connect glasses**, allow Nearby devices, and approve Kish in the Meta AI app.
+2. Tap **Start using Kish**.
+3. In **Devices**, tap **Allow camera**, then **Test photo**. You should see what you're looking at.
+
+<p>
+<a href="docs/pictures/setup/glasses.webp"><img src="docs/pictures/setup/glasses.webp" width="260" alt="1. The page about the glasses, with a ring around Connect glasses"></a>
+<a href="docs/pictures/setup/done.webp"><img src="docs/pictures/setup/done.webp" width="260" alt="2. The last page of the first run"></a>
+<a href="docs/pictures/setup/camera.webp"><img src="docs/pictures/setup/camera.webp" width="260" alt="3. The glasses card in Devices, with a ring around Allow camera"></a>
+</p>
 
 ### Step 5. Go hands-free
 
-<table><tr>
-<td width="280" valign="top"><a href="docs/pictures/setup/hands-free.webp"><img src="docs/pictures/setup/hands-free.webp" width="260" alt="The hands-free card in Devices, with a ring around the switch"></a><br>1. Turn on <b>Hands-free</b> and allow the microphone.</td>
-<td width="280" valign="top"><a href="docs/pictures/setup/keep-running.webp"><img src="docs/pictures/setup/keep-running.webp" width="260" alt="The button Let Kish keep running"></a><br>2. Tap <b>Let Kish keep running</b>, then <b>Allow</b>. Otherwise Android closes it after a while.</td>
-<td width="280" valign="top"><a href="docs/pictures/setup/on-top.webp"><img src="docs/pictures/setup/on-top.webp" width="260" alt="The phone card in Devices, with a ring around Open the phone setting"></a><br>3. Tap <b>Open the phone setting</b> and allow Kish. Then maps, videos and Spotify can open when you ask.</td>
-</tr></table>
+1. In **Devices**, turn on **Hands-free** and allow the microphone.
+2. Tap **Let Kish keep running**, then **Allow**. Otherwise Android closes it after a while.
+3. Tap **Open the phone setting** and allow Kish. Then maps, videos and Spotify can open when you ask.
+
+<p>
+<a href="docs/pictures/setup/hands-free.webp"><img src="docs/pictures/setup/hands-free.webp" width="260" alt="1. The hands-free card in Devices, with a ring around the switch"></a>
+<a href="docs/pictures/setup/keep-running.webp"><img src="docs/pictures/setup/keep-running.webp" width="260" alt="2. The button Let Kish keep running"></a>
+<a href="docs/pictures/setup/on-top.webp"><img src="docs/pictures/setup/on-top.webp" width="260" alt="3. The phone card in Devices, with a ring around Open the phone setting"></a>
+</p>
 
 For calls and texts, tap **Allow** under **Calls and texts**. Kish still asks you before every single one.
 
@@ -338,12 +345,14 @@ You need Spotify Premium and a free key of your own, because Spotify doesn't let
 1. Sign in at [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) and press **Create app**. Any name and description will do.
 2. Under **Redirect URIs** put `http://127.0.0.1:43827/spotify/callback` and press **Add**. Tick **Web API**, accept the terms and press **Save**.
 3. Copy the **Client ID**. There's a Client Secret too: Kish doesn't need it, so leave it where it is.
-4. In Kish open **Devices**, **Spotify**:
+4. In Kish open **Devices**, **Spotify**, paste the Client ID, tap **Connect Spotify** and agree in the browser.
 
-<table><tr>
-<td width="280" valign="top"><a href="docs/pictures/setup/spotify-id.webp"><img src="docs/pictures/setup/spotify-id.webp" width="260" alt="The Spotify card with a Client ID typed in, and a ring around Connect Spotify"></a><br>Paste the Client ID, tap <b>Connect Spotify</b> and agree in the browser.</td>
-<td width="280" valign="top"><a href="docs/pictures/setup/spotify-on.webp"><img src="docs/pictures/setup/spotify-on.webp" width="260" alt="The Spotify card once it's connected"></a><br>That's it. Try <i>"play something calm"</i>. Spotify wants you to sign in again about twice a year.</td>
-</tr></table>
+<p>
+<a href="docs/pictures/setup/spotify-id.webp"><img src="docs/pictures/setup/spotify-id.webp" width="260" alt="4. The Spotify card with a Client ID typed in, and a ring around Connect Spotify"></a>
+<a href="docs/pictures/setup/spotify-on.webp"><img src="docs/pictures/setup/spotify-on.webp" width="260" alt="The Spotify card once it's connected"></a>
+</p>
+
+That's it. Try *"play something calm"*. Spotify wants you to sign in again about twice a year.
 </details>
 
 ### Windows laptop
@@ -356,11 +365,11 @@ You need Spotify Premium and a free key of your own, because Spotify doesn't let
 
 1. On the laptop, download [Kish-for-PC.zip](../../releases/latest/download/Kish-for-PC.zip), unzip it and double-click **Start Kish for PC**.
    If Windows asks, allow it on private networks. Its window shows an address and a code.
-2. In Kish:
+2. In Kish, under **Devices**, **Laptop**, type the address and the code, and tap **Pair**.
 
-<table><tr>
-<td width="280" valign="top"><a href="docs/pictures/setup/laptop.webp"><img src="docs/pictures/setup/laptop.webp" width="260" alt="The laptop card in Devices, with a ring around Pair"></a><br>Under <b>Devices</b>, <b>Laptop</b>, type the address and the code, and tap <b>Pair</b>.</td>
-</tr></table>
+<p>
+<a href="docs/pictures/setup/laptop.webp"><img src="docs/pictures/setup/laptop.webp" width="260" alt="2. The laptop card in Devices, with a ring around Pair"></a>
+</p>
 
 It can only open https pages and press play, pause and volume. [More about Kish for PC](pc-helper).
 </details>
@@ -373,12 +382,16 @@ It can only open https pages and press play, pause and volume. [More about Kish 
 <summary><b>Show me the steps</b></summary>
 <br>
 
-On the TV, open **Settings**, **Network** and note its IP address: four numbers with dots between them. Then in Kish, under **Devices**, **TV**:
+1. On the TV, open **Settings**, **Network** and note its IP address: four numbers with dots between them.
+2. In Kish, under **Devices**, **TV**, type that address and tap **Pair with TV**.
+3. The TV shows a code. Type it in and tap **Confirm**.
 
-<table><tr>
-<td width="280" valign="top"><a href="docs/pictures/setup/tv.webp"><img src="docs/pictures/setup/tv.webp" width="260" alt="The TV card with an address typed in, and a ring around Pair with TV"></a><br>Type the address and tap <b>Pair with TV</b>. The TV shows a code: type it in and tap <b>Confirm</b>.</td>
-<td width="280" valign="top"><a href="docs/pictures/setup/tv-buttons.webp"><img src="docs/pictures/setup/tv-buttons.webp" width="260" alt="The TV card once it's paired, with buttons for power, home, play and volume"></a><br>Now ask out loud, or use these buttons. A game console? Tap the HDMI port it's on, and say <i>"turn on the PlayStation"</i>.</td>
-</tr></table>
+<p>
+<a href="docs/pictures/setup/tv.webp"><img src="docs/pictures/setup/tv.webp" width="260" alt="2. The TV card with an address typed in, and a ring around Pair with TV"></a>
+<a href="docs/pictures/setup/tv-buttons.webp"><img src="docs/pictures/setup/tv-buttons.webp" width="260" alt="The TV card once it's paired, with a ring around the buttons for power, home, play and volume"></a>
+</p>
+
+Now ask out loud, or use the buttons. A game console? Tap the HDMI port it's on, and say *"turn on the PlayStation"*.
 </details>
 
 ### New versions
