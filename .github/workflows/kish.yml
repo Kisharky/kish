@@ -2,7 +2,7 @@ name: Kish
 
 on:
   push:
-    branches: [main, next] # next: tried out in full, but never released
+    branches: [main, next, try] # next: tried out in full, but never released. try: only a quick look at updates
     paths: ["android/**", "pc-helper/**", "watch-installer/**", ".github/workflows/kish.yml"]
   workflow_dispatch:
 
@@ -14,6 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  ONLY_UPDATES: "${{ github.ref_name == 'try' && 'yes' || '' }}"
   MODEL: vosk-model-small-en-us-0.15
 
 jobs:
@@ -59,6 +60,7 @@ jobs:
           echo "4d8b4a53282dc83ef04e3e7dbc4fbc98082e34e44ed798e16c3a0cdd4c584faf  assets/sounds.tflite" | sha256sum -c
           unzip -p assets/sounds.tflite yamnet_label_list.txt > assets/sounds.txt; [ "$(wc -l < assets/sounds.txt)" -ge 520 ]
       - name: Start a real Hermes to test against
+        if: github.ref_name != 'try'
         run: |
           git clone -q --depth 1 -b v1.1.0 https://github.com/NousResearch/hermes-agent /tmp/hermes
           pip install -q -e "/tmp/hermes"
@@ -69,6 +71,10 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
+          if [ -n "$ONLY_UPDATES" ]; then
+            ./gradlew --no-daemon :app:assembleDebug :watch:assembleDebug -Pabi=x86_64; mkdir -p /tmp/apks; chmod +x tools/version.sh
+            cp app/build/outputs/apk/debug/app-debug.apk /tmp/apks/emulator.apk; cp watch/build/outputs/apk/debug/watch-debug.apk /tmp/apks/watch-emulator.apk; exit 0
+          fi
           ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease :watch:assembleRelease :watch:assembleDebug
           ./gradlew --no-daemon :app:assembleDebug -Pabi=x86_64
           mkdir -p /tmp/apks && cp app/build/outputs/apk/release/app-release.apk /tmp/apks/Kish.apk && cp app/build/outputs/apk/debug/app-debug.apk /tmp/apks/emulator.apk
@@ -92,6 +98,7 @@ jobs:
         with: { name: apks, path: /tmp/apks, if-no-files-found: error }
 
   windows:
+    if: github.ref_name != 'try'
     runs-on: windows-latest
     timeout-minutes: 30
     env: { KISH_PC: 127.0.0.1, KISH_PC_CODE: TESTTESTTESTTEST }
@@ -112,6 +119,7 @@ jobs:
           if ($code -ne 0) { exit 1 }
 
   watch-installer:
+    if: github.ref_name != 'try'
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -153,6 +161,7 @@ jobs:
   # The finished apps before the slow checks, for trying a fix straight away.
   early:
     needs: build
+    if: github.ref_name != 'try'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -166,6 +175,7 @@ jobs:
 
   emulator:
     needs: build
+    if: github.ref_name != 'try'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -224,7 +234,7 @@ jobs:
 
   publish:
     needs: [build, emulator, watch]
-    if: always() && needs.build.result == 'success'
+    if: always() && needs.build.result == 'success' && github.ref_name != 'try'
     runs-on: ubuntu-latest
     permissions:
       contents: write # puts the finished apps and the pictures on the "builds" branch

@@ -87,10 +87,11 @@ fun KishOnWatch(watch: MainActivity) {
     LaunchedEffect(fresh) { fresh?.let { watch.page = Page.Answer(it); Phone.seen() } } // a new answer comes to the front by itself
     LaunchedEffect(note) { if (note.isNotEmpty()) { delay(3_500); Phone.noteSeen() } }
     // A new version comes up by itself once. After that it waits on the front page.
-    LaunchedEffect(now.update, now.inCall) {
-        if (now.update.isEmpty() || now.inCall) return@LaunchedEffect
+    val quiet = now.update.isNotEmpty() && !now.inCall && !now.busy && watch.page == Page.Home && now.cards.firstOrNull()?.ask == null // never over an answer or a question
+    LaunchedEffect(now.update, quiet) {
+        if (!quiet) return@LaunchedEffect
         delay(2_500)
-        if (watch.page == Page.Home && now.cards.firstOrNull()?.ask == null && Alerts.firstTime(watch, "offered", now.update)) watch.page = Page.Update
+        if (Alerts.firstTime(watch, "offered", now.update)) watch.page = Page.Update
     }
     val page = watch.page
     val view = LocalView.current

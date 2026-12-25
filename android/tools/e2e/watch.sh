@@ -56,6 +56,7 @@ $W shell am start -n $pkg/$pkg.watch.TestPhoneActivity >/dev/null; sleep 2
 $W shell am start -W -n $pkg/$pkg.watch.MainActivity >/dev/null; sleep 4
 waitlog "watch button: Hello" 15 && pass "the watch says hello" || fail "no hello from the watch"
 sees "Hold to listen, tap to talk" "front page is ready"; shot 1-home
+if [ -z "$ONLY_UPDATES" ]; then # what follows can be left out while working on updates, see kish.yml
 $W shell input swipe 227 350 227 80 300; sleep 1; shot 1b-lower; top
 $W shell input swipe 227 230 227 60 200; sleep 1; top; waitlog "watch button: Talk" 2 && fail "scrolling over the microphone starts a call" || pass "scrolling over the microphone isn't a press"
 tap Talk
@@ -93,7 +94,9 @@ before=$(logs | grep -c "watch button: Listen")
 $W shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $pkg/$pkg.watch.MainActivity >/dev/null; sleep 4; shot 19-opened
 [ "$(logs | grep -c "watch button: Listen")" -gt "$before" ] && pass "opening Kish with a knock-knock starts listening" || fail "opening doesn't listen"
 sleep 14; shot 20-nothing-heard
+fi
 quiet() { $W shell "am start -n $pkg/$pkg.watch.TestPhoneActivity --es ask '$1'" >/dev/null; }
+if [ -z "$ONLY_UPDATES" ]; then
 quiet "ಕನ್ನಡ dalli helu"; sees "ನಮಸ್ಕಾರ" "a quiet question is answered in Kannada" 30; shot 8-kannada
 quiet "Call Ravi"; sees "Call Ravi Landlord?" "a call waits for a yes" 20; shot 9-call-ravi; tap Cancel; sleep 2; shot 9b-cancelled
 $P shell dumpsys telecom | grep -q "tel:5551234\|5551234" && fail "called anyway" || pass "Cancel means no call"
@@ -103,6 +106,7 @@ $W shell input keyevent KEYCODE_HOME; sleep 22
 $W shell dumpsys notification --noredact | grep -q "timer has finished" && pass "the wrist buzzes when Kish isn't open" || fail "no alert on the watch"; shot 11-alert
 $W shell am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component $pkg/$pkg.watch.TalkTile; sleep 4
 $W shell am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index 0; sleep 6; shot 12-tile
+fi
 # A newer version, fetched by the phone and installed by the watch itself.
 code() { $1 shell dumpsys package $pkg | grep -m1 -o "versionCode=[0-9]*" | cut -d= -f2; }
 next=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['code'])" "$(dirname "$3")/next/version.json")
@@ -110,7 +114,7 @@ mkdir -p /tmp/srv/latest/download /tmp/srv/download/kish-$next; cp "$(dirname "$
 nohup python3 -m http.server 9140 -d /tmp/srv > "$out/server.log" 2>&1 &
 $W shell input keyevent KEYCODE_BACK; $W shell input keyevent KEYCODE_HOME; sleep 2
 $W shell appops set $pkg REQUEST_INSTALL_PACKAGES allow
-$W shell am start -W -n $pkg/$pkg.watch.MainActivity >/dev/null; sleep 2
+$W shell am start -W -n $pkg/$pkg.watch.MainActivity >/dev/null; sleep 4; $W shell input keyevent KEYCODE_BACK; sleep 1; $W shell am start -W -n $pkg/$pkg.watch.MainActivity >/dev/null; sleep 2 # away from the last answer
 $P shell input keyevent KEYCODE_WAKEUP; $P shell wm dismiss-keyguard; $P shell am start -n $pkg/.MainActivity --es updates http://10.0.2.2:9140/ >/dev/null
 sees "Update ready" "a new version pops up on the watch" 40; sleep 4; shot 21-update; $P exec-out screencap -p > "$out/p-update.png"
 tap Update 420; sleep 2; shot 22-updating
@@ -129,7 +133,7 @@ $W shell am force-stop $pkg; $W shell wm size 432x432; sleep 3 # the 40 mm watch
 $W shell am start -n $pkg/$pkg.watch.TestPhoneActivity >/dev/null; sleep 2; $W shell am start -W -n $pkg/$pkg.watch.MainActivity >/dev/null; sleep 4; shot 13-small-home
 $W shell input swipe 216 330 216 60 300; $W shell input swipe 216 330 216 60 300; $W shell input swipe 216 330 216 60 300; sleep 1; shot 13b-small-end
 quiet "Text the landlord that rent is late"; sees "Text Ravi Landlord?" "fits the 40 mm watch" 20; shot 14-small-text; tap Cancel 400
-for d in "$P" "$W"; do $d logcat -d | grep -E "FATAL EXCEPTION|Fatal signal" -A25 | grep -A25 -i hermesglasses; done > "$out/crash.txt"
+for d in "$P" "$W"; do $d logcat -b crash -d | grep -A25 "Process: $pkg\|>>> $pkg"; done > "$out/crash.txt"
 [ -s "$out/crash.txt" ] && fail "an app crashed" || pass "no crashes on either"
 logs | tail -150 > "$out/app.log"; $W logcat -d | grep -i "hermesglasses\|TileService" | tail -60 >> "$out/app.log"
 [ $ok = 0 ] && ! grep -q "^FAIL" "$out/results.txt" && say "ALL PASSED" || say "SOMETHING FAILED"
