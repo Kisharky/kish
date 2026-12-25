@@ -31,7 +31,8 @@ class SkillsTest {
         all(Skill.Timer(1500), "Set a timer for twenty five minutes")
         all(Skill.Timer(1800), "Set a timer for half an hour")
         all(Skill.CancelTimers, "Cancel my timer", "stop all the timers")
-        all(null, "Remind me to call mum")
+        all(Skill.Timer(600), "Remind me in ten minutes")
+        all(null, "Remind me to call mum", "Remind me in ten minutes to call mum", "Remind me at seven to call mum", "Set an alarm for 7", "Cancel my alarm")
     }
 
     @Test fun phoneAndTv() {

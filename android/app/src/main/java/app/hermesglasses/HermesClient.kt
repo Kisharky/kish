@@ -2,11 +2,14 @@ package app.hermesglasses
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -53,6 +56,7 @@ class HermesClient(private val store: Store, private val log: (String) -> Unit) 
         .connectTimeout(20, TimeUnit.SECONDS).readTimeout(50, TimeUnit.SECONDS)
         .pingInterval(20, TimeUnit.SECONDS).followRedirects(false).build()
     private val refreshing = Mutex()
+    private val tidying = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     var address: String
         get() = store["address"].orEmpty()
@@ -60,7 +64,7 @@ class HermesClient(private val store: Store, private val log: (String) -> Unit) 
 
     val signedIn get() = store["refresh"] != null && address.isNotEmpty()
 
-    fun signOut() = listOf("access", "refresh", "expires", "provider").forEach { store[it] = null }
+    fun signOut() = listOf("access", "refresh", "expires", "provider", "chat", "chat_size").forEach { store[it] = null }
 
     // --- Sign-in: system browser + a one-time code sent to this phone only (RFC 8252 + PKCE) ---
 
@@ -234,10 +238,31 @@ class HermesClient(private val store: Store, private val log: (String) -> Unit) 
         authed("/api/audio/voice-live/release", JSONObject().put("engine", "gpt-live").put("release_id", id))
     }
 
-    /** [model]: "provider|model" for this chat only, or empty for Hermes's own choice. */
-    suspend fun openChat(model: String = ""): HermesChat {
+    /**
+     * The one chat that everything the user says goes into, on the glasses and on the watch, so that Hermes can be asked about it later.
+     * It's called Kish, and it's the same one every time. [model]: "provider|model", or empty for Hermes's own choice.
+     */
+    suspend fun openMainChat(model: String = ""): HermesChat = open(model, lasting = true)
+
+    /** Puts a chat away. When the main one has grown long, Hermes shortens what it re-reads each time, so answers stay quick. */
+    fun leave(chat: HermesChat) {
+        tidying.launch {
+            try {
+                if (chat.lasting && !chat.closed) chat.shorten()
+            } catch (e: Exception) {
+                log("Tidying the chat: ${e.message}")
+            } finally {
+                chat.close()
+            }
+        }
+    }
+
+    /** A separate chat for something done in the background, kept out of the list of chats. */
+    suspend fun openChat(model: String = ""): HermesChat = open(model, lasting = false)
+
+    private suspend fun open(model: String, lasting: Boolean): HermesChat {
         val ticket = authed("/api/auth/ws-ticket", JSONObject()).getString("ticket")
-        return HermesChat(http, "$address/api/ws".toHttpUrl().newBuilder().addQueryParameter("ticket", ticket).build().toString()).also { it.start(model) }
+        return HermesChat(http, "$address/api/ws".toHttpUrl().newBuilder().addQueryParameter("ticket", ticket).build().toString(), store, model, lasting).also { it.start() }
     }
 
     private fun request(path: String) = Request.Builder().url(address + path).header("Accept", "application/json")
@@ -280,8 +305,11 @@ class HermesClient(private val store: Store, private val log: (String) -> Unit) 
     }
 }
 
-/** One Hermes conversation. It can use web search and its own memory: no files, commands or messages. */
-class HermesChat(private val http: OkHttpClient, private val url: String) {
+/**
+ * One Hermes conversation. It can use web search, its own memory and what was said in earlier chats: no files, commands or messages.
+ * The [lasting] one is picked up again every time.
+ */
+class HermesChat(private val http: OkHttpClient, private val url: String, private val store: Store, private val model: String, val lasting: Boolean) {
     private val ids = AtomicInteger()
     private val replies = ConcurrentHashMap<Int, CompletableDeferred<JSONObject>>()
     private val turns = ConcurrentHashMap<String, CompletableDeferred<String>>()
@@ -291,7 +319,7 @@ class HermesChat(private val http: OkHttpClient, private val url: String) {
     @Volatile var closed = false
         private set
 
-    suspend fun start(model: String = "") {
+    suspend fun start() {
         val ready = CompletableDeferred<Unit>()
         socket = http.newWebSocket(Request.Builder().url(url).build(), object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) { ready.complete(Unit) }
@@ -308,30 +336,72 @@ class HermesChat(private val http: OkHttpClient, private val url: String) {
             }
         })
         withTimeoutOrNull(30_000) { ready.await() } ?: run { close(); throw HermesError("Hermes took too long to open a chat.") }
-        // No title: Hermes reopens an old chat with the same title, which would grow longer with every call.
-        val made = call("session.create", JSONObject().put("source", "gui").put("request_id", UUID.randomUUID().toString())
-            .put("toolsets", JSONArray().put("web").put("memory"))
-            .put("client", JSONObject().put("name", "hermes-glasses").put("version", "2.0.0"))
-            .apply { if ("|" in model) put("provider", model.substringBefore("|")).put("model", model.substringAfter("|")) })
-        session = made.getString("session_id")
+        if (lasting) pickUp() else session = create { put("hidden", true) }.getString("session_id")
     }
 
-    /** Asks Hermes and returns its spoken-style answer. */
-    suspend fun ask(text: String, context: String, photo: ByteArray? = null): String {
+    /** The chat from last time, by its id or else by its name, or a new one. */
+    private suspend fun pickUp() {
+        store["chat"]?.let { id ->
+            try {
+                if (use(call("session.resume", JSONObject().put("session_id", id).put("omit_messages", true)))) return
+            } catch (e: HermesError) {
+                if (closed) throw e // the line dropped; otherwise the chat was deleted
+            }
+        }
+        // Hermes gives back the chat that already has the name, which is what a newly installed Kish needs.
+        for (name in listOf("Kish", "Kish glasses", "Kish ${java.time.LocalDate.now()}")) {
+            try {
+                if (use(create { put("title", name) })) {
+                    store["chat"] = session
+                    return
+                }
+            } catch (e: HermesError) {
+                if (closed) throw e
+            }
+        }
+        session = create { }.getString("session_id") // better an answer without a past than none
+    }
+
+    private suspend fun create(more: JSONObject.() -> Unit) = call("session.create", JSONObject().put("source", "gui").put("request_id", UUID.randomUUID().toString())
+        .put("toolsets", JSONArray(TOOLS)).put("client", JSONObject().put("name", "hermes-glasses").put("version", "2.0.0")).apply(more))
+
+    /** Only a chat with exactly this app's own limits will do: one the user named Kish elsewhere may be able to run commands. */
+    private fun use(opened: JSONObject): Boolean {
+        val tools = opened.optJSONObject("info")?.optJSONObject("launch_request")?.optJSONArray("toolsets") ?: return false
+        if ((0 until tools.length()).map { tools.optString(it) }.toSet() != TOOLS.toSet()) return false
+        session = opened.getString("session_id")
+        return true
+    }
+
+    /** Has Hermes sum up the older part once a lot has been said, so that not everything is read again for every question. */
+    suspend fun shorten(after: Int = LONG) {
+        if ((store["chat_size"]?.toIntOrNull() ?: 0) < after) return
+        val now = call("session.resume", JSONObject().put("session_id", session).put("omit_messages", true))
+        call("session.mutate", JSONObject().put("session_id", session).put("request_id", UUID.randomUUID().toString()).put("operation", "compress")
+            .put("payload", JSONObject()).put("expected_revision", now.getInt("revision")).put("expected_generation", now.getInt("execution_generation")), 170_000)
+        store["chat_size"] = null
+    }
+
+    /** Asks Hermes and returns its spoken-style answer. [shown]: what the chat shows as the user's words, when [text] has instructions around them. */
+    suspend fun ask(text: String, context: String, photo: ByteArray? = null, shown: String = text): String {
         if (closed) throw HermesError("The connection to Hermes dropped.")
         val attached = photo?.let {
             val saved = call("image.attach_bytes", JSONObject().put("session_id", session).put("filename", "glasses.jpg")
                 .put("content_base64", Base64.getEncoder().encodeToString(it)))
             JSONArray().put(JSONObject().put("path", saved.getString("path")).put("mime", saved.optString("mime", "image/jpeg")))
         }
-        val receipt = call("prompt.submit", JSONObject().put("session_id", session).put("text", text)
+        val receipt = call("prompt.submit", JSONObject().put("session_id", session).put("text", shown)
             .put("submission_id", UUID.randomUUID().toString()).put("voice_turn", true).put("surface", "voice-live")
             .apply { if (context.isNotBlank()) put("voice_context", context.takeLast(6_000))
+                if (shown != text) put("api_text", text)
+                if ("|" in model) put("model_override", JSONObject().put("provider", model.substringBefore("|")).put("model", model.substringAfter("|")))
                 if (attached != null) put("attachments", attached) })
         val id = receipt.getString("admission_id")
         val turn = turns.getOrPut(id) { CompletableDeferred() }
         done.remove(id)?.let { turn.complete(it) }
-        return try { withTimeout(180_000) { turn.await() } } finally { turns.remove(id) }
+        val answer = try { withTimeout(180_000) { turn.await() } } finally { turns.remove(id) }
+        if (lasting) store["chat_size"] = ((store["chat_size"]?.toIntOrNull() ?: 0) + text.length + answer.length + 800).toString()
+        return answer
     }
 
     fun close() {
@@ -339,7 +409,7 @@ class HermesChat(private val http: OkHttpClient, private val url: String) {
         if (::socket.isInitialized) socket.close(1000, null)
     }
 
-    private suspend fun call(method: String, params: JSONObject): JSONObject {
+    private suspend fun call(method: String, params: JSONObject, patience: Long = 45_000): JSONObject {
         val id = ids.incrementAndGet()
         val reply = CompletableDeferred<JSONObject>()
         replies[id] = reply
@@ -349,7 +419,7 @@ class HermesChat(private val http: OkHttpClient, private val url: String) {
             closed = true
             throw HermesError("The connection to Hermes dropped.")
         }
-        val r = try { withTimeoutOrNull(45_000) { reply.await() } } finally { replies.remove(id) }
+        val r = try { withTimeoutOrNull(patience) { reply.await() } } finally { replies.remove(id) }
             ?: throw HermesError("Hermes took too long to answer.")
         r.optJSONObject("error")?.let { throw HermesError("Hermes refused $method: ${it.optString("message")}") }
         return r.getJSONObject("result")
@@ -374,6 +444,7 @@ class HermesChat(private val http: OkHttpClient, private val url: String) {
             ?: "Sorry, Hermes couldn't answer that."
         val turn = turns[id]
         if (turn != null) turn.complete(answer) else {
+            if (done.size > 20) done.clear() // the watch and the glasses share a chat, so each also hears the other's answers
             done[id] = answer
             turns[id]?.let { t -> done.remove(id)?.let(t::complete) }
         }
@@ -383,5 +454,10 @@ class HermesChat(private val http: OkHttpClient, private val url: String) {
         closed = true
         (replies.values).forEach { it.completeExceptionally(HermesError(why)) }
         (turns.values).forEach { it.completeExceptionally(HermesError(why)) }
+    }
+
+    private companion object {
+        val TOOLS = listOf("web", "memory", "session_search")
+        const val LONG = 100_000 // letters, about 50 questions
     }
 }

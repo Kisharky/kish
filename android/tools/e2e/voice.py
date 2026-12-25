@@ -8,6 +8,7 @@ from aiortc.mediastreams import AudioStreamTrack
 out, results, finished = sys.argv[1], [], asyncio.Event()
 watch = "watch" in sys.argv[2:]  # the script for the watch, see watch.sh
 calls, released, asked, audio, loud = 0, [], [], 0, []
+chats, shown = [], []  # which Hermes chats were opened, and what each shows as the user's words
 
 def check(name, ok, detail=""):
     results.append(ok)
@@ -199,12 +200,17 @@ async def chat(request):
     ws = web.WebSocketResponse(max_msg_size=0); await ws.prepare(request); sockets.add(ws)
     async for m in ws:
         q = json.loads(m.data); p = q.get("params", {}); r = {}
-        if q["method"] == "session.create": r = {"session_id": "s"}
+        if q["method"] == "session.create":
+            chats.append(p.get("title") or ("hidden" if p.get("hidden") else "untitled"))
+            r = {"session_id": p.get("title") or f"h{len(chats)}", "info": {"launch_request": {"toolsets": p["toolsets"]}}}
+        if q["method"] == "session.resume":
+            chats.append("again " + p["session_id"]); r = {"session_id": p["session_id"], "info": {"launch_request": {"toolsets": ["web", "memory", "session_search"]}}, "revision": 1, "execution_generation": 1}
         if q["method"] == "image.attach_bytes":
             photos.append(base64.b64decode(p["content_base64"])); r = {"path": "/tmp/p.jpg", "mime": "image/jpeg"}
             open(out.replace("results.txt", "photo-in-call.jpg"), "wb").write(photos[-1])
         if q["method"] == "prompt.submit":
             attached.append(bool(p.get("attachments")))
+            shown.append((p["session_id"], p["text"])); p["text"] = p.get("api_text") or p["text"]
             asked.append(p["text"]); r = {"admission_id": f"a{len(asked)}"}
         await ws.send_str(json.dumps({"jsonrpc": "2.0", "id": q["id"], "result": r}))
         if "admission_id" in r:
@@ -215,6 +221,9 @@ async def chat(request):
                 watched += 1; special = "NO" if watched < 2 else "YES. Your bus is here, number 96."
             elif "Rewrite this text" in said: special = '{"to": "x", "text": "Rent is two days late, sorry!"}'
             elif "send a text message" in said: special = '```json\n{"to": "landlord", "text": "Hi Ravi, sorry, rent will be two days late."}\n```'
+            elif "Remind me to stretch" in said or "ನೆನಪಿಸು" in said:
+                at = time.localtime(time.time() + 75) # the phone is set to this computer's time zone
+                special = "Okay guru, set it." if "got no REMIND" not in said else f"Okay, I'll remind you.\nREMIND: {time.strftime('%Y-%m-%d %H:%M', at)} | stretch"
             elif "Booking rules" in said: special = "The 7 am has seats.\nLINK: https://example.com/book"
             text = special if special else KANNADA if "ಕನ್ನಡ" in p["text"] else f"Fake answer {len(asked)}."
             await ws.send_str(json.dumps({"jsonrpc": "2.0", "method": "event", "params": {"type": "message.complete", **r, "payload": {"text": text}}}))

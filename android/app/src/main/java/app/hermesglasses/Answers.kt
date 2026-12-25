@@ -16,19 +16,22 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
     private var chat: HermesChat? = null
     @Volatile private var closed = false
     private var photo: ByteArray? = null
-    val jobs = Jobs(app, aloud, ::ask, endThen)
+    private var saying = "" // the user's own words, which is what the chat shows
+    val jobs = Jobs(app, aloud, { question, photo -> ask(question, photo) }, endThen)
 
     /** Opened ahead of the first question, so that answer doesn't wait for it. */
     suspend fun open() { if (chat == null) chat = openChat() }
 
-    fun close() { closed = true; chat?.close() }
+    fun close() { closed = true; chat?.let(app.hermes::leave) }
 
     /** The reply to "Send it?", or null when nothing was waiting for one. */
-    suspend fun confirm(said: String): String? = jobs.reply(said)?.also { app.desk.show(said, it) }
+    suspend fun confirm(said: String): String? = jobs.reply(said)?.also { app.did(said, it); app.desk.show(said, it) }
 
     /** [note]: for Hermes only, about how the question was heard. */
     suspend fun reply(question: String, skill: Skill?, note: String = ""): String {
         photo = null
+        saying = question
+        var facts = ""
         val text = when (skill) {
             Skill.Goodbye -> return "Bye!"
             is Skill.SwitchMode -> { settings.setMode(skill.mode); Status.log("Mode: ${skill.mode.label}"); return "${skill.mode.label} mode." }
@@ -37,7 +40,7 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
             is Skill.Play -> PhoneActions(app).play(skill.what) ?: "Here's ${skill.what}."
             is Skill.Navigate -> PhoneActions(app).navigate(skill.place) ?: "Opening directions to ${skill.place}."
             is Skill.Tv -> TvActions(app.tv, settings).run(skill)
-            null -> jobs.spoken(ask(question + note, null))
+            null -> app.reminders.take(jobs.spoken(insist(question, ask(question + note, null, reminders = true)))) { facts = it }
             else -> try {
                 if (skill == Skill.Look) look(question) else jobs.run(skill, question)
             } catch (e: CancellationException) {
@@ -47,8 +50,18 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
                 "I couldn't take a photo. ${e.message}"
             }
         }
-        app.desk.show(question, text, photo, jobs.takeLink())
+        if (skill is Skill.Timer || skill is Skill.Play || skill is Skill.Navigate || skill in listOf(Skill.CancelTimers, Skill.Song)) app.did(question, text)
+        app.desk.show(question, listOf(text, facts).filter { it.isNotEmpty() }.joinToString("\n\n"), photo, jobs.takeLink())
         return text
+    }
+
+    /** Hermes may say a reminder is set without telling the phone. Then nothing would ring, so it's asked once more. */
+    private suspend fun insist(question: String, answer: String): String {
+        val o = Reminder.read(answer)
+        if (!Reminder.isAbout(question) || o.set.isNotEmpty() || o.drop.isNotEmpty() || "?" in answer || Reminder.isQuestion(question)) return answer
+        val again = ask("$question\n\n[The phone got no REMIND: or FORGET: line from your answer, so nothing was set or deleted. If they want a reminder and gave a time, " +
+            "answer again with the line. If not, give the same answer again.]", null, reminders = true)
+        return if (again.startsWith("Sorry, ")) answer else again
     }
 
     /** What was seen is noted on the phone, so it can be asked about later. */
@@ -58,13 +71,17 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         return answer
     }
 
-    private suspend fun ask(question: String, photo: ByteArray?): String {
+    private suspend fun ask(question: String, photo: ByteArray?): String = ask(question, photo, reminders = false)
+
+    private suspend fun ask(question: String, photo: ByteArray?, reminders: Boolean): String {
         if (photo != null) this.photo = photo
-        val text = Briefing.question(settings, question, photo != null)
+        val doings = app.takeDoings().let { if (it.isEmpty()) "" else "\n\n[On the phone since your last answer: $it]" }
+        val text = Briefing.question(settings, question, photo != null, if (reminders && settings.mode.value != Mode.Translator) app.reminders.briefing() else "") + doings
+        val shown = saying.ifBlank { question.substringBefore("\n\n[") } + doings
         repeat(2) { attempt ->
             try {
                 val open = chat?.takeIf { !it.closed } ?: openChat().also { chat = it }
-                return open.ask(text, recent(), photo)
+                return open.ask(text, recent(), photo, shown)
             } catch (e: TimeoutCancellationException) {
                 return "Sorry, that took too long. Please try again."
             } catch (e: CancellationException) {
@@ -80,7 +97,7 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
 
     /** A chat is never left open if the call ended while it was being opened. */
     private suspend fun openChat(): HermesChat {
-        val c = app.hermes.openChat(settings.model.value)
+        val c = app.hermes.openMainChat(settings.model.value)
         if (closed) { c.close(); throw CancellationException("The call has ended") }
         return c
     }

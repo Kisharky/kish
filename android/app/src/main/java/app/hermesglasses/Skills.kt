@@ -103,7 +103,7 @@ object Skills {
         return MODE_NAMES.firstOrNull { it.second.containsMatchIn(t) }?.first
     }
 
-    private val CANCEL_TIMER = Regex("\\b(?:cancel|stop|clear|delete|turn off)\\b.*\\b(?:timers?|alarms?)\\b")
+    private val CANCEL_TIMER = Regex("\\b(?:cancel|stop|clear|delete|turn off)\\b.*\\btimers?\\b")
     private val WORDS = mapOf(
         "a" to 1.0, "an" to 1.0, "one" to 1.0, "ondu" to 1.0, "two" to 2.0, "eradu" to 2.0, "three" to 3.0, "mooru" to 3.0, "four" to 4.0,
         "naalku" to 4.0, "nalku" to 4.0, "five" to 5.0, "aidu" to 5.0, "six" to 6.0, "aaru" to 6.0, "seven" to 7.0, "elu" to 7.0, "eight" to 8.0,
@@ -117,7 +117,8 @@ object Skills {
     private fun timer(t: String): Int? {
         if (!Regex("\\b(?:timer|alarm|remind me|wake me)\\b").containsMatchIn(t)) return null
         if (Regex("\\b(?:how long|how much|time left)\\b").containsMatchIn(t)) return null
-        // "at 7" is a clock time, not a length: Hermes can explain it can't do those yet.
+        // "in ten minutes to call mum" and "at 7" are reminders: Hermes works out what and when, and the phone keeps them.
+        if (Regex("\\bremind me\\b.*\\b(?:to|about|that)\\b").containsMatchIn(t)) return null
         val seconds = PART.findAll(t).sumOf { m ->
             val n = WORDS[m.groupValues[1]] ?: m.groupValues[1].toDouble()
             val unit = when (m.groupValues[2].first()) { 'h', 'g' -> 3600.0; 'm', 'n' -> 60.0; else -> 1.0 }

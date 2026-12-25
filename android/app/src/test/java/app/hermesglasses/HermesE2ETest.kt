@@ -50,6 +50,36 @@ class HermesE2ETest {
         try { chat.ask("Still there?", ""); fail("a closed chat answered") } catch (e: HermesError) { assertTrue(e.message!!.contains("dropped")) }
     }
 
+    @Test fun everythingGoesIntoOneChat() = signedIn {
+        fun seen() = java.io.File(System.getenv("HERMES_E2E_HOME"), "seen.log").readLines().map { org.json.JSONObject(it) }
+        val first = hermes.openMainChat()
+        first.ask("[be brief]\n\nRemind me at seven", "", shown = "Remind me at seven")
+        first.close()
+        val id = store["chat"]!!
+        val again = hermes.openMainChat() // the next call, or the watch
+        val group = hermes.choices().first { "stub" in it.models }
+        again.ask("Did you set it?", "")
+        assertEquals("the earlier question and answer come along", 3, seen().last { "Did you set it" in it.getString("user") }.getInt("n"))
+        assertEquals(id, store["chat"])
+        again.shorten(after = 0)
+        assertEquals("Stub answer from Hermes.", again.ask("And now?", ""))
+        again.close()
+        store["chat"] = null // Kish installed again
+        val found = hermes.openMainChat("${group.provider}|stub")
+        assertEquals(id, store["chat"])
+        assertEquals("Stub answer from Hermes.", found.ask("Still there?", ""))
+        found.close()
+        store["chat"] = "local-deleted"
+        hermes.openMainChat().close()
+        assertEquals(id, store["chat"])
+        val tools = seen().last().getJSONArray("tools").let { a -> (0 until a.length()).map { a.getString(it) } }
+        assertTrue("no commands or files: $tools", tools.none { t -> listOf("terminal", "file", "patch", "execute", "browser", "send", "cron").any { it in t } })
+        val apart = hermes.openChat()
+        apart.ask("Automatic check", "")
+        assertEquals("background work stays out of it", 1, seen().last { "Automatic check" in it.getString("user") }.getInt("n"))
+        apart.close()
+    }
+
     @Test fun renewsAnExpiredSignInOnceEvenWhenAskedTwiceAtOnce() = signedIn {
         val old = store["access"]
         store["expires"] = "1"

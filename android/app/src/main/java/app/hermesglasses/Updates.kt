@@ -227,6 +227,7 @@ class UpdatedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         File(context.cacheDir, "Kish.apk").delete()
+        (context.applicationContext as GlassesApp).reminders.armAll()
         Diag.log("updated to ${BuildConfig.VERSION_NAME}")
         Updates.note(context, "Kish is updated to ${BuildConfig.VERSION_NAME}", "Tap to open it, so it can listen again.", local = false)
     }

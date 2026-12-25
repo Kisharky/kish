@@ -5,7 +5,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_POST(s):
         b=json.loads(s.rfile.read(int(s.headers["content-length"])))
         u=[m for m in b["messages"] if m["role"]=="user"][-1]["content"]
-        open("seen.log","a").write(json.dumps({"tools":[t["function"]["name"] for t in b.get("tools",[])],"user":str(u)[:900],"kinds":[p.get("type") for p in u] if isinstance(u,list) else "text"})+"\n")
+        open("seen.log","a").write(json.dumps({"n":len([m for m in b["messages"] if m["role"]!="system"]),"model":b.get("model"),"tools":[t["function"]["name"] for t in b.get("tools",[])],"user":str(u)[:900],"kinds":[p.get("type") for p in u] if isinstance(u,list) else "text"})+"\n")
         t="Stub answer from Hermes."
         if b.get("stream"):
             s.send_response(200); s.send_header("content-type","text/event-stream"); s.end_headers()

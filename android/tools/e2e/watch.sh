@@ -103,6 +103,13 @@ $P shell dumpsys telecom | grep -q "tel:5551234\|5551234" && fail "called anyway
 quiet "Set a timer for twenty seconds"; sees "Timer set for 20 seconds" "timer from the watch" 15; $W shell input keyevent KEYCODE_BACK; sleep 1; shot 10-home-timer
 $W shell input swipe 227 350 227 80 300; sleep 1; shot 10b-timer
 $W shell input keyevent KEYCODE_HOME; sleep 22
+$P shell cmd time_zone_detector set_auto_detection_enabled false >/dev/null 2>&1; $P shell setprop persist.sys.timezone "$(cat /etc/timezone 2>/dev/null || echo Etc/UTC)"; $P shell am broadcast -a android.intent.action.TIMEZONE_CHANGED >/dev/null 2>&1
+$W shell am start -n $pkg/$pkg.watch.MainActivity >/dev/null; sleep 2; quiet "Remind me to stretch in a minute"; sees "Reminder:" "a reminder shows its exact time" 25; shot 10c-reminder
+waitlog "reminders: 1 set" 5 && pass "asks again until the phone really has the reminder" || fail "the reminder isn't on the phone"
+$P shell dumpsys alarm | grep -A3 "hermesglasses.RING" | grep -q . && pass "Android's alarm clock has it" || fail "no alarm set"
+$W shell input keyevent KEYCODE_HOME; waitlog "reminder rings" 110 && pass "the reminder rings on time" || fail "the reminder didn't ring"; sleep 4
+$P shell dumpsys notification --noredact | grep -q "stretch" && pass "reminder on the phone" || fail "no reminder on the phone"
+$W shell dumpsys notification --noredact | grep -q "stretch" && pass "reminder on the wrist" || fail "no reminder on the watch"; shot 11b-reminder
 $W shell dumpsys notification --noredact | grep -q "timer has finished" && pass "the wrist buzzes when Kish isn't open" || fail "no alert on the watch"; shot 11-alert
 $W shell am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component $pkg/$pkg.watch.TalkTile; sleep 4
 $W shell am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index 0; sleep 6; shot 12-tile

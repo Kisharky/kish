@@ -11,6 +11,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 class GlassesApp : Application() {
     /** One client for the whole app: two of them could both renew the sign-in at once, and the second would be signed out. */
@@ -19,6 +22,7 @@ class GlassesApp : Application() {
     val settings by lazy { Settings(this, store) }
     val songs by lazy { Songs(this, store) }
     val sightings by lazy { Sightings(store) }
+    val reminders by lazy { Reminders(this, store) }
     val watcher by lazy { Watcher(this) }
     var songToken: String
         get() = store["audd"].orEmpty()
@@ -31,6 +35,16 @@ class GlassesApp : Application() {
     val desk by lazy { WatchDesk(this) }
     /** What is waiting for the user's yes, whoever asked for it. */
     @Volatile var pending: Pending? = null
+
+    /** What the phone did by itself since Hermes last heard from the user, so that its one long chat has no gaps. */
+    private val doings = ArrayDeque<String>()
+    fun did(asked: String, said: String) = synchronized(doings) {
+        val time = LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
+        doings.addLast("$time${if (asked.isBlank()) "" else " \"${asked.trim().take(160)}\""}: ${said.trim().take(200)}")
+        while (doings.size > 8) doings.removeFirst()
+    }
+    fun takeDoings(): String = synchronized(doings) { doings.joinToString("; ").also { doings.clear() } }
+
     /** Why hands-free is resting, for the screens. */
     val resting = MutableStateFlow<Rest?>(null)
 

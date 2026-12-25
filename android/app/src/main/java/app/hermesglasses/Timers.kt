@@ -27,6 +27,16 @@ object Timers {
             AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + seconds * 1000L, pending(context, id, Skills.spoken(seconds)))
     }
 
+    /** After a restart of the phone. One that ended meanwhile rings now. */
+    fun armAll(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.getStringSet("ids", emptySet()).orEmpty().forEach { id ->
+            val left = (prefs.getLong("end$id", 0) - System.currentTimeMillis()).coerceAtLeast(1_000)
+            context.getSystemService(AlarmManager::class.java).setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + left,
+                pending(context, id.toInt(), prefs.getString("label$id", "").orEmpty()))
+        }
+    }
+
     /** The timers still running: when each ends, and what it's called. */
     fun running(context: Context): List<Pair<Long, String>> {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

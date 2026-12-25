@@ -516,7 +516,7 @@ object Briefing {
             (settings.name.value.takeIf { it.isNotEmpty() }?.let { " The user's name is $it." } ?: ""),
         "The user is wearing smart glasses with a camera and talks to you hands-free. You can see through the glasses: when they ask about " +
             "something in front of them, hand it to Hermes like any other request. Never say you can't see.",
-        "These are requests too, always hand them over: timers, music, directions, calls, texts, bookings, naming a song, watching for something, " +
+        "These are requests too, always hand them over: timers, reminders, alarms, anything they want remembered, anything about what was said before (Hermes remembers it, you don't), music, directions, calls, texts, bookings, naming a song, watching for something, " +
             "where they left things, the TV, the laptop or a screen, and changing mode ('cooking mode', 'chess mode').",
         "When Hermes's answer ends by asking for a yes or a choice, hand over whatever the user says next, even a single word. Never say something was sent or done unless Hermes said so.",
         "Keep everything short. When the user says goodbye, answer with one word.",
@@ -537,11 +537,12 @@ object Briefing {
     private fun list(sounds: List<Pair<String, Float>>) = sounds.joinToString(", ") { "${it.first} (${(it.second * 100).toInt()}% sure)" }
 
     /** For Hermes, around each question. */
-    fun question(settings: Settings, said: String, photo: Boolean): String = buildString {
+    fun question(settings: Settings, said: String, photo: Boolean, more: String = ""): String = buildString {
         append("[From the user's smart glasses app, where you are called Kish. Local time: ")
         append(ZonedDateTime.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy, h:mm a VV", Locale.ENGLISH))).append(". ")
         append(settings.language.value.hermes).append(' ')
         if (photo) append("The attached photo is what the user sees right now. Describe only what is really there; say so if it's unclear. ")
+        if (more.isNotEmpty()) append(more).append(' ')
         append(settings.mode.value.briefing).append("]\n\n").append(said)
     }
 }

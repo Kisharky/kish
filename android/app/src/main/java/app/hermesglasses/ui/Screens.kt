@@ -367,7 +367,7 @@ private fun HermesSection(app: GlassesApp, act: Actions) {
         Text("Your Hermes", style = MaterialTheme.typography.titleLarge, color = Look.ink.onCard)
         Text(app.hermes.address.removePrefix("https://"), style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
         Spacer(Modifier.height(8.dp))
-        Text("By voice it can search the web and use its memory. It can't run commands or open files. Calls and texts are read back to you first and only go after you say yes.",
+        Text("Everything you ask goes into one chat there, called Kish, so you can come back to it. By voice it can search the web, use its memory and look things up in your earlier chats. It can't run commands or open files. Calls and texts are read back to you first and only go after you say yes.",
             style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -821,6 +821,24 @@ fun MemoryScreen(app: GlassesApp) {
         }
         Spacer(Modifier.height(10.dp))
         Text("Kept by your own Hermes and shared with all its chats.", style = MaterialTheme.typography.bodySmall, color = ink.onCard.copy(alpha = 0.7f))
+    }
+
+    // What the phone will remind you of
+    val reminders by app.reminders.all.collectAsState()
+    val coming = reminders.filter { !it.rang }.sortedBy { it.at }
+    SectionLabel("Reminders" + if (coming.isEmpty()) "" else " · ${coming.size}")
+    if (coming.isEmpty()) Note("None set. Say \"remind me to call mum at seven\", in any of your languages.")
+    else GlowCard(Modifier.fillMaxWidth(), padding = 6.dp) {
+        coming.forEachIndexed { i, r ->
+            if (i > 0) HorizontalDivider(color = ink.line, modifier = Modifier.padding(horizontal = 14.dp))
+            Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(r.what, style = MaterialTheme.typography.bodyLarge, color = ink.onCard)
+                    Text(r.whenItIs(), style = MaterialTheme.typography.bodySmall, color = ink.onCard2)
+                }
+                IconButton(onClick = { app.reminders.remove(r.id) }) { Icon(Icons.Outlined.Close, contentDescription = "Delete reminder", tint = ink.onCard2, modifier = Modifier.size(18.dp)) }
+            }
+        }
     }
 
     // What Kish calls you
