@@ -1,3 +1,3 @@
-- Kish updates itself: new versions pop up on the phone and on the watch
-- The watch finds your phone again
-
+- One chat: everything you ask goes into one Hermes chat called Kish, so you can come back to it later
+- Reminders and alarms for a time of day, in Kannada, English or Hindi. The phone keeps them and rings them, on the watch and in the glasses too
+- See and delete your reminders on the Memory page
