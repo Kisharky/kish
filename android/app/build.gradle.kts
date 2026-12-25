@@ -14,7 +14,7 @@ android {
         targetSdk = 35
         // Every build on GitHub is a version of its own, so each can update the one before. -Pbump makes a later one, for the tests.
         val build = (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInt() + (findProperty("bump") as String? ?: "0").toInt()
-        versionCode = 1000 + build
+        versionCode = 2000 + build
         versionName = "2.4.$build"
         // Updates come from the releases of whichever repository built the app.
         buildConfigField("String", "UPDATES", System.getenv("GITHUB_REPOSITORY")?.let { "\"https://github.com/$it/releases/\"" } ?: "\"\"")

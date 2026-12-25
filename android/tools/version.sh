@@ -7,7 +7,7 @@ name() { "$tools/aapt2" dump badging "$1" | sed -n "s/^package:.*versionName='\(
 signer() { "$tools/apksigner" verify --print-certs "$1" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1; }
 [ "$(code Kish.apk)" = "$(code Kish-Watch.apk)" ] || { echo "the two apps have different versions"; exit 1; }
 [ "$(signer Kish.apk)" = "$(signer Kish-Watch.apk)" ] || { echo "the two apps are signed differently"; exit 1; }
-CODE=$(code Kish.apk) NAME=$(name Kish.apk) SIGNER=$(signer Kish.apk) SOURCE=${2:-} NOTES=$(cat "$here/hermes-app/WHATS-NEW.md") python3 - <<'P'
+CODE=$(code Kish.apk) NAME=$(name Kish.apk) SIGNER=$(signer Kish.apk) SOURCE=${2:-} NOTES=$(cat "$here/android/WHATS-NEW.md") python3 - <<'P'
 import hashlib, json, os
 def app(f): return {"sha256": hashlib.sha256(open(f, "rb").read()).hexdigest(), "size": os.path.getsize(f)}
 e = os.environ

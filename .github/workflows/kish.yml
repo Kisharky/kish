@@ -1,9 +1,9 @@
-name: Hermes Glasses app
+name: Kish
 
 on:
   push:
-    branches: [hermes-app, main]
-    paths: ["hermes-app/**", "pc-helper/**", "watch-installer/**", ".github/workflows/hermes-app.yml"]
+    branches: [main]
+    paths: ["android/**", "pc-helper/**", "watch-installer/**", ".github/workflows/kish.yml"]
   workflow_dispatch:
 
 permissions:
@@ -16,30 +16,40 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    permissions:
+      contents: write # to see the draft release with the signing key
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17, cache: gradle }
       - uses: actions/setup-python@v5
         with: { python-version: "3.14", allow-prereleases: true }
-      # Keeps the same signing key between builds, so a new version installs over the old one.
+      # The same key signs every version: Android only lets an update replace an app that was signed with it. It's kept in a draft
+      # release, which only people who can write to this repository can see. The first build in a new repository makes one.
+      - name: Signing key
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p ~/signing
+          found=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[]|select(.draft and .tag_name=="signing-key")|.assets[]|select(.name=="app.p12")|.url') # a failure stops here
+          url=$(printf '%s\n' "$found" | tail -1)
+          if [ -n "$url" ]; then gh api -H "Accept: application/octet-stream" "$url" > ~/signing/app.p12
+          else
+            keytool -genkeypair -keystore ~/signing/app.p12 -storetype PKCS12 -storepass android -alias app -keyalg RSA -keysize 3072 -validity 18000 -dname "CN=Kish"
+            gh release create signing-key --repo "$GITHUB_REPOSITORY" --draft --title "Signing key: never publish or delete this draft" --notes "Kish's updates are signed with this. Without it, installed apps can't be updated." ~/signing/app.p12
+          fi
+          echo "HERMES_KEYSTORE=$HOME/signing/app.p12" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
-        with: { path: ~/hermes-signing, key: hermes-signing-key }
-      - run: |
-          mkdir -p ~/hermes-signing
-          [ -f ~/hermes-signing/app.p12 ] || keytool -genkeypair -keystore ~/hermes-signing/app.p12 -storetype PKCS12 -storepass android -alias app -keyalg RSA -keysize 3072 -validity 18000 -dname "CN=Hermes Glasses"
-          echo "HERMES_KEYSTORE=$HOME/hermes-signing/app.p12" >> "$GITHUB_ENV"
-      - uses: actions/cache@v4
-        with: { path: hermes-app/app/src/main/assets, key: "${{ env.MODEL }}" }
+        with: { path: android/app/src/main/assets, key: "${{ env.MODEL }}" }
       - name: Wake phrase model
-        working-directory: hermes-app/app/src/main
+        working-directory: android/app/src/main
         run: |
           [ -d assets/wake-model ] && exit 0
           curl -fsSLo /tmp/model.zip "https://alphacephei.com/vosk/models/$MODEL.zip"
           echo "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498  /tmp/model.zip" | sha256sum -c
           mkdir -p assets && unzip -q /tmp/model.zip -d /tmp && mv "/tmp/$MODEL" assets/wake-model
       - name: Sound names model
-        working-directory: hermes-app/app/src/main
+        working-directory: android/app/src/main
         run: |
           curl -fsSLo assets/sounds.tflite https://storage.googleapis.com/mediapipe-models/audio_classifier/yamnet/float32/1/yamnet.tflite
           echo "4d8b4a53282dc83ef04e3e7dbc4fbc98082e34e44ed798e16c3a0cdd4c584faf  assets/sounds.tflite" | sha256sum -c
@@ -48,11 +58,11 @@ jobs:
         run: |
           git clone -q --depth 1 -b v1.1.0 https://github.com/NousResearch/hermes-agent /tmp/hermes
           pip install -q -e "/tmp/hermes"
-          hermes-app/tools/e2e/run.sh > /tmp/e2e.env
+          android/tools/e2e/run.sh > /tmp/e2e.env
           echo "::add-mask::$(sed -n 's/^HERMES_E2E_PW=//p' /tmp/e2e.env)"
           cat /tmp/e2e.env >> "$GITHUB_ENV"
       - name: Test and build
-        working-directory: hermes-app
+        working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease :watch:assembleRelease :watch:assembleDebug
@@ -66,14 +76,14 @@ jobs:
           for pair in Kish.apk:kish_phone Kish-Watch.apk:kish_watch; do
             "$ANDROID_HOME"/build-tools/35.0.0/aapt2 dump resources "/tmp/apks/${pair%%:*}" | grep -A3 "array/android_wear_capabilities" | tee /dev/stderr | grep -q "${pair##*:}" || { echo "FAIL ${pair%%:*} doesn't announce ${pair##*:}"; exit 1; }
           done
-          cd .. && chmod +x hermes-app/tools/version.sh
-          hermes-app/tools/version.sh /tmp/apks "$(git rev-parse HEAD:hermes-app/app/src/main HEAD:hermes-app/app/build.gradle.kts HEAD:hermes-app/watch/src/main HEAD:hermes-app/watch/build.gradle.kts HEAD:hermes-app/shared | sha256sum | cut -c1-16)"
+          cd .. && chmod +x android/tools/version.sh
+          android/tools/version.sh /tmp/apks "$(git rev-parse HEAD:android/app/src/main HEAD:android/app/build.gradle.kts HEAD:android/watch/src/main HEAD:android/watch/build.gradle.kts HEAD:android/shared | sha256sum | cut -c1-16)"
       - name: A later version, for testing updates
-        working-directory: hermes-app
+        working-directory: android
         run: |
           ./gradlew --no-daemon :app:assembleDebug :watch:assembleDebug -Pabi=x86_64 -Pbump=1
           mkdir -p /tmp/apks/next && cp app/build/outputs/apk/debug/app-debug.apk /tmp/apks/next/Kish.apk && cp watch/build/outputs/apk/debug/watch-debug.apk /tmp/apks/next/Kish-Watch.apk
-          cd .. && hermes-app/tools/version.sh /tmp/apks/next
+          cd .. && android/tools/version.sh /tmp/apks/next
       - uses: actions/upload-artifact@v4
         with: { name: apks, path: /tmp/apks, if-no-files-found: error }
 
@@ -90,7 +100,7 @@ jobs:
         run: |
           $p = Start-Process powershell -PassThru -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','pc-helper\kish-pc.ps1' -RedirectStandardOutput helper.log -RedirectStandardError helper.err
           Start-Sleep -Seconds 12
-          cd hermes-app
+          cd android
           .\gradlew.bat --no-daemon :app:testDebugUnitTest --tests "app.hermesglasses.LaptopTest" -i 2>&1 | Select-String "PC:|LaptopTest|FAILED|BUILD|Error|error:"
           $code = $LASTEXITCODE
           cd ..; Get-Content helper.log, helper.err
@@ -154,18 +164,12 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    permissions:
-      actions: read # reads the last release build, to compare its power use
-      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - uses: actions/download-artifact@v4
         with: { name: apks, path: apks }
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with: { name: apks, path: before, run-id: 51695138300, github-token: "${{ github.token }}" }
       - run: |
           pip install -q aiohttp aiortc numpy
           sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg
@@ -178,7 +182,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
-          script: hermes-app/tools/e2e/emulator.sh "$GITHUB_WORKSPACE/out" "$GITHUB_WORKSPACE/apks/emulator.apk" "$GITHUB_WORKSPACE/before/emulator.apk"
+          script: android/tools/e2e/emulator.sh "$GITHUB_WORKSPACE/out" "$GITHUB_WORKSPACE/apks/emulator.apk"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: phone-results, path: out }
@@ -206,7 +210,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
-          script: hermes-app/tools/e2e/watch.sh "$GITHUB_WORKSPACE/out" "$GITHUB_WORKSPACE/apks/emulator.apk" "$GITHUB_WORKSPACE/apks/watch-emulator.apk"
+          script: android/tools/e2e/watch.sh "$GITHUB_WORKSPACE/out" "$GITHUB_WORKSPACE/apks/emulator.apk" "$GITHUB_WORKSPACE/apks/watch-emulator.apk"
       - run: cat out/results.txt out/crash.txt; echo ----; tail -40 out/voice.log; echo ----; cat out/app.log
         if: always()
       - uses: actions/upload-artifact@v4
@@ -234,7 +238,7 @@ jobs:
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" builds
       # Every build that passed all the tests becomes an update for the apps, unless nothing in the apps changed.
       - name: Release it as an update
-        if: github.ref_name == 'hermes-app' && needs.emulator.result == 'success' && needs.watch.result == 'success'
+        if: github.ref_name == 'main' && needs.emulator.result == 'success' && needs.watch.result == 'success'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           field() { python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2],''))" "$1" "$2"; }

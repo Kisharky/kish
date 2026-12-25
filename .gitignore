@@ -1,0 +1,19 @@
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/watch/build/
+android/local.properties
+android/.idea/
+android/app/src/main/assets/
+*.iml
+
+# Secrets and private notes
+.env
+*.p12
+*.keystore
+keystore.properties
+STATUS.md
+
+__pycache__/
+*.pyc
