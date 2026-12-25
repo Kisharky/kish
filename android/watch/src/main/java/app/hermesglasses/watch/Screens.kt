@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -71,7 +72,6 @@ import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.TimeText
-import androidx.wear.compose.material.scrollAway
 import app.hermesglasses.wrist.WristAsk
 import app.hermesglasses.wrist.WristCard
 import app.hermesglasses.wrist.WristDo.Act
@@ -127,8 +127,10 @@ private fun Page(top: Int = 34, spacing: Int = 8, glow: Glow? = null, content: S
     // The light belongs to the front page: it fades as the list moves on.
     val shown by remember { derivedStateOf { if (list.centerItemIndex == 0) 0.6f else 0.2f } }
     val light by animateFloatAsState(shown, tween(300), label = "light")
+    // The time leaves as soon as the page moves, or it would sit on top of the buttons and of long answers.
+    val clock by animateFloatAsState(if (list.canScrollBackward) 0f else 1f, tween(200), label = "clock")
     Scaffold(if (glow != null) Modifier.glow(glow, light, { w, h -> Offset(w * 0.5f, h * 1.04f) }, 0.72f) else Modifier,
-        timeText = { TimeText(Modifier.scrollAway(list)) }, positionIndicator = { PositionIndicator(list) }) {
+        timeText = { TimeText(Modifier.graphicsLayer { alpha = clock; translationY = (clock - 1) * 18.dp.toPx() }) }, positionIndicator = { PositionIndicator(list) }) {
         ScalingLazyColumn(Modifier.fillMaxSize(), state = list, autoCentering = null, verticalArrangement = Arrangement.spacedBy(spacing.dp),
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = top.dp, bottom = 44.dp), content = content)
     }

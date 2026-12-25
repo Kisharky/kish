@@ -4,5 +4,5 @@
 - "Is this vegetarian?" takes the photo by itself
 - Every button was pressed and checked. Fixed: the TV buttons in Devices, cards that didn't change after pairing or disconnecting, folding the phone during a sign-in, a warning that pushed the Talk button away, Connect glasses staying silent when Meta refuses, the keyboard covering the answer, and autocorrect changing addresses and codes
 - Help with Meta's Developer Mode, which now asks you to verify who you are first
-- On the watch, Mode and the settings are close again, instead of below every answer of the day
+- On the watch, Mode and the settings are close again, instead of below every answer of the day, and the clock no longer covers what you scroll
 - One lasting Hermes chat called Kish, and reminders that ring on the watch and in the glasses
