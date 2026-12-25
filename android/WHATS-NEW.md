@@ -1,3 +1,8 @@
-- One chat: everything you ask goes into one Hermes chat called Kish, so you can come back to it later
-- Reminders and alarms for a time of day, in Kannada, English or Hindi. The phone keeps them and rings them, on the watch and in the glasses too
-- See and delete your reminders on the Memory page
+- Spotify: connect it once in Devices, then "play Kesariya", "my gym playlist", "something calm for studying", "next song" or "like this song", in Kannada, English or Hindi. Needs Premium
+- Music stops while you talk and carries on afterwards. Pause, next and louder work with any music app
+- Calls, texts and timers asked for in Kannada letters, "how long is left on my timer?", and trailers and highlights on YouTube
+- "Is this vegetarian?" takes the photo by itself
+- Every button was pressed and checked. Fixed: the TV buttons in Devices, cards that didn't change after pairing or disconnecting, folding the phone during a sign-in, a warning that pushed the Talk button away, Connect glasses staying silent when Meta refuses, the keyboard covering the answer, and autocorrect changing addresses and codes
+- Help with Meta's Developer Mode, which now asks you to verify who you are first
+- On the watch, Mode and the settings are close again, instead of below every answer of the day
+- One lasting Hermes chat called Kish, and reminders that ring on the watch and in the glasses

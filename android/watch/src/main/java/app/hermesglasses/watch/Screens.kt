@@ -40,6 +40,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -140,9 +141,13 @@ private fun title(s: WristState) = when {
 
 private fun energy(s: WristState) = when { s.phase == "Speaking" -> 1f; s.phase == "Hearing" || s.busy || s.inCall && !s.button -> 0.45f; else -> 0.05f }
 
+private const val NEWEST = 3
+
 @Composable
 private fun Home(watch: MainActivity, s: WristState, found: Boolean, lost: Boolean) {
     val screen = LocalConfiguration.current.screenHeightDp
+    val answers = s.cards.filter { it.ask == null }
+    var earlier by remember { mutableStateOf(false) }
     Page(top = 0, glow = if (s.phase == "Hearing") Glow.Magenta else if (!s.inCall || s.button) Glow.Violet else if (s.phase == "Speaking") Glow.Violet else Glow.Magenta) {
         item { if (s.inCall && !s.button) InCall(watch, s, screen) else Front(watch, s, found, lost, screen) }
         s.cards.firstOrNull()?.ask?.let { item { CardRow(watch, s.cards.first()) } }
@@ -161,7 +166,9 @@ private fun Home(watch: MainActivity, s: WristState, found: Boolean, lost: Boole
                 Pill("Stop watching", { watch.press(Act.StopWatching) })
             }
         }
-        items(s.cards.filter { it.ask == null }, key = { it.id }) { CardRow(watch, it) }
+        // The newest answers only, so that Mode and the settings below stay close.
+        items(if (earlier) answers else answers.take(NEWEST), key = { it.id }) { CardRow(watch, it) }
+        if (!earlier && answers.size > NEWEST) item { Pill("Earlier answers", { earlier = true }) }
         if (found) item { Pill("Mode: ${s.mode}", { watch.page = Page.Modes }) }
         item {
             Card(onClick = { watch.setListenWhenOpened(!watch.listenOnOpen) }) {

@@ -14,7 +14,7 @@ class SkillsTest {
         "Can you take photos?", "take photo", "Click a picture of this", "ondu photo tegi", "Take a quick photo and tell me", "use the camera", "describe what's in front of me", "ಒಂದು ಫೋಟೋ ತೆಗಿ")
 
     @Test fun ordinaryQuestionsGoToHermes() = all(null, "What's the weather in Bengaluru?", "Who won the match yesterday", "How do you say goodbye in Kannada",
-        "What is the capital of Karnataka", "Tell me a joke", "How long is left on my timer", "What's on TV tonight", "Let's play a game", "Can you play chess with me",
+        "What is the capital of Karnataka", "Tell me a joke", "What's on TV tonight", "Let's play a game", "Can you play chess with me",
         "What does saaku mean", "Which mode are you in", "", "...")
 
     @Test fun goodbyes() = all(Skill.Goodbye, "Bye", "Okay bye bye.", "Goodbye Hermes!", "Bye Kish", "Hey Kish, bye bye", "That's all, thanks.", "Sari, bye", "Saaku", "Thank you, bye")
@@ -31,16 +31,36 @@ class SkillsTest {
         all(Skill.Timer(1500), "Set a timer for twenty five minutes")
         all(Skill.Timer(1800), "Set a timer for half an hour")
         all(Skill.CancelTimers, "Cancel my timer", "stop all the timers")
+        all(Skill.TimeLeft, "How long is left on my timer", "how much time is left on the timer", "ಟೈಮರ್ ಎಷ್ಟು ಉಳಿದಿದೆ")
         all(Skill.Timer(600), "Remind me in ten minutes")
         all(null, "Remind me to call mum", "Remind me in ten minutes to call mum", "Remind me at seven to call mum", "Set an alarm for 7", "Cancel my alarm")
     }
 
     @Test fun phoneAndTv() {
-        all(Skill.Play("arijit songs"), "Play Arijit songs on YouTube")
+        all(Skill.Video("arijit songs"), "Play Arijit songs on YouTube")
+        all(Skill.Tv(TvAction.OpenApp, "netflix"), "open Netflix on the TV", "Netflix on TV")
         all(Skill.Navigate("lalbagh"), "Take me to Lalbagh")
         all(Skill.Tv(TvAction.VolumeUp, times = 3), "Turn the TV volume up")
         all(Skill.Tv(TvAction.Off), "Turn off the TV", "switch the tv off")
         all(Skill.Tv(TvAction.Play, "kgf trailer"), "Play KGF trailer on the TV", "play kgf trailer on youtube on my tv")
+    }
+
+    @Test fun callsForHelpAreAnsweredAtOnce() = listOf("call an ambulance", "Call me an ambulance!", "call the police", "call triple zero", "I need an ambulance", "ಆಂಬುಲೆನ್ಸ್‌ಗೆ ಫೋನ್ ಮಾಡು").forEach {
+        val s = Skills.parse(it); assertTrue("$it: $s", s is Skill.Call && Phonebook.isEmergency(s.who))
+    }
+
+    @Test fun kannadaInKannadaLetters() {
+        all(Skill.Call("ಅಮ್ಮ"), "ಅಮ್ಮಂಗೆ ಫೋನ್ ಮಾಡು", "ಅಮ್ಮನಿಗೆ ಕಾಲ್ ಮಾಡು", "ಅಮ್ಮನಿಗೆ ಒಂದು ಕಾಲ್ ಮಾಡಿ ಗುರು"); all(Skill.Call("ರವಿ"), "ರವಿಗೆ ಕಾಲ್ ಮಾಡು"); all(Skill.Call("ravi"), "ravi ge call maadu", "Call Ravi on speaker")
+        all(Skill.Timer(300), "ಐದು ನಿಮಿಷ ಟೈಮರ್ ಹಾಕು", "5 ನಿಮಿಷಕ್ಕೆ ಟೈಮರ್ ಹಾಕು", "पाँच मिनट का टाइमर लगाओ"); all(Skill.Timer(1800), "ಅರ್ಧ ಗಂಟೆ ಟೈಮರ್"); all(Skill.CancelTimers, "ಟೈಮರ್ ಕ್ಯಾನ್ಸಲ್ ಮಾಡು")
+        listOf("ಅಮ್ಮಂಗೆ ಮೆಸೇಜ್ ಕಳಿಸು ಲೇಟ್ ಆಗುತ್ತೆ ಅಂತ", "ರವಿಗೆ ಹೇಳು ನಾನು ಬರ್ತಿದೀನಿ", "send Ravi a message saying I'm late", "ammange message kalsu late aagutte").forEach { assertEquals(it, Skill.Message(it), Skills.parse(it)) }
+        all(null, "ಐದು ನಿಮಿಷದಲ್ಲಿ ಏನು ಮಾಡಬಹುದು", "send me a message when it's done", "send it")
+    }
+
+    @Test fun findsPeopleByHowTheirNameSounds() {
+        val all = listOf(Person("Amma", "1"), Person("Kiran Kumar", "2"), Person("Rahul", "3"), Person("Lakshmi Aunty", "4"), Person("Ravi Landlord", "5"), Person("Ravi", "6"))
+        fun who(heard: String) = Phonebook.forms(heard).firstNotNullOfOrNull { Phonebook.match(it, all).ifEmpty { null } }.orEmpty().map { it.number }
+        assertEquals(listOf("1"), who("amman")); assertEquals(listOf("1"), who("ammani")); assertEquals(listOf("2"), who("kirani")); assertEquals(listOf("3"), who("raahul"))
+        assertEquals(listOf("4"), who("laxmi")); assertEquals("the exact name wins", listOf("6"), who("ravi")); assertEquals(emptyList<String>(), who("suresh"))
     }
 
     @Test fun translatorOnlyTranslates() {

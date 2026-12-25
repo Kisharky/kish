@@ -27,11 +27,14 @@ class Laptop(private val host: String, code: String) {
                 val challenge = input.readLine()?.removePrefix("KISH ") ?: throw LaptopError("The PC closed the connection.")
                 val body = command.toString()
                 s.getOutputStream().apply { write("${sign(challenge + body)} $body\n".toByteArray()); flush() }
-                val line = input.readLine() ?: throw LaptopError("The PC didn't accept the code. Pair it again in Devices.")
+                // It hangs up without a word when the code is wrong.
+                val line = try { input.readLine() } catch (e: java.net.SocketException) { null } ?: throw LaptopError("The PC didn't accept the code. Pair it again in Devices.")
                 val answer = line.substringAfter(' ')
                 if (line.substringBefore(' ') != sign("reply$challenge$answer")) throw LaptopError("That isn't your PC. Pair it again in Devices.")
                 JSONObject(answer).also { a -> a.optString("error").takeIf { it.isNotEmpty() }?.let { throw LaptopError(it) } }
             }
+        } catch (e: java.net.SocketTimeoutException) {
+            throw LaptopError("Your PC didn't answer in time. Check it's on and Kish for PC is running.")
         } catch (e: IOException) {
             throw LaptopError("I can't reach your PC. Check it's on, Kish for PC is running, and it's on the same Wi-Fi.")
         }

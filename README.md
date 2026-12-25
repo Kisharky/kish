@@ -7,7 +7,7 @@
 </p>
 
 <h3 align="center">
-  <a href="#get-kish">Get Kish</a> &nbsp;&nbsp;&nbsp; <a href="#what-do-you-need-right-now">Try asking</a> &nbsp;&nbsp;&nbsp; <a href="#on-your-wrist">The watch</a> &nbsp;&nbsp;&nbsp; <a href="#your-own-hermes-does-the-thinking">Hermes</a> &nbsp;&nbsp;&nbsp; <a href="#where-your-things-are-kept">Privacy</a>
+  <a href="#set-it-up">Set it up</a> &nbsp;&nbsp;&nbsp; <a href="#what-do-you-need-right-now">Try asking</a> &nbsp;&nbsp;&nbsp; <a href="#music-that-makes-way-for-you">Music</a> &nbsp;&nbsp;&nbsp; <a href="#on-your-wrist">The watch</a> &nbsp;&nbsp;&nbsp; <a href="#your-own-hermes-does-the-thinking">Hermes</a> &nbsp;&nbsp;&nbsp; <a href="#if-somethings-off">Fix it</a> &nbsp;&nbsp;&nbsp; <a href="#where-your-things-are-kept">Privacy</a>
 </h3>
 
 Kish puts your own [Hermes Agent](https://github.com/NousResearch/hermes-agent) in Ray-Ban Meta glasses, on an Android phone and on a Galaxy Watch.
@@ -27,6 +27,8 @@ Open the one that fits.
 Ask *"ಇದು ಏನು?"*, *"read this"*, *"yeh kya hai?"* or *"what's my best move?"*. The glasses take a photo and Kish tells you: a dish on a menu,
 a sign in another language, a chess board, a plant.
 
+You don't have to say "look". If a question needs eyes, like *"is this vegetarian?"*, Kish takes the photo by itself.
+
 Say *"remember where I put my keys"* while you look at them. Later, *"where are my keys?"* has an answer.
 </details>
 
@@ -37,14 +39,16 @@ Say *"remember where I put my keys"* while you look at them. Later, *"where are 
 *"ಏಳು ಗಂಟೆಗೆ ಅಮ್ಮಂಗೆ call ಮಾಡಕ್ಕೆ ನೆನಪಿಸು"*, *"remind me every weekday at eight to take the bins out"*, *"what reminders do I have?"*
 
 Hermes works out what you meant. The phone keeps the reminder and rings it, on the watch and in your glasses too, even when Hermes is asleep.
+
+For the kitchen: *"ಐದು ನಿಮಿಷ ಟೈಮರ್ ಹಾಕು"*, then *"how long is left on my timer?"*
 </details>
 
 <details>
 <summary><b>"Tell Ravi I'm running late."</b></summary>
 <br>
 
-Kish writes the text, reads it back and waits. Say *"yes"*, or tap **Send** on the watch. *"Make it shorter"* works too. Calls go the same way:
-nothing reaches another person without your yes.
+Kish writes the text, reads it back and waits. Say *"yes"*, or tap **Send** on the watch. *"Make it shorter"* works too. Calls go the same way,
+in any of your languages: *"ಅಮ್ಮಂಗೆ ಫೋನ್ ಮಾಡು"*, *"ammange call maadu"*. Nothing reaches another person without your yes.
 </details>
 
 <details>
@@ -70,13 +74,9 @@ It searches the web, picks a real option and leaves the page on your phone, read
 
 *"Play the trailer on the TV"*, *"show the score on my laptop"*, *"HDMI 2"*, *"turn on the PlayStation"*, *"volume kammi maadi"*. It works with
 Android TV and Google TV over your own Wi-Fi, and with a Windows laptop and its second monitor through [Kish for PC](pc-helper).
-</details>
 
-<details>
-<summary><b>"What song is this?"</b></summary>
-<br>
-
-It listens for a few seconds and names it. *"Play some Kannada songs"* starts music on the phone, and *"take me to Lalbagh"* opens directions.
+Trailers and highlights open on YouTube, on the phone too: *"play the KGF trailer"*. Rather tap? The **TV** card in **Devices** has power,
+home, pause and volume buttons.
 </details>
 
 ### Nine modes, switched by voice
@@ -88,6 +88,44 @@ Say *"switch to cooking mode"*.
 | **Assistant**<br>Answers, search, your phone and TV | **Translator**<br>Kannada, English, Hindi and more | **Game**<br>Chess moves, card odds, rules |
 | **Cooking**<br>One step at a time, with timers | **Interview practice**<br>Mock questions, spoken feedback | **Workout**<br>Sets, rests and a push |
 | **Tour guide**<br>Stories about where you are | **Coding**<br>A thinking partner for code | **Focus**<br>Ten words or fewer |
+
+## Music that makes way for you
+
+<p align="center"><img src="docs/pictures/music.svg" alt="Music plays, goes quiet while you ask how long is left on your timer and hear the answer, comes back by itself, and skips when you say next song." width="100%"></p>
+
+Start talking and the music steps aside. When you're done it carries on where it was, unless you paused it.
+
+<details>
+<summary><b>With any music app, nothing to connect</b></summary>
+<br>
+
+*"pause the music"*, *"next song"*, *"previous song"*, *"turn it up a bit"*, *"ಮುಂದಿನ ಹಾಡು"*. It works with whatever is playing on the phone.
+</details>
+
+<details>
+<summary><b>With your Spotify connected</b></summary>
+<br>
+
+| Say | What happens |
+|---|---|
+| *"play Kesariya"*, *"ಕನ್ನಡ ಹಾಡು ಹಾಕು"* | Finds it and plays it |
+| *"shuffle my gym playlist"* | Your own playlists, by name |
+| *"play something calm for studying"* | Hermes thinks of songs, the phone finds them |
+| *"like this song"*, *"add this song to gym"* | Saved in your library or playlist |
+| *"queue Naatu Naatu"* | Comes next |
+| *"make a playlist of 90s Kannada songs"* | A new private playlist |
+| *"what's playing?"* | The song and who sings it |
+| *"move the music to my laptop"* | Carries on there |
+
+It needs Spotify Premium and [five minutes of setting up](#spotify). Hermes is never told what you have or play.
+</details>
+
+<details>
+<summary><b>"What song is this?"</b></summary>
+<br>
+
+It listens for a few seconds and names it. If it's your own Spotify that's playing, it knows without listening.
+</details>
 
 ## On your wrist
 
@@ -152,44 +190,281 @@ The live voice is GPT-Live, through the ChatGPT sign-in or key already set up in
 offers, just for Kish, on the **AI** page of the app.
 </details>
 
-## Get Kish
+## Set it up
 
-You need Ray-Ban Meta glasses, a phone with Android 14 or newer, and Hermes Agent v1.1.0 or newer with voice chat set to GPT-Live. The watch is optional.
+About 20 minutes, once. The pictures are Kish's real screens, with a ring around what to tap. Press one to see it bigger.
 
-1. **Phone.** Open the [newest version](../../releases/latest) on the phone, download **Kish.apk** and tap it.
-2. **Hermes.** Enter your Hermes address and sign in. Your password is only typed in your browser.
-3. **Glasses.** In **Devices**, connect the glasses and allow the camera, then turn on **Hands-free**.
+| You need | |
+|---|---|
+| **Ray-Ban Meta glasses** | Already paired with your phone in the Meta AI app |
+| **An Android phone** | Android 14 or newer |
+| **Hermes Agent** | Version 1.1.0 or newer. Free to run yourself, or hosted for you by Nous Research |
+| **A voice for it** | A ChatGPT sign-in, an OpenAI API key, or a paid Nous account |
+
+Also have one of these? Each is one more step, now or any time later: [Galaxy Watch](#galaxy-watch), [Spotify](#spotify),
+[Windows laptop](#windows-laptop), [Android or Google TV](#android-or-google-tv).
+
+### Step 1. Get Hermes ready to talk
+
+Your own Hermes does the thinking, so it comes first.
+
+1. **No Hermes yet?** The quick way is Hermes Cloud: sign up at [portal.nousresearch.com](https://portal.nousresearch.com) and create an agent.
+   It's part of the paid plans.
+2. In Hermes open **Settings**, **Voice**, **Conversation** and choose **GPT-Live** or **Auto**.
+3. Start a voice chat in Hermes itself. If it talks to you there, it will in Kish.
 
 <details>
-<summary><b>Let Kish use the glasses' camera</b></summary>
+<summary><b>I want to run Hermes on my own computer</b></summary>
 <br>
 
-In the Meta AI app open **Settings**, **App info**, and tap the version five times to turn on Developer Mode. Then connect the glasses in Kish.
+[Hermes Agent](https://github.com/NousResearch/hermes-agent) is free. Kish needs three things from it:
+
+- **Its web app is on**, with a password: `hermes webapp password --username you`
+- **An https address that works from anywhere**, for example through Tailscale or a Cloudflare tunnel. Kish refuses plain http, so your
+  sign-in and voice never travel unprotected.
+- **The computer stays on.** When it sleeps, Kish can't think.
+</details>
+
+### Step 2. Put Kish on your phone
+
+<table><tr>
+<td width="190"><img src="docs/pictures/get-kish.svg" width="170" alt="QR code that downloads Kish for the phone"></td>
+<td>
+
+**On the phone:** [download Kish.apk](../../releases/latest/download/Kish.apk) and tap it when it's done.
+
+**On a computer:** point the phone's camera at the code.
+
+Android asks whether your browser may install apps. Allow it, go back, and tap **Install**.
+</td>
+</tr></table>
+
+<details>
+<summary><b>My Samsung says the app was blocked</b></summary>
+<br>
+
+That's Auto Blocker, Samsung's protection against apps from outside the app stores. Open **Settings**, **Security and privacy**,
+**Auto Blocker** and turn it off, then tap Kish.apk again. Samsung also refuses *updates* of such apps while it's on, so leave it off for as
+long as you use Kish.
+</details>
+
+### Step 3. Sign in
+
+<table><tr>
+<td width="280" valign="top"><a href="docs/pictures/setup/welcome.webp"><img src="docs/pictures/setup/welcome.webp" width="260" alt="Kish's first page, with a ring around Get started"></a><br>1. Tap <b>Get started</b>.</td>
+<td width="280" valign="top"><a href="docs/pictures/setup/name.webp"><img src="docs/pictures/setup/name.webp" width="260" alt="The page that asks for your first name"></a><br>2. Type your first name, then <b>Continue</b>.</td>
+<td width="280" valign="top"><a href="docs/pictures/setup/address.webp"><img src="docs/pictures/setup/address.webp" width="260" alt="The page that asks for your Hermes address"></a><br>3. Type your Hermes address and tap <b>Sign in</b>. Your browser opens: sign in there, then tap <b>Back to the app</b>.</td>
+</tr></table>
+
+<details>
+<summary><b>Where do I find my Hermes address?</b></summary>
+<br>
+
+Open Hermes in a browser and look at the address bar. For Hermes Cloud the first part is enough: if it says
+`my-agent.agents.nousresearch.com`, type `my-agent`. For your own computer, type the whole https address.
+
+Your password is only ever typed in your browser. Kish never sees it.
+</details>
+
+### Step 4. Connect the glasses
+
+Meta lets apps like Kish use the glasses in **Developer Mode**. Since 9 December 2026 it only turns on for people who have verified who they
+are, so do that first. You need to be 18 or older.
+
+<details>
+<summary><b>First time: verify yourself with Meta</b></summary>
+<br>
+
+1. Make an account at the [Wearables Developer Center](https://wearables.developer.meta.com) and choose identity verification. Meta asks for a
+   photo ID and a selfie. Kish has no part in this and sees none of it.
+2. There, open **Team**, **Members**, press **Connect** next to your name, enter the email address you use in the Meta AI app, and press **Get link**.
+3. Open that link while signed in to the same account, and accept.
+
+Meta explains it all in its [verification guide](https://wearables.developer.meta.com/docs/develop/verification/).
+</details>
+
+In the **Meta AI** app open **Settings**, **App info** and tap the version number five times. Turn **Developer Mode** on. Then, in Kish:
+
+<table><tr>
+<td width="280" valign="top"><a href="docs/pictures/setup/glasses.webp"><img src="docs/pictures/setup/glasses.webp" width="260" alt="The page about the glasses, with a ring around Connect glasses"></a><br>1. Tap <b>Connect glasses</b>, allow Nearby devices, and approve Kish in the Meta AI app.</td>
+<td width="280" valign="top"><a href="docs/pictures/setup/done.webp"><img src="docs/pictures/setup/done.webp" width="260" alt="The last page of the first run"></a><br>2. Tap <b>Start using Kish</b>.</td>
+<td width="280" valign="top"><a href="docs/pictures/setup/camera.webp"><img src="docs/pictures/setup/camera.webp" width="260" alt="The glasses card in Devices, with a ring around Allow camera"></a><br>3. In <b>Devices</b>, tap <b>Allow camera</b>, then <b>Test photo</b>. You should see what you're looking at.</td>
+</tr></table>
+
+### Step 5. Go hands-free
+
+<table><tr>
+<td width="280" valign="top"><a href="docs/pictures/setup/hands-free.webp"><img src="docs/pictures/setup/hands-free.webp" width="260" alt="The hands-free card in Devices, with a ring around the switch"></a><br>1. Turn on <b>Hands-free</b> and allow the microphone.</td>
+<td width="280" valign="top"><a href="docs/pictures/setup/keep-running.webp"><img src="docs/pictures/setup/keep-running.webp" width="260" alt="The button Let Kish keep running"></a><br>2. Tap <b>Let Kish keep running</b>, then <b>Allow</b>. Otherwise Android closes it after a while.</td>
+<td width="280" valign="top"><a href="docs/pictures/setup/on-top.webp"><img src="docs/pictures/setup/on-top.webp" width="260" alt="The phone card in Devices, with a ring around Open the phone setting"></a><br>3. Tap <b>Open the phone setting</b> and allow Kish. Then maps, videos and Spotify can open when you ask.</td>
+</tr></table>
+
+For calls and texts, tap **Allow** under **Calls and texts**. Kish still asks you before every single one.
+
+### Step 6. Say hello
+
+Put the glasses on and try these, in any mix of your languages:
+
+1. *"Hey Kish, what am I looking at?"*
+2. *"Hey Kish, ಐದು ನಿಮಿಷ ಟೈಮರ್ ಹಾಕು"*
+3. *"Hey Kish, remember that I parked on level three"*, and later, *"where did I park?"*
+
+After restarting the phone, open Kish once. Android doesn't let an app start the microphone by itself. Reminders and timers come back without that.
+
+### Galaxy Watch
+
+For a Galaxy Watch4 or newer, or another watch with Wear OS 4 or newer. You need a Windows computer, once.
+
+<details>
+<summary><b>Show me the steps</b></summary>
+<br>
+
+1. On the watch: **Settings**, **About watch**, **Software information**, and tap **Software version** five times.
+2. **Settings**, **Developer options**: turn on **ADB debugging**, then **Wireless debugging**.
+3. On the computer, on the same Wi-Fi: download [Kish-for-Watch.zip](../../releases/latest/download/Kish-for-Watch.zip), unzip it and double-click
+   **Install Kish on watch**. It asks for the numbers under **Wireless debugging**, **Pair new device**.
+4. Open Kish on the phone once. In **Devices**, **Send a test to the watch** should make it buzz.
+5. Turn **Wireless debugging** off again. Later versions come through the phone.
+</details>
+
+### Spotify
+
+You need Spotify Premium and a free key of your own, because Spotify doesn't let small apps share one. About five minutes.
+
+<details>
+<summary><b>Show me the steps</b></summary>
+<br>
+
+1. Sign in at [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) and press **Create app**. Any name and description will do.
+2. Under **Redirect URIs** put `http://127.0.0.1:43827/spotify/callback` and press **Add**. Tick **Web API**, accept the terms and press **Save**.
+3. Copy the **Client ID**. There's a Client Secret too: Kish doesn't need it, so leave it where it is.
+4. In Kish open **Devices**, **Spotify**:
+
+<table><tr>
+<td width="280" valign="top"><a href="docs/pictures/setup/spotify-id.webp"><img src="docs/pictures/setup/spotify-id.webp" width="260" alt="The Spotify card with a Client ID typed in, and a ring around Connect Spotify"></a><br>Paste the Client ID, tap <b>Connect Spotify</b> and agree in the browser.</td>
+<td width="280" valign="top"><a href="docs/pictures/setup/spotify-on.webp"><img src="docs/pictures/setup/spotify-on.webp" width="260" alt="The Spotify card once it's connected"></a><br>That's it. Try <i>"play something calm"</i>. Spotify wants you to sign in again about twice a year.</td>
+</tr></table>
+</details>
+
+### Windows laptop
+
+*"Show the recipe on both screens."* The laptop and the phone need to be on the same Wi-Fi.
+
+<details>
+<summary><b>Show me the steps</b></summary>
+<br>
+
+1. On the laptop, download [Kish-for-PC.zip](../../releases/latest/download/Kish-for-PC.zip), unzip it and double-click **Start Kish for PC**.
+   If Windows asks, allow it on private networks. Its window shows an address and a code.
+2. In Kish:
+
+<table><tr>
+<td width="280" valign="top"><a href="docs/pictures/setup/laptop.webp"><img src="docs/pictures/setup/laptop.webp" width="260" alt="The laptop card in Devices, with a ring around Pair"></a><br>Under <b>Devices</b>, <b>Laptop</b>, type the address and the code, and tap <b>Pair</b>.</td>
+</tr></table>
+
+It can only open https pages and press play, pause and volume. [More about Kish for PC](pc-helper).
+</details>
+
+### Android or Google TV
+
+*"Netflix on the TV."* The phone becomes the remote, over your own Wi-Fi.
+
+<details>
+<summary><b>Show me the steps</b></summary>
+<br>
+
+On the TV, open **Settings**, **Network** and note its IP address: four numbers with dots between them. Then in Kish, under **Devices**, **TV**:
+
+<table><tr>
+<td width="280" valign="top"><a href="docs/pictures/setup/tv.webp"><img src="docs/pictures/setup/tv.webp" width="260" alt="The TV card with an address typed in, and a ring around Pair with TV"></a><br>Type the address and tap <b>Pair with TV</b>. The TV shows a code: type it in and tap <b>Confirm</b>.</td>
+<td width="280" valign="top"><a href="docs/pictures/setup/tv-buttons.webp"><img src="docs/pictures/setup/tv-buttons.webp" width="260" alt="The TV card once it's paired, with buttons for power, home, play and volume"></a><br>Now ask out loud, or use these buttons. A game console? Tap the HDMI port it's on, and say <i>"turn on the PlayStation"</i>.</td>
+</tr></table>
+</details>
+
+### New versions
+
+They pop up in Kish by themselves, on the phone and on the watch. Tap **Update** and it installs itself. No downloading again, no cable.
+
+## If something's off
+
+Open what you see.
+
+<details>
+<summary><b>"Hey Kish" doesn't wake it</b></summary>
+<br>
+
+- In **Devices**, is **Hands-free** on? With the glasses' mic it rests while the glasses are off, so put them on.
+- Did you tap **Let Kish keep running**? Without it, Android closes Kish after a while.
+- Did the phone restart? Open Kish once.
+- While music plays, the phone's own microphone listens for "Hey Kish", so that the music keeps its sound. Say it a little louder, or use the watch.
 </details>
 
 <details>
-<summary><b>Put Kish on the watch</b></summary>
+<summary><b>It talks, but "couldn't take a photo"</b></summary>
 <br>
 
-For a Galaxy Watch4 or newer, or another watch with Wear OS 4 or newer. Download **Kish-for-Watch.zip** from the
-[newest version](../../releases/latest), unzip it on a Windows computer and follow [these steps](watch-installer). You do this once.
+Kish says why, right after that:
+
+| It says | Do this |
+|---|---|
+| *...isn't connected to the Meta AI app* | **Devices**, **Connect glasses**. In Developer Mode Meta lets only one app at a time use the glasses, so connecting another one disconnects Kish |
+| *Camera access isn't allowed...* | **Devices**, **Allow camera** |
+| *...needs the Nearby Devices permission* | **Devices**, **Connect glasses**, then **Allow** |
+| *...need a software update* | **Devices**, **Update the glasses' software** |
+| *...hinges are closed*, *...aren't being worn* | Put them on |
+
+Developer Mode won't turn on? Meta wants to know who you are first: [step 4](#step-4-connect-the-glasses).
 </details>
 
 <details>
-<summary><b>Connect the laptop or the TV</b></summary>
+<summary><b>The first answer takes a minute</b></summary>
 <br>
 
-For the laptop, download **Kish-for-PC.zip** and follow [these steps](pc-helper). For the TV, open **Devices** in Kish and enter the code the TV shows.
+A Hermes in the cloud can fall asleep when nobody uses it, and then needs about a minute to wake up. After that, answers are quick.
 </details>
 
 <details>
-<summary><b>After restarting the phone</b></summary>
+<summary><b>The watch says "Finding your phone"</b></summary>
 <br>
 
-Open Kish once. Android doesn't let an app start the microphone by itself. Reminders and timers come back without that.
+Open Kish on the phone once, and check in the Galaxy Wearable app that the watch is connected. Then tap **Send a test to the watch** in **Devices**.
+Both apps have to come from the same place: a phone app from here and a watch app from someone's copy don't recognise each other.
 </details>
 
-**Updates come to you.** When there's a new version, it pops up in Kish on the phone and on the watch. Tap **Update** and it installs itself.
+<details>
+<summary><b>The update doesn't install</b></summary>
+<br>
+
+- **Samsung phone:** turn off **Settings**, **Security and privacy**, **Auto Blocker**. It blocks updates of apps from outside the stores too.
+- **"Install unknown apps":** the phone opens that page by itself the first time. Allow Kish, go back, and tap **Update** again.
+- **Watch:** keep it close to the phone until it's done.
+</details>
+
+<details>
+<summary><b>A song, map or video doesn't open</b></summary>
+<br>
+
+- In **Devices**, **Phone**, tap **Open the phone setting** and allow Kish. Android doesn't let an app open another one from the background otherwise.
+- *"I can't see ... in Spotify"*: open Spotify on that device first, so Spotify knows it's there.
+- *"Your Spotify sign-in ended"*: tap **Connect Spotify** once more. Spotify asks for that about twice a year.
+</details>
+
+<details>
+<summary><b>The TV or laptop doesn't answer</b></summary>
+<br>
+
+- Both have to be on the same Wi-Fi as the phone. Guest networks often keep devices apart.
+- Only Android TV and Google TV work, not Samsung's or LG's own TV software.
+- On the laptop, **Kish for PC** has to be running.
+</details>
+
+<details>
+<summary><b>Something else</b></summary>
+<br>
+
+[Write it down here](../../issues/new): what you said, what happened, and the version at the bottom of the **Devices** page. Leave out your Hermes
+address and your name, because everyone can read it.
+</details>
 
 ## Where your things are kept
 
@@ -198,8 +473,9 @@ Open Kish once. Android doesn't let an app start the microphone by itself. Remin
 | The conversation and what Kish remembers | In your own Hermes |
 | Reminders, and notes of what the glasses saw | On the phone, encrypted |
 | Your voice in a conversation | Goes to GPT-Live (OpenAI), through the account in your Hermes |
+| What you have and play on Spotify | Between the phone and Spotify. Hermes suggests songs but isn't told what you have |
 | Photos | Sent to your Hermes to answer you. The app doesn't keep them |
-| Your sign-in | On the phone, encrypted |
+| Your sign-ins | On the phone, encrypted |
 | Listening for "Hey Kish" | On the phone itself, with nothing sent anywhere |
 | Answers on the watch | In the watch's memory until Kish closes |
 
@@ -225,12 +501,14 @@ Open Kish once. Android doesn't let an app start the microphone by itself. Remin
 <br>
 
 Every push to `main` runs [`kish.yml`](.github/workflows/kish.yml). It tries the app's client against a real Hermes, then the whole app on a
-simulated phone that hears "Hey Kish" from a recording and holds a real WebRTC call with a scripted voice. The watch app runs on a simulated
-watch next to it: buttons, gestures, approvals, reminders, and updating to a newer version.
+simulated phone that hears "Hey Kish" from a recording and holds a real WebRTC call with a scripted voice. A robot then presses every button
+in the phone app and checks what each one does: it signs in to Hermes and Spotify through the phone's browser, pairs a stand-in TV and
+laptop, and looks whether music pauses, skips and makes way for a call. The pictures in the setup guide come from it. The watch app runs on
+a simulated watch next to it: buttons, gestures, approvals, reminders, and updating to a newer version.
 
 A build that passes becomes a release, which is what the **Update** button installs.
 
-What that can't cover: a real watch and Google's link to it, real glasses, Bluetooth sound, and a real TV.
+What that can't cover: real glasses and Bluetooth sound, a real watch and Google's link to it, a real TV, and Spotify itself.
 </details>
 
 <details>
@@ -247,4 +525,4 @@ Kish's screens, glasses camera and TV remote began as part of [Ronie Go](https:/
 The voice messages follow [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research. Sounds are named with YAMNet (Google,
 Apache 2.0), the wake phrase is heard with Vosk (Apache 2.0), and Kannada is set in Noto Sans (SIL OFL).
 
-[MIT licence](LICENSE). Kish isn't connected to or endorsed by Meta, EssilorLuxottica, Samsung or Nous Research.
+[MIT licence](LICENSE). Kish isn't connected to or endorsed by Meta, EssilorLuxottica, Samsung, Spotify or Nous Research.

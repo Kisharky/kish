@@ -50,6 +50,43 @@ interface Store {
     operator fun set(name: String, value: String?)
 }
 
+/** Waits for the browser to come back to [server] on this phone with the one-time code, and shows it a page that says [done]. */
+internal fun awaitCode(server: ServerSocket, state: String, path: String, done: String): String {
+    val deadline = System.currentTimeMillis() + 5 * 60_000
+    while (true) {
+        val left = deadline - System.currentTimeMillis()
+        if (left <= 0) throw HermesError("Sign-in took too long. Please try again.")
+        server.soTimeout = left.toInt()
+        val socket = try { server.accept() } catch (e: SocketTimeoutException) { continue } catch (e: IOException) {
+            throw if (server.isClosed) CancellationException("Sign-in was cancelled") else HermesError("Sign-in was interrupted. Please try again.")
+        }
+        val code = socket.use {
+            it.soTimeout = 5_000
+            val line = runCatching { it.getInputStream().bufferedReader().readLine() }.getOrNull().orEmpty()
+            val uri = ("http://127.0.0.1" + line.split(" ").getOrElse(1) { "/" }).toHttpUrlOrNull()
+            val good = uri?.encodedPath == path && uri.queryParameter("state") == state
+            val found = if (good) uri?.queryParameter("code") else null
+            val html = if (good) DONE_PAGE.replace("DONE", if (found != null) done else "That was turned down") else "<p>Nothing here.</p>"
+            val bytes = html.toByteArray()
+            runCatching {
+                it.getOutputStream().apply {
+                    write(("HTTP/1.1 ${if (good) "200 OK" else "404 Not Found"}\r\nContent-Type: text/html; charset=utf-8\r\n" +
+                        "Content-Length: ${bytes.size}\r\nConnection: close\r\n\r\n").toByteArray())
+                    write(bytes)
+                    flush()
+                }
+            }
+            if (good && found == null) throw HermesError("The sign-in was turned down.")
+            found
+        }
+        if (code != null) return code
+    }
+}
+
+private const val DONE_PAGE = "<!doctype html><meta name=viewport content='width=device-width'><body style='font:18px sans-serif;" +
+    "background:#101425;color:#fff;text-align:center;padding-top:20vh'><h2>DONE</h2>" +
+    "<p><a style='color:#8fb4ff' href='hermesglasses://open'>Back to the app</a></p>"
+
 /** Talks to the user's own Hermes: signs in, opens voice calls and asks questions. */
 class HermesClient(private val store: Store, private val log: (String) -> Unit) {
     private val http = OkHttpClient.Builder()
@@ -86,7 +123,7 @@ class HermesClient(private val store: Store, private val log: (String) -> Unit) 
                 .addQueryParameter("state", state).build()
             open(page.toString())
             withContext(Dispatchers.IO) {
-                val code = awaitCode(server, state)
+                val code = awaitCode(server, state, "/callback", "You're signed in")
                 val body = JSONObject().put("code", code).put("code_verifier", verifier)
                 saveTokens(json(send(request("/auth/native/token").post(body.body()).build())))
             }
@@ -95,37 +132,6 @@ class HermesClient(private val store: Store, private val log: (String) -> Unit) 
             runCatching { server.close() }
         }
         log("Signed in")
-    }
-
-    private fun awaitCode(server: ServerSocket, state: String): String {
-        val deadline = System.currentTimeMillis() + 5 * 60_000
-        while (true) {
-            val left = deadline - System.currentTimeMillis()
-            if (left <= 0) throw HermesError("Sign-in took too long. Please try again.")
-            server.soTimeout = left.toInt()
-            val socket = try { server.accept() } catch (e: SocketTimeoutException) { continue } catch (e: IOException) {
-                throw if (server.isClosed) CancellationException("Sign-in was cancelled") else HermesError("Sign-in was interrupted. Please try again.")
-            }
-            val code = socket.use {
-                it.soTimeout = 5_000
-                val line = runCatching { it.getInputStream().bufferedReader().readLine() }.getOrNull().orEmpty()
-                val uri = ("http://127.0.0.1" + line.split(" ").getOrElse(1) { "/" }).toHttpUrlOrNull()
-                val good = uri?.encodedPath == "/callback" && uri.queryParameter("state") == state
-                val found = if (good) uri?.queryParameter("code") else null
-                val html = if (found != null) DONE_PAGE else "<p>Nothing here.</p>"
-                val bytes = html.toByteArray()
-                runCatching {
-                    it.getOutputStream().apply {
-                        write(("HTTP/1.1 ${if (found != null) "200 OK" else "404 Not Found"}\r\nContent-Type: text/html; charset=utf-8\r\n" +
-                            "Content-Length: ${bytes.size}\r\nConnection: close\r\n\r\n").toByteArray())
-                        write(bytes)
-                        flush()
-                    }
-                }
-                found
-            }
-            if (code != null) return code
-        }
     }
 
     private fun saveTokens(t: JSONObject) {
@@ -288,12 +294,10 @@ class HermesClient(private val store: Store, private val log: (String) -> Unit) 
     companion object {
         private const val WAKE_MS = 120_000L
         private const val VOICE = "/api/audio/voice-live/session"
-        private const val DONE_PAGE = "<!doctype html><meta name=viewport content='width=device-width'><body style='font:18px sans-serif;" +
-            "background:#101425;color:#fff;text-align:center;padding-top:20vh'><h2>You're signed in</h2>" +
-            "<p><a style='color:#8fb4ff' href='hermesglasses://open'>Back to the app</a></p>"
 
         /** Only https, so the sign-in and voice never travel unprotected. */
         fun normalise(raw: String): String {
+            if (BuildConfig.DEBUG && raw.trim().startsWith("http://10.0.2.2")) return raw.trim() // the emulator tests' own computer; never in the real app
             val host = raw.trim().removePrefix("https://").removePrefix("http://").substringBefore("/").substringBefore("#").trim()
             return when {
                 host.isEmpty() -> ""

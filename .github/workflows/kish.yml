@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ONLY_UPDATES: "${{ github.ref_name == 'try' && 'yes' || '' }}"
+  ONLY_UPDATES: "${{ github.ref_name == 'try' && !contains(github.event.head_commit.message, 'full watch') && 'yes' || '' }}" # "full watch" in a commit's message on "try": all of the watch test
   MODEL: vosk-model-small-en-us-0.15
 
 jobs:
@@ -89,6 +89,7 @@ jobs:
           cd .. && chmod +x android/tools/version.sh
           android/tools/version.sh /tmp/apks "$(git rev-parse HEAD:android/app/src/main HEAD:android/app/build.gradle.kts HEAD:android/watch/src/main HEAD:android/watch/build.gradle.kts HEAD:android/shared | sha256sum | cut -c1-16)"
       - name: A later version, for testing updates
+        if: github.ref_name != 'try' || !contains(github.event.head_commit.message, 'taps') || contains(github.event.head_commit.message, 'full watch')
         working-directory: android
         run: |
           ./gradlew --no-daemon :app:assembleDebug :watch:assembleDebug -Pabi=x86_64 -Pbump=1
@@ -202,10 +203,14 @@ jobs:
         with: { name: phone-results, path: out }
       - run: grep -q "ALL PASSED" out/results.txt
 
-  watch:
+  # Presses every button on a simulated phone. On "try" only when the commit's message says "taps", instead of the look at updates.
+  taps:
     needs: build
+    if: github.ref_name != 'try' || contains(github.event.head_commit.message, 'taps')
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
+    permissions:
+      contents: write # puts its pictures on a branch
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -213,7 +218,40 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: apks, path: apks }
       - run: |
-          pip install -q aiohttp aiortc numpy
+          pip install -q aiohttp aiortc numpy pyOpenSSL uiautomator2==3.15.4
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
+          script: python3 android/tools/e2e/taps.py "$GITHUB_WORKSPACE/out" "$GITHUB_WORKSPACE/apks/emulator.apk" || true
+      - if: always()
+        run: |
+          rm -f out/*.key; cat out/taps.txt; cd out && git init -q -b builds-taps && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Every button, ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" builds-taps
+      - run: grep -q "ALL PASSED" out/taps.txt
+
+  watch:
+    needs: build
+    if: github.ref_name != 'try' || !contains(github.event.head_commit.message, 'taps') || contains(github.event.head_commit.message, 'full watch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: write # puts its pictures on a branch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: apks }
+      - run: |
+          pip install -q aiohttp aiortc numpy uiautomator2==3.15.4
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -230,10 +268,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: watch-results, path: out }
+      - if: always() && github.ref_name == 'try'
+        run: |
+          cd out && git init -q -b builds-watch && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Watch, ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" builds-watch
       - run: grep -q "ALL PASSED" out/results.txt
 
   publish:
-    needs: [build, emulator, watch]
+    needs: [build, emulator, watch, taps]
     if: always() && needs.build.result == 'success' && github.ref_name != 'try'
     runs-on: ubuntu-latest
     permissions:
@@ -252,7 +295,7 @@ jobs:
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "builds:${{ github.ref_name == 'main' && 'builds' || 'builds-next' }}"
       # Every build that passed all the tests becomes an update for the apps, unless nothing in the apps changed.
       - name: Release it as an update
-        if: github.ref_name == 'main' && needs.emulator.result == 'success' && needs.watch.result == 'success'
+        if: github.ref_name == 'main' && needs.emulator.result == 'success' && needs.watch.result == 'success' && needs.taps.result == 'success'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           field() { python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2],''))" "$1" "$2"; }

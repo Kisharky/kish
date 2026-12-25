@@ -1,5 +1,6 @@
 package app.hermesglasses
 
+import com.meta.wearable.dat.core.types.RegistrationState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeoutOrNull
@@ -11,7 +12,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * [aloud]: whether this is a voice call. [recent]: what was said lately, so Hermes understands "that one". [endThen]: ends the
  * call, if there is one, and then does something.
  */
-class Answers(private val app: GlassesApp, private val aloud: Boolean, private val recent: () -> String, endThen: (() -> Unit) -> Unit) {
+class Answers(private val app: GlassesApp, private val aloud: Boolean, private val recent: () -> String, private val endThen: (() -> Unit) -> Unit) {
     private val settings = app.settings
     private var chat: HermesChat? = null
     @Volatile private var closed = false
@@ -32,27 +33,44 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         photo = null
         saying = question
         var facts = ""
-        val text = when (skill) {
+        val text = try { when (skill) {
             Skill.Goodbye -> return "Bye!"
             is Skill.SwitchMode -> { settings.setMode(skill.mode); Status.log("Mode: ${skill.mode.label}"); return "${skill.mode.label} mode." }
             is Skill.Timer -> { Timers.set(app, skill.seconds); "Timer set for ${Skills.spoken(skill.seconds)}." }
             Skill.CancelTimers -> if (Timers.cancelAll(app) > 0) "Timers cancelled." else "There are no timers running."
-            is Skill.Play -> PhoneActions(app).play(skill.what) ?: "Here's ${skill.what}."
+            Skill.TimeLeft -> Timers.running(app).let { all -> if (all.isEmpty()) "There are no timers running." else all.joinToString(" ") { (at, name) -> "${Skills.spoken(((at - System.currentTimeMillis()) / 1000).toInt().coerceAtLeast(1))} left${if (all.size > 1) " on the $name timer" else ""}." } }
+            is Skill.Play -> app.music.play(skill.what, endThen, skill.shuffle) { ask(it, null) }
+            is Skill.Video -> video(skill.what)
+            is Skill.Music -> app.music.run(skill, endThen) { ask(it, null) }
             is Skill.Navigate -> PhoneActions(app).navigate(skill.place) ?: "Opening directions to ${skill.place}."
             is Skill.Tv -> TvActions(app.tv, settings).run(skill)
-            null -> app.reminders.take(jobs.spoken(insist(question, ask(question + note, null, reminders = true)))) { facts = it }
-            else -> try {
-                if (skill == Skill.Look) look(question) else jobs.run(skill, question)
-            } catch (e: CancellationException) {
-                if (e is TimeoutCancellationException) "The glasses' camera took too long. Try again in a moment." else throw e
-            } catch (e: CameraException) {
-                Status.log("Camera: ${e.message}")
-                "I couldn't take a photo. ${e.message}"
+            null -> {
+                val answer = ask(question + note, null, reminders = true)
+                if (NEEDS_EYES.matches(answer.trim())) look(question) // "is this vegetarian?"
+                else app.reminders.take(app.music.take(jobs.spoken(insist(question, answer)), endThen)) { facts = it }
             }
+            Skill.Look -> look(question)
+            else -> jobs.run(skill, question)
+        } } catch (e: CancellationException) {
+            if (e is TimeoutCancellationException) "The glasses' camera took too long. Try again in a moment." else throw e
+        } catch (e: CameraException) {
+            Status.log("Camera: ${e.message}")
+            "I couldn't take a photo. ${e.message}"
         }
-        if (skill is Skill.Timer || skill is Skill.Play || skill is Skill.Navigate || skill in listOf(Skill.CancelTimers, Skill.Song)) app.did(question, text)
+        // What Spotify has or plays stays between the phone and the user: Spotify doesn't allow it to be passed to an AI.
+        if (skill is Skill.Play || skill is Skill.Music) app.did(question, "The phone's music app dealt with it.")
+        if (skill is Skill.Timer || skill is Skill.Navigate || skill is Skill.Video || skill in listOf(Skill.CancelTimers, Skill.Song)) app.did(question, text)
         app.desk.show(question, listOf(text, facts).filter { it.isNotEmpty() }.joinToString("\n\n"), photo, jobs.takeLink())
         return text
+    }
+
+    /** The first video for some words, in YouTube on the phone. */
+    private suspend fun video(what: String): String {
+        val phone = PhoneActions(app)
+        if (!phone.allowed) return PhoneActions.NEEDS
+        val page = Jobs.video(what)
+        endThen { phone.page(page) }
+        return "Here's $what on YouTube."
     }
 
     /** Hermes may say a reminder is set without telling the phone. Then nothing would ring, so it's asked once more. */
@@ -76,7 +94,9 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
     private suspend fun ask(question: String, photo: ByteArray?, reminders: Boolean): String {
         if (photo != null) this.photo = photo
         val doings = app.takeDoings().let { if (it.isEmpty()) "" else "\n\n[On the phone since your last answer: $it]" }
-        val text = Briefing.question(settings, question, photo != null, if (reminders && settings.mode.value != Mode.Translator) app.reminders.briefing() else "") + doings
+        val more = if (reminders && settings.mode.value != Mode.Translator) listOf(app.reminders.briefing(), app.music.briefing(),
+            if (GlassesCamera.registration.value == RegistrationState.REGISTERED) "You have no picture with this one. If you can't answer without seeing what is in front of them, reply with only the word PHOTO and you'll get one." else "") else emptyList()
+        val text = Briefing.question(settings, question, photo != null, more.filter { it.isNotEmpty() }.joinToString(" ")) + doings
         val shown = saying.ifBlank { question.substringBefore("\n\n[") } + doings
         repeat(2) { attempt ->
             try {
@@ -94,6 +114,8 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         }
         return "Sorry, I couldn't reach Hermes just now."
     }
+
+    private companion object { val NEEDS_EYES = Regex("\\W*PHOTO\\W*") }
 
     /** A chat is never left open if the call ended while it was being opened. */
     private suspend fun openChat(): HermesChat {

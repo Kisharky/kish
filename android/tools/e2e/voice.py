@@ -8,6 +8,7 @@ from aiortc.mediastreams import AudioStreamTrack
 out, results, finished = sys.argv[1], [], asyncio.Event()
 watch = "watch" in sys.argv[2:]  # the script for the watch, see watch.sh
 calls, released, asked, audio, loud = 0, [], [], 0, []
+others = []  # what the phone tells the voice by itself, apart from answers
 chats, shown = [], []  # which Hermes chats were opened, and what each shows as the user's words
 
 def check(name, ok, detail=""):
@@ -41,7 +42,7 @@ async def session(request):
     def on_channel(ch):
         replies = asyncio.Queue()
         ch.on("message", lambda m: replies.put_nowait(json.loads(m)))
-        asyncio.ensure_future(((wrist if n == 1 else held if n == 2 else noise) if watch else first if n == 1 else second if n == 2 else third)(ch, replies, notes))
+        asyncio.ensure_future(((wrist if n == 1 else held if n == 2 else noise) if watch else first if n == 1 else second if n == 2 else third if n == 3 else fourth)(ch, replies, notes))
 
     await pc.setRemoteDescription(RTCSessionDescription(body["sdp"], "offer"))
     await pc.setLocalDescription(await pc.createAnswer())
@@ -62,6 +63,7 @@ async def ask(ch, replies, number, text):
             break
         if m.get("delegation_item_id") == f"d{number}":
             said += m["content"][0]["text"]
+        else: others.append(json.dumps(m))
     if ch.readyState == "open":  # changing mode closes the call
         ch.send(json.dumps({"type": "output_transcript.added", "item": {"text": said}}))
     return said
@@ -82,6 +84,10 @@ async def first(ch, replies, notes):
         r = await ask(ch, replies, 33, "Book the 7 am to Mumbai tomorrow"); check("booking link goes to the phone", r == "The 7 am has seats. It's on your phone to finish.", r)
         r = await ask(ch, replies, 34, "Where did I leave my keys?"); check("remembers what was seen", "Fake answer" in r and "What the user's glasses saw" in asked[-1] and "Looked" in asked[-1], r)
         r = await ask(ch, replies, 35, "Show the score on my laptop"); check("PC not paired is explained", "isn't connected" in r, r)
+        r = await ask(ch, replies, 36, "Queue Naatu Naatu"); check("queues a song on Spotify", r == "Naatu Naatu by Rahul Sipligunj is next." and ("POST", "/v1/me/player/queue", "spotify:track:n") in spotify, r)
+        r = await ask(ch, replies, 37, "Like this song"); check("likes what is playing", r == "Saved Kesariya to your liked songs." and ("PUT", "/v1/me/library", "spotify:track:k") in spotify, r)
+        r = await ask(ch, replies, 38, "Make me a playlist of rainy day songs"); check("Hermes picks the songs for a playlist", r.startswith("I made Rainy day with 2 songs") and "They want a new Spotify playlist" in asked[-1], r)
+        check("what's on Spotify isn't told to Hermes", not any("Sipligunj" in a for a in asked))
         r = await ask(ch, replies, 4, "Turn the TV off"); check("TV not paired is explained", "isn't connected" in r, r)
         for ws in list(sockets): await ws.close()
         await asyncio.sleep(1)
@@ -116,10 +122,42 @@ async def third(ch, replies, notes):
             await asyncio.sleep(1)
             if "call-3" in released: break
         check("bye hangs up", "call-3" in released, str(released))
-        await asyncio.sleep(1)
+        open(out, "a").write("BYE\n")
     except Exception as e:
-        check("third call", False, repr(e))
+        check("third call", False, repr(e)); finished.set()
+
+async def fourth(ch, replies, notes):
+    """Music and a call can't share the glasses: the song starts once the call is over."""
+    try:
+        await asyncio.sleep(2)
+        r = await ask(ch, replies, 1, "Play Kesariya"); check("finds the song", r == "Playing Kesariya by Pritam and Arijit Singh.", r)
+        for _ in range(25):
+            await asyncio.sleep(1)
+            if any(p == "/v1/me/player/play" for _, p, _ in spotify): break
+        played = [q for _, p, q in spotify if p == "/v1/me/player/play"]
+        check("plays it on the phone after the call", played == ["phone spotify:album:b spotify:track:k"] and 0 < when.get("call-4", 0) < when.get("play", 0), f"{played} {when}")
+    except Exception as e:
+        check("music call", False, repr(e))
     finished.set()
+
+spotify = []  # what the app asked the stand-in Spotify for
+when = {}     # when each call was let go of, and when the first song started
+def song(id, name, *by): return {"uri": f"spotify:track:{id}", "name": name, "artists": [{"name": b} for b in by], "album": {"uri": "spotify:album:b"}}
+KESARIYA, NAATU = song("k", "Kesariya", "Pritam", "Arijit Singh"), song("n", "Naatu Naatu", "Rahul Sipligunj")
+async def music(request):
+    q, body = request.query, await request.text()
+    body = json.loads(body) if body else {}
+    what = q.get("uri") or q.get("uris") or q.get("q") or ""
+    if request.path == "/v1/me/player/play": what = f"{q.get('device_id')} {body.get('context_uri')} {body.get('offset', {}).get('uri')}"
+    spotify.append((request.method, request.path, what))
+    if request.path == "/v1/me/player/play": when.setdefault("play", time.time())
+    print("spotify:", spotify[-1], flush=True)
+    if request.path == "/v1/search":
+        return web.json_response({"tracks": {"items": [NAATU if "naatu" in q["q"].lower() else KESARIYA]}, "artists": {"items": []}, "playlists": {"items": [None]}, "albums": {"items": []}})
+    if request.path == "/v1/me/player/devices": return web.json_response({"devices": [{"id": "phone", "name": "A phone", "type": "Smartphone", "is_active": True, "is_restricted": False}]})
+    if request.path == "/v1/me/player" and request.method == "GET": return web.json_response({"item": KESARIYA, "is_playing": True, "timestamp": 0})
+    if request.path == "/v1/me/playlists": return web.json_response({"items": []} if request.method == "GET" else {"uri": "spotify:playlist:p", "name": body["name"]})
+    return web.Response(status=204)
 
 async def wrist(ch, replies, notes):
     """Talks while watch.sh presses the buttons on the watch."""
@@ -129,13 +167,12 @@ async def wrist(ch, replies, notes):
         await asyncio.sleep(20)
         r = await ask(ch, replies, 2, "What am I looking at?"); check("photo question", len(photos) == 1, r)
         await asyncio.sleep(20)
-        r = await ask(ch, replies, 3, "Text the landlord that rent's two days late. Be nice."); check("text is read back", "Shall I send it?" in r, r)
-        while not replies.empty(): replies.get_nowait()
-        said = ""
+        others.clear(); r = await ask(ch, replies, 3, "Text the landlord that rent's two days late. Be nice."); check("text is read back", "Shall I send it?" in r, r)
+        said = "".join(others) # the tap on Send can come while the text is still being read out
         for _ in range(12):
+            if "Sent to Ravi" in said: break
             try: said += json.dumps(await asyncio.wait_for(replies.get(), 10))
             except asyncio.TimeoutError: pass
-            if "Sent to Ravi" in said: break
         check("Send on the watch is confirmed in the glasses", "Sent to Ravi Landlord" in said, said[-90:])
         r = await ask(ch, replies, 4, "Book the 7 am to Mumbai tomorrow"); check("booking during the call", "It's on your phone" in r, r)
         for _ in range(90):
@@ -217,13 +254,15 @@ async def chat(request):
             global watched
             said = p["text"]
             special = None
-            if "Automatic check" in said:
+            if "Automatic check" in said and "taxi" in said: special = "NO" # it never comes, so the watching can be stopped by hand
+            elif "Automatic check" in said:
                 watched += 1; special = "NO" if watched < 2 else "YES. Your bus is here, number 96."
             elif "Rewrite this text" in said: special = '{"to": "x", "text": "Rent is two days late, sorry!"}'
             elif "send a text message" in said: special = '```json\n{"to": "landlord", "text": "Hi Ravi, sorry, rent will be two days late."}\n```'
             elif "Remind me to stretch" in said or "ನೆನಪಿಸು" in said:
                 at = time.localtime(time.time() + 75) # the phone is set to this computer's time zone
                 special = "Okay guru, set it." if "got no REMIND" not in said else f"Okay, I'll remind you.\nREMIND: {time.strftime('%Y-%m-%d %H:%M', at)} | stretch"
+            elif "They want a new Spotify playlist" in said: special = "PLAYLIST: Rainy day | Kesariya - Pritam | Naatu Naatu - Rahul Sipligunj"
             elif "Booking rules" in said: special = "The 7 am has seats.\nLINK: https://example.com/book"
             text = special if special else KANNADA if "ಕನ್ನಡ" in p["text"] else f"Fake answer {len(asked)}."
             await ws.send_str(json.dumps({"jsonrpc": "2.0", "method": "event", "params": {"type": "message.complete", **r, "payload": {"text": text}}}))
@@ -231,7 +270,7 @@ async def chat(request):
     return ws
 
 async def release(request):
-    released.append((await request.json())["release_id"]); return web.json_response({"ok": True})
+    released.append((await request.json())["release_id"]); when[released[-1]] = time.time(); return web.json_response({"ok": True})
 
 MEMORIES = ["Likes strong filter coffee", "Plays cricket on weekends", "The user lives in Melbourne", "Learning chess openings"]
 async def graph(request):
@@ -247,7 +286,7 @@ async def main():
     app.add_routes([web.get("/api/status", status), web.post("/api/audio/voice-live/session", session),
                     web.post("/api/audio/voice-live/release", release), web.get("/api/learning/graph", graph),
                     web.get("/api/audio/voice-live/status", voices), web.get("/api/model/info", model), web.get("/api/ws", chat),
-                    web.post("/api/auth/ws-ticket", ticket)])
+                    web.post("/api/auth/ws-ticket", ticket), web.route("*", "/v1/{rest:.*}", music)])
     run = web.AppRunner(app); await run.setup(); await web.TCPSite(run, "0.0.0.0", 9130).start()
     print("stand-in Hermes is up", flush=True)
     if watch: await asyncio.sleep(1500)

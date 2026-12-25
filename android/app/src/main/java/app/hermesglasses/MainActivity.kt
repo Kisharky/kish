@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -19,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.meta.wearable.dat.core.Wearables
 import com.meta.wearable.dat.core.types.Permission
+import com.meta.wearable.dat.core.types.RegistrationState
 import app.hermesglasses.ui.KishUi
 import app.hermesglasses.ui.Tab
 import kotlinx.coroutines.CancellationException
@@ -37,6 +39,7 @@ class Actions(
     val signIn: (String) -> Unit, val cancelSignIn: () -> Unit, val signOut: () -> Unit,
     val connectGlasses: () -> Unit, val allowCamera: () -> Unit, val updateGlasses: () -> Unit,
     val allowPeople: () -> Unit, val allowOpening: () -> Unit, val allowBackground: () -> Unit, val relisten: () -> Unit, val watch: (Boolean) -> Unit, val allowUpdates: () -> Unit,
+    val journal: (Boolean) -> Unit,
 )
 
 class MainActivity : ComponentActivity() {
@@ -47,7 +50,10 @@ class MainActivity : ComponentActivity() {
     private var findingWatch: Job? = null
 
     var signInBusy by mutableStateOf(false); private set
-    var notice by mutableStateOf<String?>(null)
+    /** What went wrong, shown until it's closed or put right. */
+    var notice by mutableStateOf<String?>(null); private set
+    private var putRight: () -> Boolean = { true }
+    private var connecting = 0L
     /** Bumped whenever something outside the app may have changed (permissions, sign-in), so the screens look again. */
     var version by mutableIntStateOf(0); private set
     var tab by mutableStateOf(Tab.Home)
@@ -55,17 +61,30 @@ class MainActivity : ComponentActivity() {
 
     override fun onUserInteraction() { touches++ }
 
+    /** [putRight]: whether it's no longer true. Without that, it's gone the next time the app is opened. */
+    private fun tell(text: String, putRight: (() -> Boolean)? = null) {
+        val at = SystemClock.elapsedRealtime()
+        Status.problem.value = null
+        notice = text
+        this.putRight = putRight ?: { SystemClock.elapsedRealtime() - at > 3_000 }
+    }
+    fun closeNotice() { notice = null }
+    /** A warning about something that has been allowed or solved since then goes away by itself. */
+    private fun settle() { if (notice != null && putRight()) notice = null }
+
     private val askMic = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         val next = afterMic
         afterMic = null
+        settle()
         if (allowed(Manifest.permission.RECORD_AUDIO)) next?.invoke()
-        else notice = "Kish needs the microphone to hear you. Allow it in the phone's settings for this app."
+        else tell("Kish needs the microphone to hear you. Allow it in the phone's settings for this app.") { allowed(Manifest.permission.RECORD_AUDIO) }
         version++
     }
     private val askNearby = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         GlassesCamera.refreshPermissions()
+        settle()
         if (allowed(Manifest.permission.BLUETOOTH_CONNECT)) register()
-        else notice = "Allow Nearby devices so the app can find your glasses."
+        else tell("Allow Nearby devices so the app can find your glasses.") { allowed(Manifest.permission.BLUETOOTH_CONNECT) }
         version++
     }
     private val askPeople = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { version++ }
@@ -75,7 +94,8 @@ class MainActivity : ComponentActivity() {
         val clear = SystemBarStyle.dark(Color.TRANSPARENT) // light clock and battery icons on the dark background
         enableEdgeToEdge(clear, clear)
         super.onCreate(savedInstanceState)
-        intent.getStringExtra("tab")?.let { name -> Tab.entries.firstOrNull { it.name == name }?.let { tab = it } }
+        Diag.log("screen opened")
+        (savedInstanceState?.getString("tab") ?: intent.getStringExtra("tab"))?.let { name -> Tab.entries.firstOrNull { it.name == name }?.let { tab = it } }
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) forTests(intent)
         val actions = Actions(
             talk = { withMic { CallService.talk(this) } },
@@ -83,7 +103,7 @@ class MainActivity : ComponentActivity() {
             wake = ::setWake,
             signIn = ::signIn,
             cancelSignIn = { signingIn?.cancel() },
-            signOut = { CallService.off(this); app.hermes.signOut(); app.settings.setWake(false); app.signedOut(); Status.clear(); app.desk.clear(); version++ },
+            signOut = { CallService.off(this); app.hermes.signOut(); app.settings.setWake(false); app.signedOut(); Status.clear(); app.desk.clear(); tab = Tab.Home; version++ },
             connectGlasses = ::connectGlasses,
             allowCamera = { safely { askCamera.launch(Permission.CAMERA) } },
             updateGlasses = { safely { Wearables.openDATGlassesAppUpdate(this) } },
@@ -91,13 +111,38 @@ class MainActivity : ComponentActivity() {
                 safely { askPeople.launch(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.SEND_SMS)) }
             },
             allowOpening = { safely { startActivity(Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) } },
-            allowBackground = { safely { startActivity(Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } },
+            allowBackground = {
+                // One question with Allow; the long list of apps only where that doesn't open.
+                runCatching { startActivity(Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }
+                    .onFailure { safely { startActivity(Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } }
+            },
             relisten = { if (app.settings.wake.value && Status.phase.value in listOf(Phase.Preparing, Phase.Waiting, Phase.Resting)) CallService.listen(this) },
             watch = { app.settings.setWatch(it); if (it) withMic(::readyForWatch) else readyForWatch() },
+            journal = { on -> if (on) withMic { CallService.remember(this) } else app.watcher.stop() }, // Android ties staying awake for it to the microphone
             allowUpdates = { safely { startActivity(Intent(AndroidSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) } },
         )
         setContent { KishUi(app, this, actions) }
         UpdateJob.schedule(this)
+        scope.launch { watching { GlassesCamera.registration.collect { settle() } } }
+        // Meta reports separately why it didn't connect the glasses. Without this, Connect glasses would just seem to do nothing.
+        scope.launch {
+            watching {
+                Wearables.registrationErrorStream.collect { error ->
+                    Diag.log("glasses: not connected, $error")
+                    if (SystemClock.elapsedRealtime() - connecting > 180_000) return@collect // nobody is waiting for this one
+                    tell(GlassesCamera.whyNot(error.toString(), error.getLocalizedDescription(this@MainActivity))) { GlassesCamera.registration.value == RegistrationState.REGISTERED }
+                }
+            }
+        }
+    }
+
+    private suspend fun watching(run: suspend () -> Unit) {
+        try { run() } catch (e: CancellationException) { throw e } catch (e: Exception) { Diag.log("glasses: $e") }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("tab", tab.name)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -117,6 +162,12 @@ class MainActivity : ComponentActivity() {
             app.settings.setName("Sam")
             app.settings.setReady()
         }
+        intent.getStringExtra("spotify")?.let {
+            val store = SecureStore(this)
+            store["sp_client"] = "0".repeat(32); store["sp_refresh"] = "preview"; store["sp_access"] = "preview"; store["sp_expires"] = "99999999999"
+            app.music.spotify.api = "$it/v1"
+        }
+        intent.getStringExtra("spotifyserver")?.let { app.music.spotify.accounts = it; app.music.spotify.api = "$it/v1" }
         if (intent.getBooleanExtra("wake", false)) app.settings.setWake(true)
         intent.getStringExtra("updates")?.let { app.updates.from = it; app.updates.look(now = true) }
         if (intent.getBooleanExtra("install", false)) app.updates.latest.value?.let(app.updates::install)
@@ -130,6 +181,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         GlassesCamera.refreshPermissions()
+        settle()
         version++
         app.refresh(onlyIfOld = true)
         app.updates.look()
@@ -190,7 +242,7 @@ class MainActivity : ComponentActivity() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                notice = "Sign-in didn't work: ${e.message ?: e.javaClass.simpleName}"
+                tell("Sign-in didn't work: ${e.message ?: e.javaClass.simpleName}") { app.hermes.signedIn }
             } finally {
                 signInBusy = false
                 version++
@@ -203,12 +255,16 @@ class MainActivity : ComponentActivity() {
         if (missing.isEmpty()) register() else askNearby.launch(missing.toTypedArray())
     }
 
-    private fun register() = safely { Wearables.startRegistration(this) }
+    private fun register() {
+        notice = null
+        connecting = SystemClock.elapsedRealtime()
+        safely { Wearables.startRegistration(this) }
+    }
 
     private fun safely(run: () -> Unit) {
         try { run() } catch (e: Exception) {
             Diag.log("screen: $e")
-            notice = "That didn't open: ${e.message ?: e.javaClass.simpleName}"
+            tell("That didn't open: ${e.message ?: e.javaClass.simpleName}")
         }
     }
 }

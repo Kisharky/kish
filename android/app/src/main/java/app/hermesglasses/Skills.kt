@@ -33,7 +33,11 @@ sealed interface Skill {
     data class SwitchMode(val mode: Mode) : Skill
     data class Timer(val seconds: Int) : Skill
     data object CancelTimers : Skill
-    data class Play(val what: String) : Skill
+    data object TimeLeft : Skill
+    data class Play(val what: String, val shuffle: Boolean = false) : Skill
+    /** A trailer, highlights or anything asked for on YouTube: music apps don't have those. */
+    data class Video(val what: String) : Skill
+    data class Music(val act: MusicAct, val what: String = "") : Skill
     data class Navigate(val place: String) : Skill
     data class Tv(val action: TvAction, val what: String = "", val times: Int = 1) : Skill
     data class Message(val words: String) : Skill
@@ -56,8 +60,13 @@ object Skills {
     fun parse(said: String, mode: Mode = Mode.Assistant): Skill? {
         val skill = parse(said)
         val explicit = skill == Skill.Goodbye || skill is Skill.SwitchMode || (skill == Skill.Look && READ.containsMatchIn(said.lowercase()))
-        return skill.takeIf { mode != Mode.Translator || explicit }
+        // "Play knight f3" is a move, and "skip this one" a question or a step: there, music has to be mentioned.
+        val elsewhere = mode in listOf(Mode.Games, Mode.Cooking, Mode.Interview, Mode.Fitness, Mode.Coding) && (skill is Skill.Play || skill is Skill.Music) &&
+            !ABOUT_MUSIC.containsMatchIn(said.lowercase())
+        return skill.takeIf { (mode != Mode.Translator || explicit) && !elsewhere }
     }
+
+    private val ABOUT_MUSIC = Regex("song|music|track|album|playlist|artist|spotify|podcast|volume|loud|quiet|tune|haadu|hadu|gaan|ಹಾಡು|ಮ್ಯೂಸಿಕ್|ಸಾಂಗ್|ವಾಲ್ಯೂಮ್|ಸೌಂಡ್|गान|म्यूजिक")
 
     private val READ = Regex("\\b(?:read|translate|look at|photo|picture)\\b")
 
@@ -67,19 +76,22 @@ object Skills {
         if (isGoodbye(t)) return Skill.Goodbye
         mode(t)?.let { return Skill.SwitchMode(it) }
         if (CANCEL_TIMER.containsMatchIn(t)) return Skill.CancelTimers
+        if (TIME_LEFT.containsMatchIn(t)) return Skill.TimeLeft
         timer(t)?.let { return Skill.Timer(it) }
         if (STOP_WATCH.containsMatchIn(t)) return Skill.StopWatching
+        music(t)?.let { return it }
         if (SONG.containsMatchIn(t)) return Skill.Song
         if (RECALL.containsMatchIn(t)) return Skill.Recall
         if (REMEMBER.containsMatchIn(t)) return Skill.RememberThis
         if (WATCH.any { it.containsMatchIn(t) }) return Skill.Watch(said.trim())
         screen(t)?.let { return it }
         tv(t)?.let { return it }
+        if (Regex("\\b(?:need|get|send) (?:me )?(?:an ambulance|the police|the fire brigade)\\b").containsMatchIn(t)) return Skill.Call("an ambulance")
         if (BOOK.containsMatchIn(t)) return Skill.Book
         call(t)?.let { return it }
         message(t, said)?.let { return it }
         NAVIGATE.find(t)?.let { return Skill.Navigate(it.groupValues[1].trim()) }
-        play(t)?.let { return Skill.Play(it) }
+        play(t)?.let { return it }
         if (LOOK.any { it.containsMatchIn(t) }) return Skill.Look
         return null
     }
@@ -103,7 +115,8 @@ object Skills {
         return MODE_NAMES.firstOrNull { it.second.containsMatchIn(t) }?.first
     }
 
-    private val CANCEL_TIMER = Regex("\\b(?:cancel|stop|clear|delete|turn off)\\b.*\\btimers?\\b")
+    private val CANCEL_TIMER = Regex("\\b(?:cancel|stop|clear|delete|turn off)\\b.*\\btimers?\\b|(?:ಟೈಮರ್|\\btimer) (?:ಕ್ಯಾನ್ಸಲ್|ನಿಲ್ಲಿಸ|ಆಫ್|cancel|nillis|off)|टाइमर (?:बंद|कैंसल|रोक)")
+    private val TIME_LEFT = Regex("\\b(?:how (?:long|much)|time left|when (?:is|does|will))\\b.*\\btimer\\b|\\btimer\\b.*\\b(?:left|eshtu)\\b|ಟೈಮರ್.*ಎಷ್ಟು|ಎಷ್ಟು.*ಟೈಮರ್|टाइमर.*कितना")
     private val WORDS = mapOf(
         "a" to 1.0, "an" to 1.0, "one" to 1.0, "ondu" to 1.0, "two" to 2.0, "eradu" to 2.0, "three" to 3.0, "mooru" to 3.0, "four" to 4.0,
         "naalku" to 4.0, "nalku" to 4.0, "five" to 5.0, "aidu" to 5.0, "six" to 6.0, "aaru" to 6.0, "seven" to 7.0, "elu" to 7.0, "eight" to 8.0,
@@ -114,7 +127,22 @@ object Skills {
     private val NUMBER = (WORDS.keys.sortedByDescending { it.length } + "\\d{1,3}").joinToString("|", "(", ")")
     private val PART = Regex("\\b$NUMBER (hours?|hrs?|minutes?|mins?|nimisha|seconds?|secs?|gante)\\b( and a half)?")
 
+    /** The same in Kannada and Hindi letters: "ಐದು ನಿಮಿಷ ಟೈಮರ್ ಹಾಕು", "दस मिनट का टाइमर लगाओ". */
+    private val WORDS2 = mapOf("ಒಂದು" to 1.0, "ಎರಡು" to 2.0, "ಮೂರು" to 3.0, "ನಾಲ್ಕು" to 4.0, "ಐದು" to 5.0, "ಆರು" to 6.0, "ಏಳು" to 7.0, "ಎಂಟು" to 8.0, "ಒಂಬತ್ತು" to 9.0,
+        "ಹತ್ತು" to 10.0, "ಹದಿನೈದು" to 15.0, "ಇಪ್ಪತ್ತು" to 20.0, "ಇಪ್ಪತ್ತೈದು" to 25.0, "ಮೂವತ್ತು" to 30.0, "ನಲವತ್ತು" to 40.0, "ನಲವತ್ತೈದು" to 45.0, "ಅರ್ಧ" to 0.5,
+        "एक" to 1.0, "दो" to 2.0, "तीन" to 3.0, "चार" to 4.0, "पाँच" to 5.0, "पांच" to 5.0, "छह" to 6.0, "सात" to 7.0, "आठ" to 8.0, "नौ" to 9.0, "दस" to 10.0,
+        "पंद्रह" to 15.0, "बीस" to 20.0, "पच्चीस" to 25.0, "तीस" to 30.0, "चालीस" to 40.0, "पैंतालीस" to 45.0, "आधा" to 0.5, "आधे" to 0.5)
+    private val PART2 = Regex("(?:^| )(${WORDS2.keys.sortedByDescending { it.length }.joinToString("|")}|\\d{1,3}) ?(ನಿಮಿಷ|ಮಿನಿಟ್|ಮಿನಿಟು|ಗಂಟೆ|ಅವರ್|ಸೆಕೆಂಡ್|मिनट|घंटे|घंटा|सेकंड)")
+
+    private fun timer2(t: String): Int? {
+        if (!Regex("ಟೈಮರ್|टाइमर|\\btimer\\b").containsMatchIn(t)) return null
+        return PART2.findAll(t).sumOf { m ->
+            (WORDS2[m.groupValues[1]] ?: m.groupValues[1].toDouble()) * when (m.groupValues[2]) { "ಗಂಟೆ", "ಅವರ್", "घंटे", "घंटा" -> 3600.0; "ಸೆಕೆಂಡ್", "सेकंड" -> 1.0; else -> 60.0 }
+        }.toInt().takeIf { it in 1..86_400 }
+    }
+
     private fun timer(t: String): Int? {
+        timer2(t)?.let { return it }
         if (!Regex("\\b(?:timer|alarm|remind me|wake me)\\b").containsMatchIn(t)) return null
         if (Regex("\\b(?:how long|how much|time left)\\b").containsMatchIn(t)) return null
         // "in ten minutes to call mum" and "at 7" are reminders: Hermes works out what and when, and the phone keeps them.
@@ -128,7 +156,7 @@ object Skills {
     }
 
     private const val ASKED = "^(?:(?:hey |hi |ok |okay )?$NAMES )?(?:please |can you |could you |will you )*"
-    private val SONG = Regex("\\b(?:what|which|name|yaav|yaava)(?:'s| is)? (?:this |that |the )?(?:song|music|track|tune|haadu|hadu)\\b(?! (?:should|to|do|did|was|were|are|can))|\\bshazam\\b")
+    private val SONG = Regex("\\b(?:what|which|name|yaav|yaava)(?:'s| is)? (?:this |that |the )?(?:song|music|track|tune|haadu|hadu)\\b(?! (?:should|to|do|did|was|were|are|can))|\\bshazam\\b|^who(?:'s| is)? (?:singing|sings|sang)(?: this| that| it)?(?: song| one)?$|ಇದು ಯಾವ (?:ಹಾಡು|ಸಾಂಗ್)|ಯಾವ (?:ಹಾಡು|ಸಾಂಗ್) ಇದು|(?:यह|ये) कौन सा गाना")
     private val RECALL = Regex("\\bwhere (?:did|have|do|had) (?:i|we) .{0,30}\\b(?:leave|left|put|park|parked|keep|kept|see|seen)\\b|\\bwhere(?:'s| is| are) my\\b|" +
         "\\bhave you seen my\\b|\\bwhat did (?:i|you) see\\b|\\belli (?:itte|ittidini|ittidde|bitte|bittidini)\\b")
     private val REMEMBER = Regex("\\bremember (?:this|what you see|what i see|where (?:i|my|the|this))\\b|\\bremember (?:that )?i(?:'m|'ve| am| have)? (?:just )?(?:put|putting|left|leaving|parked|parking|kept|keeping)\\b|" +
@@ -145,14 +173,18 @@ object Skills {
 
     private fun call(t: String): Skill? {
         val who = Regex(ASKED + "(?:call|phone|ring|dial) (.{2,60})$").find(t)?.groupValues?.get(1)
-            ?: Regex("^(.{2,40}?) ?ge (?:call|phone) (?:maadi|madi|maadu|madu|haaki)$").find(t)?.groupValues?.get(1) ?: return null
-        val name = who.removeSuffix(" please").removeSuffix(" for me").removeSuffix(" now").trim()
+            ?: Regex("^(.{2,40}?) ?ge (?:call|phone) (?:maadi|madi|maadu|madu|maado|haaki|haaku)(?: guru| maga| please)?$").find(t)?.groupValues?.get(1)
+            ?: Regex("^(.{1,40}?) ?(?:ನಿಗೆ|ಂಗೆ|ಗೆ) (?:ಒಂದು )?(?:ಕಾಲ್|ಫೋನ್|ಕರೆ) (?:ಮಾಡು|ಮಾಡಿ|ಮಾಡೋ|ಹಾಕು|ಹಾಕಿ)(?: ಗುರು| ಮಗಾ)?$").find(t)?.groupValues?.get(1)
+            ?: Regex("^(.{1,40}?) को (?:कॉल|फोन|फ़ोन) (?:करो|कर दो|लगाओ|कीजिए)$").find(t)?.groupValues?.get(1) ?: return null
+        val name = who.replace(Regex(" (?:please|for me|now|on (?:speaker|loudspeaker|the phone|(?:his|her|their) mobile))$"), "").trim()
+        if (Phonebook.isEmergency(name)) return Skill.Call(name) // "call an ambulance" must be answered at once
         return if (Regex("^(?:me|it|this|that|you|him|her|them|a|an|back|off)\\b").containsMatchIn(name)) null else Skill.Call(name)
     }
 
     private fun message(t: String, said: String): Skill? {
-        val asked = Regex(ASKED + "(?:text|message|sms|send (?:a |an )?(?:text|message|sms)|(?:tell|ask) (?!me\\b|us\\b|you\\b|a\\b|an\\b|some\\b|more\\b|about\\b|if\\b|what\\b|when\\b|why\\b|how\\b|which\\b|where\\b|who\\b|the (?:time|story|truth|difference|joke)\\b|hermes\\b|google\\b)) ?.{3,}").containsMatchIn(t)
-        val kannada = Regex("\\bge (?:message|text|sms) (?:maadi|madi|maadu|kalsi|kalisi|kalsu|haaki)\\b|\\bge heli\\b").containsMatchIn(t)
+        val asked = Regex(ASKED + "(?:text|message|sms|whatsapp|send (?:a |an )?(?:text|message|sms|whatsapp)|send (?!me\\b|us\\b|it\\b)(?:\\S+ ){1,3}a (?:text|message|sms|whatsapp)|(?:tell|ask) (?!me\\b|us\\b|you\\b|a\\b|an\\b|some\\b|more\\b|about\\b|if\\b|what\\b|when\\b|why\\b|how\\b|which\\b|where\\b|who\\b|the (?:time|story|truth|difference|joke)\\b|hermes\\b|google\\b)) ?.{3,}").containsMatchIn(t)
+        val kannada = Regex("\\S(?: |n|ni)?ge (?:ond(?:u|) )?(?:message|text|sms|whatsapp) (?:maadi|madi|maadu|maado|kalsi|kalisi|kalsu|kalisu|haaki|haaku)\\b|\\bge heli\\b|\\w(?:nge|nige) heli\\b|" +
+            "ಗೆ (?:ಒಂದು )?(?:ಮೆಸೇಜ್|ಟೆಕ್ಸ್ಟ್|ಎಸ್ಎಂಎಸ್|ವಾಟ್ಸಾಪ್|ವಾಟ್ಸಪ್) (?:ಮಾಡು|ಮಾಡಿ|ಕಳಿಸು|ಕಳಿಸಿ|ಕಳ್ಸು|ಕಳ್ಸಿ|ಹಾಕು|ಹಾಕಿ)|ಗೆ ಹೇಳ(?:ು|ಿ)(?: |$)|को (?:मैसेज|मेसेज|टेक्स्ट) (?:करो|कर दो|भेजो|भेज दो)|को (?:बोलो|बता दो|कहो)(?: |$)").containsMatchIn(t)
         return if (asked || kannada) Skill.Message(said.trim()) else null
     }
 
@@ -228,7 +260,7 @@ object Skills {
             has("pause|resume") -> Skill.Tv(TvAction.PlayPause)
             has("home screen|go home|home") -> Skill.Tv(TvAction.Home)
             has("go back|back") -> Skill.Tv(TvAction.Back)
-            TV_APPS.keys.any { Regex("\\b(?:open|start|launch|go to|switch to) (?:the )?$it$").containsMatchIn(rest) } ->
+            TV_APPS.keys.any { Regex("(?:^|\\b(?:open|start|launch|go to|switch to) (?:the )?)$it$").containsMatchIn(rest) } ->
                 Skill.Tv(TvAction.OpenApp, TV_APPS.keys.first { rest.endsWith(it) })
             else -> Regex("\\b(?:play|put on|show|open)\\b (.+)").find(rest)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
                 ?.let { Skill.Tv(TvAction.Play, it.removeSuffix(" on youtube").removeSuffix(" youtube")) }
@@ -236,13 +268,53 @@ object Skills {
     }
 
     private val NAVIGATE = Regex("\\b(?:navigate to|directions to|take me to|give me directions to|start navigation to) (.{2,80})$")
-    private val PLAY = Regex("^(?:(?:hey |hi |ok |okay )?$NAMES )?(?:please |can you |could you )*(?:play|put on) (.{2,80})$")
+    private val PLAY = Regex("^(?:(?:hey |hi |ok |okay )?$NAMES )?(?:please |can you |could you )*(play|put on|shuffle) (.{2,80})$")
+    /** What music apps don't have. */
+    private val VIDEO = Regex("\\b(?:trailers?|teaser|highlights?|videos?|vlogs?|movie|film|full match|episode|interview|tutorial)\\b|ಟ್ರೈಲರ್|ವಿಡಿಯೋ|ವೀಡಿಯೋ|ट्रेलर|वीडियो")
 
-    private fun play(t: String): String? {
-        val what = PLAY.find(t)?.groupValues?.get(1)?.trim() ?: return null
-        val game = Regex("^(?:a |an |the |some )?(?:game|games|chess|quiz|cards|trivia|along|with me)\\b").containsMatchIn(what)
-        return what.replace(Regex(" (?:on|in) (?:youtube|spotify|youtube music)$"), "").takeIf { !game }
+    private fun play(t: String): Skill? {
+        if (Regex(ASKED + "(?:open|start|launch) spotify$").matches(t)) return Skill.Play("spotify")
+        val asked = PLAY.find(t)
+        val what = asked?.groupValues?.get(2)?.trim()?.replace(Regex(" (?:please|now|for me|guru|maga)$"), "")
+            ?: PUT_ON.find(t)?.takeIf { it.groupValues[2].isNotEmpty() || OF_MUSIC.containsMatchIn(it.groupValues[1]) || VIDEO.containsMatchIn(it.groupValues[1]) }?.groupValues?.get(1)?.trim() ?: return null
+        // A game, or something only the conversation knows: Hermes hears that too, and can start music itself.
+        if (Regex("^(?:a |an |the |some )?(?:game|games|chess|quiz|cards|trivia|along|with me)\\b|^(?:it|this|that|them|these|those|one|this one|that one|the same|something else|another(?: one)?)$").containsMatchIn(what)) return null
+        val name = what.replace(Regex(" (?:on|in) (?:you ?tube|spotify|you ?tube music)$"), "")
+        if (Regex(" (?:on|in) you ?tube$").containsMatchIn(what) || VIDEO.containsMatchIn(name)) return Skill.Video(name)
+        return Skill.Play(name, shuffle = asked?.groupValues?.get(1) == "shuffle")
     }
+
+    // Whole sentences only, so that a question about a song still reaches Hermes. A bare "next" does too: it knows whether a recipe or a song is meant.
+    private const val TUNE = "(?:(?:the |this |that |my |ee |ಈ )?(?:music|song|songs|track|tune|spotify|playback|haadu|hadu|gaana|gana|ಹಾಡು|ಹಾಡನ್ನು|ಮ್ಯೂಸಿಕ್|ಸಾಂಗ್|गाना|गाने|म्यूजिक))"
+    private const val DO = "(?:maadi|madi|maadu|madu|maado|ಮಾಡಿ|ಮಾಡು)"
+    private const val MORE = "(?: a (?:bit|little)(?: more)?| more)?"
+    private val MUSIC = listOf(
+        MusicAct.Pause to "(?:pause|stop|turn off|switch off|kill) $TUNE|pause it|stop playing(?: it| $TUNE)?|$TUNE (?:nillisu|nillisi|nilsu|nilsi|(?:stop|pause|off) $DO|band kar(?:o| do)|ನಿಲ್ಲಿಸು|ನಿಲ್ಲಿಸಿ|(?:ಸ್ಟಾಪ್|ಪಾಸ್|ಆಫ್) $DO|बंद कर(?:ो| दो)|रोको|रोक दो)",
+        MusicAct.Resume to "(?:resume|continue|unpause|restart) (?:it|$TUNE|playing)|resume|(?:start|play) (?:the |my )?(?:music|songs|spotify) again|(?:start|turn on|switch on) (?:the )?music|(?:put|turn|switch) (?:the )?music (?:back )?on|$TUNE (?:munduvarsu|munduvarsi|resume $DO|ಮುಂದುವರಿಸು|ಮುಂದುವರಿಸಿ)",
+        MusicAct.Next to "(?:next|skip|change) (?:one|$TUNE)|skip (?:it|this|this one)|(?:play |go to |skip to )?the next (?:one|song|track)|play (?:the )?next(?: one| song| track)?|next $TUNE (?:play $DO|haaku|haaki)|(?:mund(?:e|ena|ina)|bere) (?:haadu|hadu|song)(?: (?:play $DO|haaku|haaki|haku|haki))?|" +
+            "agla gaana(?: .+)?|(?:ಮುಂದಿನ|ನೆಕ್ಸ್ಟ್|ಬೇರೆ) (?:ಹಾಡು|ಸಾಂಗ್)(?: (?:ಹಾಕು|ಹಾಕಿ|ಪ್ಲೇ $DO))?|(?:अगला|दूसरा) गाना(?: .+)?",
+        MusicAct.Previous to "(?:previous|last) (?:one|song|track)|play (?:the )?previous|play it again|(?:play |go (?:back )?to )(?:the )?(?:previous|last) (?:one|song|track)|play (?:that|this) (?:song |one )?again|hindina (?:haadu|hadu|song)(?: .+)?|ಹಿಂದಿನ ಹಾಡು(?: .+)?|पिछला गाना(?: .+)?",
+        MusicAct.Louder to "(?:turn|crank) (?:it|$TUNE|the volume) up$MORE|turn up (?:it|$TUNE|the volume)$MORE|(?:make it |a bit |a little |little )*louder|volume up|(?:increase|raise) (?:the )?volume|(?:volume|sound|ವಾಲ್ಯೂಮ್|ಸೌಂಡ್) (?:jaasti|jasti|increase|ಜಾಸ್ತಿ) $DO",
+        MusicAct.Quieter to "turn (?:it|$TUNE|the volume) down$MORE|turn down (?:it|$TUNE|the volume)$MORE|(?:make it |a bit |a little |little )*(?:quieter|softer)|volume down|(?:decrease|lower|reduce) (?:the )?volume|(?:volume|sound|ವಾಲ್ಯೂಮ್|ಸೌಂಡ್) (?:kammi|kadime|decrease|ಕಮ್ಮಿ|ಕಡಿಮೆ) $DO",
+        MusicAct.Unlike to "unlike (?:this|that|the) (?:song|track|one)|remove (?:this|it|this song) from my (?:liked songs|likes|favou?rites|library)",
+        MusicAct.Like to "(?:like|save|love|heart) (?:this|that|the) (?:song|track|one)|(?:add|save) (?:this|it|this song) to (?:my )?(?:liked songs|likes|favou?rites|library)|(?:ee |ಈ )(?:haadu|hadu|song|ಹಾಡು|ಸಾಂಗ್) (?:like|save|ಲೈಕ್|ಸೇವ್) $DO",
+        MusicAct.Playing to "what(?:'s| is)? playing(?: now| right now| on spotify)?|what am i (?:listening to|hearing)(?: now| right now)?",
+        MusicAct.Ordered to "(?:turn off|stop|no) shuffl(?:e|ing)|shuffle off",
+        MusicAct.Shuffle to "(?:turn on )?shuffle(?: on| $TUNE)?",
+        MusicAct.AddTo to "add (?:this|that|the|the current) (?:song|track) to (?:my |the )?(.+?)(?: playlist)?|add (?:this|it|that) to (?:my |the )?(.+?) playlist",
+        MusicAct.Queue to "(?:add|put) (.+?) (?:to|in) (?:the |my )?queue|queue (?:up )?(.+)|play (.+) (?:next|after this)",
+        MusicAct.Move to "(?:move|switch|transfer|send|continue|shift) (?:$TUNE|it) (?:to|on|onto|over to) (?:my |the )?(.+)|play (?:(?:it|this|that|$TUNE) )?(?:on|through) (?:my |the )?(laptop|computer|pc|tv|television|speakers?|phone|glasses|watch)",
+        MusicAct.Make to "(?:make|create|build|put together) (?:me |us )?((?:a |an |another |new |my )*(?:.+ )?playlist\\b.*)",
+    ).map { (act, r) -> act to Regex("^(?:$r)$") }
+
+    private fun music(t: String): Skill? {
+        val bare = t.replace(Regex(ASKED), "").replace(Regex(" (?:please|now|guru|maga|bro|for me)$"), "")
+        return MUSIC.firstNotNullOfOrNull { (act, r) -> r.find(bare)?.let { m -> Skill.Music(act, m.groupValues.drop(1).firstOrNull { it.isNotEmpty() }.orEmpty().trim().takeIf { it !in listOf("my", "the", "a") }.orEmpty()) } }
+    }
+
+    /** "ಕನ್ನಡ ಹಾಡು ಹಾಕು", "kesariya play maadi", "arijit ke gaane lagao". */
+    private val PUT_ON = Regex("^(?:(?:hey |hi |ok |okay )?$NAMES )?(.{2,80}?) (?:(play $DO|ಪ್ಲೇ $DO|play karo|bajao|प्ले करो|बजाओ)|haaku|haaki|haku|haki|haako|lagao|chalao|ಹಾಕು|ಹಾಕಿ|ಹಾಕೋ|ಹಚ್ಚು|लगाओ|चलाओ)(?: guru| maga| please| ಗುರು| ಮಗಾ)?$")
+    private val OF_MUSIC = Regex("\\b(?:haadu|hadu|haadugalu|hadugalu|songs?|music|gaana|gaane|gana)\\b|ಹಾಡು|ಸಾಂಗ್|ಮ್ಯೂಸಿಕ್|गान|म्यूजिक")
 
     private val LOOK = listOf(
         "\\blooking at\\b", "\\bwhat (?:do|can) you see\\b", "\\b(?:what(?:'s| is)|who(?:'s| is)) (?:this|that|in front of me|these|those)\\b",

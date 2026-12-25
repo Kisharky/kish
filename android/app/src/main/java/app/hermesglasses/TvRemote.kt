@@ -18,6 +18,7 @@ import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
 import java.io.ByteArrayOutputStream
 import java.io.EOFException
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.math.BigInteger
@@ -53,7 +54,18 @@ class TvRemote(context: Context) {
 
     /** Starts pairing: the TV shows a 6-character code; pass it to [Pairing.finish]. */
     suspend fun startPairing(host: String): Pairing = withContext(Dispatchers.IO) {
-        val socket = connect(host, PAIRING_PORT)
+        val socket = try { connect(host, PAIRING_PORT) } catch (e: IOException) {
+            Diag.log("tv: pairing with $host: $e")
+            throw IllegalStateException("I can't reach a TV at $host. Check the address, and that the TV is on and on the same Wi-Fi.")
+        }
+        try { greet(host, socket) } catch (e: Exception) {
+            runCatching { socket.close() }
+            throw if (e is IOException) IllegalStateException("The TV didn't answer. Is it an Android or Google TV?") else e
+        }
+    }
+
+    private fun greet(host: String, socket: SSLSocket): Pairing {
+        socket.soTimeout = 15_000 // something else at that address may never answer
         val out = socket.outputStream
         val input = socket.inputStream
         write(out, pairing(field(10, field(1, "atvremote") + field(2, "Kish"))))
@@ -63,13 +75,13 @@ class TvRemote(context: Context) {
         read(input)
         write(out, pairing(field(30, field(1, encoding) + field(2, 1)))) // configuration
         read(input) // configuration ack: the TV now shows the code
-        Pairing(host, socket)
+        return Pairing(host, socket)
     }
 
     inner class Pairing(private val host: String, private val socket: SSLSocket) {
         suspend fun finish(code: String) = withContext(Dispatchers.IO) {
             val clean = code.trim().uppercase().replace(" ", "")
-            require(clean.length == 6) { "The code has 6 characters" }
+            require(clean.matches(Regex("[0-9A-F]{6}"))) { "The code has 6 characters: numbers and the letters A to F" }
             val client = identity().second.publicKey as RSAPublicKey
             val server = socket.session.peerCertificates[0].publicKey as RSAPublicKey
             val sha = MessageDigest.getInstance("SHA-256")
@@ -92,15 +104,18 @@ class TvRemote(context: Context) {
             Diag.log("tv: paired with $host")
         }
 
-        fun cancel() = runCatching { socket.close() }
+        fun cancel() { scope.launch { runCatching { socket.close() } } }
     }
 
     private fun pairing(body: ByteArray) = field(1, 2) + field(2, 200) + body
 
     // ---------- commands ----------
 
-    /** Presses keys / opens links on the TV. Returns the app on screen (package name), if the TV said. */
-    suspend fun run(host: String, ops: List<Op>): String = lock.withLock {
+    /**
+     * Presses keys / opens links on the TV. Returns the app on screen (package name), if the TV said.
+     * Always away from the screen's own thread, where Android forbids using the network: the buttons in Devices never worked before.
+     */
+    suspend fun run(host: String, ops: List<Op>): String = withContext(Dispatchers.IO) { lock.withLock {
         if (pairedHost == null) throw IllegalStateException("The phone isn't paired with the TV yet")
         for (attempt in 1..2) {
             val s = session(host)
@@ -115,7 +130,7 @@ class TvRemote(context: Context) {
             }
         }
         ""
-    }
+    } }
 
     /**
      * The open connection, or a new one. The TV pings every few seconds, so a connection it hasn't spoken on lately

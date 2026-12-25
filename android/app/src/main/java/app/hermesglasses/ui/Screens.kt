@@ -1,5 +1,6 @@
 package app.hermesglasses.ui
 
+import androidx.activity.compose.BackHandler
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.nativeCanvas
@@ -67,6 +68,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -132,10 +134,12 @@ private fun KishApp(app: GlassesApp, screen: MainActivity, act: Actions) {
     val mode by app.settings.mode.collectAsState()
     val link by app.link.collectAsState()
     val tab = screen.tab
+    val problem by Status.problem.collectAsState()
+    BackHandler(tab != Tab.Home) { screen.tab = Tab.Home }
     Box(Modifier.fillMaxSize().background(Look.ink.page)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             AppHeader(link, Modifier.padding(horizontal = 16.dp))
-            screen.notice?.let { NoticeCard(it) { screen.notice = null } }
+            (problem ?: screen.notice)?.let { NoticeCard(it) { if (problem != null) Status.problem.value = null else screen.closeNotice() } } // the newest first
             AnimatedContent(
                 tab,
                 transitionSpec = {
@@ -155,15 +159,16 @@ private fun KishApp(app: GlassesApp, screen: MainActivity, act: Actions) {
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             when (shownTab) {
-                                Tab.Home -> HomeScreen(app, mode, act, onOpenModes = { screen.tab = Tab.Modes }, firstScreen = firstScreen,
-                                    onOpenMemory = { screen.tab = Tab.Memory })
+                                Tab.Home -> HomeScreen(app, screen.version, mode, act, onOpenModes = { screen.tab = Tab.Modes }, firstScreen = firstScreen,
+                                    onOpenMemory = { screen.tab = Tab.Memory }, onOpenDevices = { screen.tab = Tab.Devices })
                                 Tab.Modes -> ModesScreen(mode, app.settings::setMode)
-                                Tab.Memory -> MemoryScreen(app)
+                                Tab.Memory -> MemoryScreen(app, act)
                                 Tab.Devices -> {
                                     ScreenTitle("Devices", "Your glasses, phone, TV and the Hermes they all talk to.")
                                     ListeningSection(app, screen, act)
                                     GlassesCameraSection(screen, act)
                                     WatchSection(app, act)
+                                    SpotifySection(app, screen, act)
                                     PhoneSection(screen, act)
                                     PeopleSection(screen, act)
                                     LaptopSection(app)
@@ -213,15 +218,15 @@ private fun ListeningSection(app: GlassesApp, screen: MainActivity, act: Actions
         }
         HorizontalDivider(color = ink.line, modifier = Modifier.padding(vertical = 12.dp))
         SettingRow(Icons.Outlined.GraphicEq, "Wait with the glasses' mic",
-            if (ear == Ear.Glasses) "Works with the phone in your pocket, and rests while your glasses are off. Music sounds worse and the glasses drain faster."
+            if (ear == Ear.Glasses) "Works with the phone in your pocket, and rests while your glasses are off. While music plays, the phone's mic waits instead, so the music keeps its sound. The glasses drain faster."
             else "Off: the phone's mic waits. Easiest on the glasses' battery and music sounds normal, but the phone can't be in your pocket.") {
             RSwitch(ear == Ear.Glasses, { app.settings.setEar(if (it) Ear.Glasses else Ear.Phone); act.relisten() })
         }
         if (!remember(screen.version) { screen.unrestricted }) {
             HorizontalDivider(color = ink.line, modifier = Modifier.padding(vertical = 10.dp))
-            SettingRow(Icons.Outlined.BatteryAlert, "Keep it running", "Samsung may stop the app after a while. Find Kish in the list and choose \"Don't optimise\".")
+            SettingRow(Icons.Outlined.BatteryAlert, "Keep it running", "Samsung may stop the app after a while. Tap below and choose Allow.")
             Spacer(Modifier.height(10.dp))
-            GhostPill("Open battery settings", act.allowBackground, Modifier.fillMaxWidth())
+            GhostPill("Let Kish keep running", act.allowBackground, Modifier.fillMaxWidth())
         }
     }
 }
@@ -372,7 +377,7 @@ private fun HermesSection(app: GlassesApp, act: Actions) {
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GhostPill("Reconnect", { app.refresh() }, Modifier.weight(1f), enabled = link != Link.Connecting)
-            GhostPill("Sign out", act.signOut, Modifier.weight(1f))
+            SurePill("Sign out", act.signOut, Modifier.weight(1f))
         }
     }
 }
@@ -383,8 +388,9 @@ private fun AiScreen(app: GlassesApp) {
     val ai by app.ai.collectAsState()
     val language by app.settings.language.collectAsState()
     val ink = Look.ink
-    LaunchedEffect(link) { if (link == Link.Online) app.loadAi() }
-    val waiting = if (link == Link.Offline) "Offline" else "Checking…"
+    var silent by remember { mutableStateOf(false) }
+    LaunchedEffect(link) { if (link == Link.Online) silent = !app.loadAi() }
+    val waiting = if (link == Link.Offline) "Offline" else if (silent) "No answer" else "Checking…"
 
     ScreenTitle("AI", "The models your Hermes offers. Accounts and keys stay in Hermes.")
     GlowCard(Modifier.fillMaxWidth().height(200.dp), glow = Glows.Violet, from = GlowFrom.TopRight, strength = if (ai?.voiceReady == true) 0.9f else 0.4f) {
@@ -407,7 +413,7 @@ private fun AiScreen(app: GlassesApp) {
     GlowCard(Modifier.fillMaxWidth(), padding = 6.dp) {
         Language.entries.forEachIndexed { i, l ->
             if (i > 0) HorizontalDivider(color = ink.line, modifier = Modifier.padding(horizontal = 14.dp))
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable { app.settings.setLanguage(l) }.padding(14.dp),
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable(onClick = andHideKeyboard { app.settings.setLanguage(l) }).padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(l.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = ink.onCard)
                 if (l == language) Icon(Icons.Filled.Check, contentDescription = "Chosen", tint = ink.tick, modifier = Modifier.size(20.dp))
@@ -564,9 +570,9 @@ fun AppHeader(link: Link, modifier: Modifier = Modifier) {
 
 @Composable
 fun HomeScreen(
-    app: GlassesApp, mode: Mode, act: Actions,
+    app: GlassesApp, version: Int, mode: Mode, act: Actions,
     onOpenModes: () -> Unit, firstScreen: androidx.compose.ui.unit.Dp,
-    onOpenMemory: () -> Unit,
+    onOpenMemory: () -> Unit, onOpenDevices: () -> Unit,
 ) {
     val glassesName by app.glasses.name.collectAsState()
     val phase by Status.phase.collectAsState()
@@ -578,7 +584,8 @@ fun HomeScreen(
     val resting by app.resting.collectAsState()
     val onTalk = { if (phase.inCall) act.hangUp() else act.talk() }
     val context = LocalContext.current
-    val glassesBattery = remember(glassesName) { glassesName?.let { Battery.glasses(context)?.second } ?: -1 }
+    // Looked up again each time the app is opened and after each call; it used to keep showing the level from when the glasses connected.
+    val glassesBattery = remember(glassesName, version, phase.inCall) { glassesName?.let { Battery.glasses(context)?.second } ?: -1 }
     val ink = Look.ink
 
     // 1 + 2: the first screen, exactly what fits above the tab bar: the voice card, then two glance tiles.
@@ -590,7 +597,7 @@ fun HomeScreen(
         VoiceStatus.Waiting, VoiceStatus.Starting -> Glows.Ice
         VoiceStatus.Off -> Glows.Violet
     }
-    Column(Modifier.fillMaxWidth().height(firstScreen.coerceAtLeast(560.dp)), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().height(firstScreen.coerceAtLeast(600.dp)), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     GlowCard(
         Modifier.fillMaxWidth().weight(1f), glow = glow, from = GlowFrom.Center,
         strength = when { live -> 1f; status != VoiceStatus.Off -> 0.75f; else -> 0.5f }, padding = 22.dp, driftMs = 36000, orbit = true,
@@ -605,9 +612,9 @@ fun HomeScreen(
             }, icon = Icons.Outlined.GraphicEq, color = ink.onCard)
             StatusPill(if (glassesName != null) "Glasses" else "Phone", ok = glassesName != null)
         }
-        Spacer(Modifier.weight(1f))
-        // The centrepiece: what Kish is doing, then the settings you reach for most.
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
+        // The centrepiece: what Kish is doing, and what it knows. It makes room when a warning or larger text needs it, so that the
+        // button below always has its place.
+        Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.Start) {
             val name by app.settings.name.collectAsState()
             val headline = when (status) {
                 VoiceStatus.Off -> greeting(name)
@@ -639,10 +646,9 @@ fun HomeScreen(
                 },
                 style = MaterialTheme.typography.bodyMedium, color = ink.onCard.copy(alpha = 0.66f), maxLines = 2,
             )
-            Spacer(Modifier.height(28.dp))
-            KishKnows(app, onOpenMemory)
+            Spacer(Modifier.height(16.dp))
+            KishKnows(app, onOpenMemory, Modifier.weight(1f, fill = false).orNothing(76.dp))
         }
-        Spacer(Modifier.weight(1f))
         VoiceLine(status, Modifier.fillMaxWidth().height(56.dp))
         Spacer(Modifier.height(4.dp))
         AnimatedContent(talking, transitionSpec = {
@@ -655,7 +661,7 @@ fun HomeScreen(
 
     Row(Modifier.fillMaxWidth().height(158.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // Glasses: a battery ring, like the reference's "Average glucose" dial.
-        GlowCard(Modifier.weight(1f).fillMaxHeight(), glow = Glows.Mint, from = GlowFrom.BottomLeft, strength = if (glassesName != null) 0.75f else 0.3f, padding = 18.dp) {
+        GlowCard(Modifier.weight(1f).fillMaxHeight(), glow = Glows.Mint, from = GlowFrom.BottomLeft, strength = if (glassesName != null) 0.75f else 0.3f, onClick = onOpenDevices, padding = 18.dp) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
                 MonoLabel("Glasses", icon = Icons.Outlined.Visibility, color = ink.onCard)
                 BatteryRing(glassesBattery.takeIf { it >= 0 }, connected = glassesName != null)
@@ -677,7 +683,7 @@ fun HomeScreen(
             }, label = "modeIcon") { IconBadge(it, bg = Color.Black.copy(alpha = 0.35f), size = 40.dp) }
             Spacer(Modifier.weight(1f))
             Text(mode.label, style = MaterialTheme.typography.titleLarge, color = ink.onCard, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("Tap or say \"switch to…\"", style = MaterialTheme.typography.bodySmall, color = ink.onCard.copy(alpha = 0.6f), maxLines = 1)
+            Text("Or say \"switch to…\"", style = MaterialTheme.typography.bodySmall, color = ink.onCard.copy(alpha = 0.6f), maxLines = 1)
         }
     }
     }
@@ -799,7 +805,7 @@ fun ModesScreen(current: Mode, onSelect: (Mode) -> Unit) {
 }
 
 @Composable
-fun MemoryScreen(app: GlassesApp) {
+fun MemoryScreen(app: GlassesApp, act: Actions) {
     val scope = rememberCoroutineScope()
     val link by app.link.collectAsState()
     val facts by app.memories.collectAsState()
@@ -807,8 +813,10 @@ fun MemoryScreen(app: GlassesApp) {
     var factInput by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("") }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var savedMessage by remember { mutableStateOf<String?>(null) }
     var editingId by remember { mutableStateOf<String?>(null) } // the memory being corrected, if any
     var editText by remember { mutableStateOf("") }
+    var forgettingId by remember { mutableStateOf<String?>(null) } // the memory about to be forgotten, once that's confirmed
     val ink = Look.ink
 
     // The count, big
@@ -836,7 +844,7 @@ fun MemoryScreen(app: GlassesApp) {
                     Text(r.what, style = MaterialTheme.typography.bodyLarge, color = ink.onCard)
                     Text(r.whenItIs(), style = MaterialTheme.typography.bodySmall, color = ink.onCard2)
                 }
-                IconButton(onClick = { app.reminders.remove(r.id) }) { Icon(Icons.Outlined.Close, contentDescription = "Delete reminder", tint = ink.onCard2, modifier = Modifier.size(18.dp)) }
+                IconButton(onClick = andHideKeyboard { app.reminders.remove(r.id) }) { Icon(Icons.Outlined.Close, contentDescription = "Delete reminder", tint = ink.onCard2, modifier = Modifier.size(18.dp)) }
             }
         }
     }
@@ -848,7 +856,7 @@ fun MemoryScreen(app: GlassesApp) {
         SettingRow(Icons.Outlined.Person, "Your name", "How Kish greets you on Home.")
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RField(nameInput, { nameInput = it }, "Your first name", modifier = Modifier.weight(1f))
+            RField(nameInput, { nameInput = it }, "Your first name", modifier = Modifier.weight(1f), typing = Typing.Name)
             GhostPill("Save", { app.settings.setName(nameInput) }, enabled = nameInput.trim() != name)
         }
     }
@@ -879,12 +887,13 @@ fun MemoryScreen(app: GlassesApp) {
 
     // What's already saved
     val all = facts
-    SectionLabel("Saved" + (all?.let { " · ${it.size}" } ?: ""), "Refresh") { app.refresh() }
+    SectionLabel("Saved" + (all?.let { " · ${it.size}" } ?: ""), "Refresh") { savedMessage = null; app.refresh() }
+    savedMessage?.let { Note(it) }
     when {
         all == null -> Note(if (link == Link.Online) "Loading…" else "Memories show when Hermes is online.")
         all.isEmpty() -> Note("Nothing saved yet. Say \"remember that…\" or add something above.")
         else -> {
-            if (all.size > 5) RField(filter, { filter = it }, "Search memories", leading = Icons.Outlined.Search)
+            if (all.size > 5) RField(filter, { filter = it }, "Search memories", typing = Typing.Search, leading = Icons.Outlined.Search)
             val shown = all.filter { filter.isBlank() || it.text.contains(filter.trim(), ignoreCase = true) }
             GlowCard(Modifier.fillMaxWidth(), padding = 6.dp) {
                 shown.forEachIndexed { i, fact ->
@@ -899,7 +908,7 @@ fun MemoryScreen(app: GlassesApp) {
                                 GhostPill("Save", {
                                     val text = editText.trim()
                                     scope.launch {
-                                        statusMessage = try {
+                                        savedMessage = try {
                                             app.hermes.correctMemory(fact.id, text)
                                             editingId = null
                                             app.loadMemories()
@@ -913,25 +922,37 @@ fun MemoryScreen(app: GlassesApp) {
                         }
                         return@forEachIndexed
                     }
+                    if (forgettingId == fact.id) {
+                        // Gone from Hermes too, for good, so it's asked first.
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)) {
+                            Text(fact.text, style = MaterialTheme.typography.bodyMedium, color = ink.onCard, modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                GhostPill("Keep it", { forgettingId = null }, modifier = Modifier.weight(1f))
+                                GhostPill("Forget it", {
+                                    forgettingId = null
+                                    scope.launch {
+                                        savedMessage = try {
+                                            app.hermes.forgetMemory(fact.id)
+                                            app.loadMemories()
+                                            "Forgotten."
+                                        } catch (e: Exception) {
+                                            "Couldn't forget: ${e.message}"
+                                        }
+                                    }
+                                }, modifier = Modifier.weight(1f), enabled = link == Link.Online)
+                            }
+                        }
+                        return@forEachIndexed
+                    }
                     Row(
                         Modifier.fillMaxWidth().padding(start = 14.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(fact.text, style = MaterialTheme.typography.bodyMedium, color = ink.onCard, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
-                        IconButton(onClick = { editingId = fact.id; editText = fact.text }) {
+                        IconButton(onClick = andHideKeyboard { editingId = fact.id; forgettingId = null; editText = fact.text }) {
                             Icon(Icons.Outlined.Edit, contentDescription = "Edit this", tint = ink.onCard3, modifier = Modifier.size(18.dp))
                         }
-                        IconButton(onClick = {
-                            scope.launch {
-                                statusMessage = try {
-                                    app.hermes.forgetMemory(fact.id)
-                                    app.loadMemories()
-                                    "Forgotten."
-                                } catch (e: Exception) {
-                                    "Couldn't forget: ${e.message}"
-                                }
-                            }
-                        }) {
+                        IconButton(onClick = andHideKeyboard { forgettingId = fact.id; editingId = null }) {
                             Icon(Icons.Outlined.Close, contentDescription = "Forget this", tint = ink.onCard3, modifier = Modifier.size(18.dp))
                         }
                     }
@@ -940,9 +961,17 @@ fun MemoryScreen(app: GlassesApp) {
             }
         }
     }
-    SeenSection(app)
+    SeenSection(app, act)
 }
 
+/** Opens the step about the glasses in the setup guide, on the front page of Kish's repository. */
+@Composable
+fun DeveloperModeHelp(screen: MainActivity) = GhostPill("Help with Developer Mode", {
+    val page = BuildConfig.UPDATES.removeSuffix("releases/").ifEmpty { "https://github.com/Kisharky/kish/" }
+    runCatching { screen.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("$page#step-4-connect-the-glasses"))) }
+}, Modifier.fillMaxWidth())
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GlassesCameraSection(screen: MainActivity, actions: Actions) {
     val registration by GlassesCamera.registration.collectAsState()
@@ -951,6 +980,7 @@ fun GlassesCameraSection(screen: MainActivity, actions: Actions) {
     var photo by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var message by remember { mutableStateOf("") }
     var needsUpdate by remember { mutableStateOf(false) }
+    var taking by remember { mutableStateOf(false) }
     val registered = registration == RegistrationState.REGISTERED
     val ink = Look.ink
 
@@ -990,12 +1020,16 @@ fun GlassesCameraSection(screen: MainActivity, actions: Actions) {
             PillAction("Connect glasses", actions.connectGlasses, Modifier.fillMaxWidth(), light = true, icon = Icons.Outlined.Bluetooth,
                 loading = registration == RegistrationState.REGISTERING)
             Spacer(Modifier.height(8.dp))
-            Note("In the Meta AI app, turn on Developer Mode first: Settings → App info → tap the version 5 times.")
+            DeveloperModeHelp(screen)
+            Spacer(Modifier.height(8.dp))
+            Note("In the Meta AI app, turn on Developer Mode first: Settings → App info → tap the version 5 times. Meta wants you to verify who you are before that, once.")
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GhostPill("Allow camera", actions.allowCamera, Modifier.weight(1f))
-                PillAction("Test photo", light = true, icon = Icons.Outlined.CameraAlt, modifier = Modifier.weight(1f), onClick = {
+            // Side by side, or below each other on a narrow phone.
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                GhostPill("Allow camera", actions.allowCamera, Modifier.weight(1f).widthIn(min = 132.dp))
+                PillAction("Test photo", light = true, icon = Icons.Outlined.CameraAlt, modifier = Modifier.weight(1f).widthIn(min = 164.dp), loading = taking, onClick = {
                     message = "Taking a photo…"
+                    taking = true
                     scope.launch {
                         message = try {
                             val jpeg = GlassesCamera.takePhoto()
@@ -1007,7 +1041,7 @@ fun GlassesCameraSection(screen: MainActivity, actions: Actions) {
                             "Error: ${e.message}"
                         } catch (e: Exception) {
                             "Error: ${e.message}"
-                        }
+                        } finally { taking = false }
                     }
                 })
             }
@@ -1041,7 +1075,7 @@ fun TvRemoteSection(app: GlassesApp) {
         mutableStateOf(app.tv.pairedHost?.let { "Paired with the TV at $it." } ?: "Not paired yet.")
     }
     var pairing by remember { mutableStateOf<TvRemote.Pairing?>(null) }
-    val paired = app.tv.pairedHost != null
+    val paired = remember(note, pairing) { app.tv.pairedHost != null } // looked up again after pairing, so that the buttons appear at once
     val ink = Look.ink
 
     fun send(label: String, key: Int) {
@@ -1067,39 +1101,44 @@ fun TvRemoteSection(app: GlassesApp) {
         Spacer(Modifier.height(14.dp))
 
         if (paired) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
-                RoundIcon(Icons.Outlined.PowerSettingsNew, "Power", { send("Power", 26) }, size = 56.dp)
-                RoundIcon(Icons.Outlined.Home, "Home", { send("Home", 3) }, size = 56.dp)
-                RoundIcon(Icons.Outlined.PlayArrow, "Play or pause", { send("Play/Pause", 85) }, size = 56.dp, selected = true)
-                RoundIcon(Icons.Outlined.VolumeDown, "Volume down", { send("Volume down", 25) }, size = 56.dp)
-                RoundIcon(Icons.Outlined.VolumeUp, "Volume up", { send("Volume up", 24) }, size = 56.dp)
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val size = minOf(56.dp, (maxWidth - 32.dp) / 5) // all five fit on a narrow phone too
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                    RoundIcon(Icons.Outlined.PowerSettingsNew, "Power", { send("Power", 26) }, size = size)
+                    RoundIcon(Icons.Outlined.Home, "Home", { send("Home", 3) }, size = size)
+                    RoundIcon(Icons.Outlined.PlayArrow, "Play or pause", { send("Play/Pause", 85) }, size = size, selected = true)
+                    RoundIcon(Icons.Outlined.VolumeDown, "Volume down", { send("Volume down", 25) }, size = size)
+                    RoundIcon(Icons.Outlined.VolumeUp, "Volume up", { send("Volume up", 24) }, size = size)
+                }
             }
             Spacer(Modifier.height(14.dp))
         }
 
+        var connecting by remember { mutableStateOf(false) }
         val port by app.settings.consolePort.collectAsState()
-        MonoLabel("PlayStation or Xbox is on")
+        MonoLabel("PlayStation or Xbox is on HDMI")
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            (1..4).forEach { n -> Chip("HDMI $n", port == n, { app.settings.setConsolePort(if (port == n) 0 else n) }, Modifier.weight(1f)) }
+            (1..4).forEach { n -> Chip("$n", port == n, { app.settings.setConsolePort(if (port == n) 0 else n) }, Modifier.weight(1f).semantics { contentDescription = "HDMI $n" }) }
         }
         Spacer(Modifier.height(14.dp))
-        RField(host, { host = it.trim() }, "192.168.1.20", label = "TV's IP address (Settings → Network)")
+        RField(host, { host = it.trim() }, "192.168.1.20", typing = Typing.Exact, label = "TV's IP address (Settings → Network)")
         Spacer(Modifier.height(10.dp))
         if (pairing == null) {
-            (if (paired) GhostPillFn else LightPillFn)(if (paired) "Pair again" else "Pair with TV", host.isNotBlank()) {
+            (if (paired) GhostPillFn else LightPillFn)(if (paired) "Pair again" else "Pair with TV", host.isNotBlank() && !connecting) {
                 note = "Connecting to the TV…"
+                connecting = true
                 scope.launch {
                     note = try {
                         pairing = app.tv.startPairing(host)
                         "Type the 6-character code shown on the TV."
                     } catch (e: Exception) {
-                        "Failed: ${e.message}"
-                    }
+                        e.message ?: "That didn't work. Try again."
+                    } finally { connecting = false }
                 }
             }
         } else {
-            RField(code, { code = it.uppercase().take(6) }, "A1B2C3", label = "Code on the TV")
+            RField(code, { code = it.trim().uppercase().take(6) }, "A1B2C3", typing = Typing.Code, label = "Code on the TV")
             Spacer(Modifier.height(10.dp))
             PillAction("Confirm", light = true, enabled = code.length == 6, modifier = Modifier.fillMaxWidth(), onClick = {
                 val p = pairing ?: return@PillAction
@@ -1114,6 +1153,8 @@ fun TvRemoteSection(app: GlassesApp) {
                     code = ""
                 }
             })
+            Spacer(Modifier.height(8.dp))
+            GhostPill("Cancel", { pairing?.cancel(); pairing = null; code = ""; note = "Not paired. Try again when the TV is on." }, Modifier.fillMaxWidth())
         }
         Spacer(Modifier.height(8.dp))
         Note(note)
@@ -1172,12 +1213,18 @@ fun toSecondPerson(fact: String): String {
     return t.trim().replaceFirstChar { it.uppercase() }
 }
 
+/** Only there if it gets at least [least] of height: better gone than squashed. */
+private fun Modifier.orNothing(least: androidx.compose.ui.unit.Dp) = layout { inside, room ->
+    if (room.hasBoundedHeight && room.maxHeight < least.roundToPx()) layout(0, 0) { }
+    else inside.measure(room).let { p -> layout(p.width, p.height) { p.place(0, 0) } }
+}
+
 /**
  * The heart of Home: what Kish knows about you, one memory at a time, gently cycling. A dot-matrix count of
  * everything it remembers sits on top; tap to open Memory. Loads when the brain is online and every few minutes.
  */
 @Composable
-fun KishKnows(app: GlassesApp, onOpen: () -> Unit) {
+fun KishKnows(app: GlassesApp, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val ink = Look.ink
     val link by app.link.collectAsState()
     val saved by app.memories.collectAsState()
@@ -1203,7 +1250,7 @@ fun KishKnows(app: GlassesApp, onOpen: () -> Unit) {
     Surface(
         onClick = { haptics.tick(); onOpen() }, shape = RoundedCornerShape(26.dp), color = Color.Black.copy(alpha = 0.32f),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)), interactionSource = source,
-        modifier = Modifier.pressScale(source, 0.97f).fillMaxWidth(),
+        modifier = modifier.pressScale(source, 0.97f).fillMaxWidth(),
     ) {
         // The sky fills the whole card; the label sits on top and the memory types out in the middle of it.
         Box(Modifier.fillMaxWidth().height(200.dp)) {
@@ -1643,7 +1690,7 @@ private val ERRANDS = listOf(
     Errand(Icons.Outlined.Phone, "It makes the call", "\u201cCall the dentist.\u201d", "Asks you first"),
     Errand(Icons.Outlined.ChatBubbleOutline, "It says it for you", "\u201cTell the landlord rent's two days late. Be nice.\u201d", "Reads it back"),
     Errand(Icons.Outlined.Train, "It finds the trip", "\u201cBook the 7 am to Mumbai tomorrow.\u201d", "Finish on phone"),
-    Errand(Icons.Outlined.MusicNote, "It names the song", "\u201cWhat's this song?\u201d", "Listens 8 seconds"),
+    Errand(Icons.Outlined.LibraryMusic, "It plays your music", "\u201cPlay something calm for studying.\u201d", "On your Spotify"),
     Errand(Icons.Outlined.Visibility, "It watches for you", "\u201cTell me when my bus shows up.\u201d", "For 20 minutes"),
     Errand(Icons.Outlined.VpnKey, "It remembers what you saw", "\u201cWhere did I leave my keys?\u201d", "From your glasses"),
 )
@@ -1672,6 +1719,58 @@ private fun ErrandCards() {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SpotifySection(app: GlassesApp, screen: MainActivity, act: Actions) {
+    val copy = androidx.compose.ui.platform.LocalClipboardManager.current
+    val ink = Look.ink
+    val linking by app.music.linking.collectAsState()
+    val changes by app.music.spotify.changes.collectAsState()
+    val on = remember(screen.version, changes) { app.music.spotify.connected }
+    var id by remember { mutableStateOf(app.music.spotify.clientId) }
+    var copied by remember { mutableStateOf(false) }
+    SectionLabel("Spotify")
+    GlowCard(Modifier.fillMaxWidth(), glow = Glows.Mint, from = GlowFrom.TopRight, strength = if (on) 0.6f else 0.25f) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(Icons.Outlined.LibraryMusic, bg = Color.Black.copy(alpha = 0.35f))
+            StatusPill(if (on) "Connected" else "Not connected", ok = on)
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("Your Spotify, by voice", style = MaterialTheme.typography.titleLarge, color = ink.onCard)
+        if (on) {
+            Text("Try \"play Kesariya\", \"play my gym playlist\", \"something calm for studying\", \"next song\", \"like this song\", \"queue Naatu Naatu\", \"make a playlist of 90s Kannada songs\" or \"move the music to my laptop\".",
+                style = MaterialTheme.typography.bodySmall, color = ink.onCard2)
+            Spacer(Modifier.height(8.dp))
+            Text("Music stops while you talk to Kish and carries on after. What you have on Spotify stays between it and this phone; Hermes only suggests songs.",
+                style = MaterialTheme.typography.bodySmall, color = ink.onCard2)
+            if (!remember(screen.version) { PhoneActions(screen).allowed }) {
+                Spacer(Modifier.height(10.dp))
+                Note("So Kish can start Spotify when it's closed, switch on \"Appear on top\".")
+                Spacer(Modifier.height(8.dp))
+                GhostPill("Open the phone setting", act.allowOpening, Modifier.fillMaxWidth())
+            }
+            Spacer(Modifier.height(14.dp))
+            SurePill("Disconnect", { app.music.disconnect() }, Modifier.fillMaxWidth())
+        } else {
+            Text("Without it, Kish can still pause, skip and hand a song's name to your music app. Connected, it plays exactly what you ask for, and knows your playlists. Needs Spotify Premium.",
+                style = MaterialTheme.typography.bodySmall, color = ink.onCard2)
+            Spacer(Modifier.height(12.dp))
+            Text("Spotify asks everyone to make their own free key. On developer.spotify.com/dashboard, tap Create app, pick any name, paste the address below under Redirect URIs, tick Web API and save. Then paste the Client ID here.",
+                style = MaterialTheme.typography.bodySmall, color = ink.onCard2)
+            Spacer(Modifier.height(10.dp))
+            GhostPill("Copy the address", { copy.setText(androidx.compose.ui.text.AnnotatedString(Spotify.ADDRESS)); copied = true }, Modifier.fillMaxWidth(), icon = Icons.Outlined.ContentCopy)
+            if (copied) { Spacer(Modifier.height(8.dp)); Note("Copied ${Spotify.ADDRESS}") }
+            Spacer(Modifier.height(10.dp))
+            RField(id, { id = it.trim().lowercase().take(32) }, "32 letters and numbers", typing = Typing.Exact, label = "Client ID")
+            Spacer(Modifier.height(10.dp))
+            PillAction(if (linking.waiting) "Waiting for Spotify" else "Connect Spotify", light = true, loading = linking.waiting, enabled = Spotify.isClientId(id), modifier = Modifier.fillMaxWidth(), onClick = {
+                app.music.connect(id) { screen.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(it))) }
+            })
+            if (linking.waiting) { Spacer(Modifier.height(8.dp)); GhostPill("Cancel", { app.music.stopConnecting() }, Modifier.fillMaxWidth()) }
+        }
+        if (linking.note.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Note(linking.note) }
     }
 }
 
@@ -1718,9 +1817,9 @@ private fun LaptopSection(app: GlassesApp) {
         Text("Say \"play the trailer on my monitor\", \"show the recipe on both screens\" or \"show it on the screen I'm facing\". Run Kish for PC on the laptop first; it shows the address and code.",
             style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
         Spacer(Modifier.height(14.dp))
-        RField(host, { host = it.trim() }, "192.168.1.30", label = "Address")
+        RField(host, { host = it.trim() }, "192.168.1.30", typing = Typing.Exact, label = "Address")
         Spacer(Modifier.height(10.dp))
-        RField(code, { code = it.uppercase().take(19) }, if (paired) "Saved" else "ABCD-EFGH-JKLM-NPQR", label = "Code")
+        RField(code, { code = it.trim().uppercase().take(19) }, if (paired) "Saved" else "ABCD-EFGH-JKLM-NPQR", typing = Typing.Code, label = "Code")
         Spacer(Modifier.height(10.dp))
         PillAction(if (paired) "Pair again" else "Pair", light = !paired, loading = busy, enabled = host.isNotBlank() && Laptop.clean(code).length == 16,
             modifier = Modifier.fillMaxWidth(), onClick = {
@@ -1734,7 +1833,7 @@ private fun LaptopSection(app: GlassesApp) {
                     } catch (e: Exception) { e.message } finally { busy = false }
                 }
             })
-        if (paired) { Spacer(Modifier.height(8.dp)); GhostPill("Forget this laptop", { app.settings.setPc("", ""); host = "" }, Modifier.fillMaxWidth()) }
+        if (paired) { Spacer(Modifier.height(8.dp)); SurePill("Forget this laptop", { app.settings.setPc("", ""); host = ""; note = null }, Modifier.fillMaxWidth()) }
         note?.let { Spacer(Modifier.height(8.dp)); Note(it) }
     }
 }
@@ -1749,7 +1848,7 @@ private fun SongSection(app: GlassesApp) {
             else "Opens Google's song search on the phone. To hear the answer in your glasses, paste a token from dashboard.audd.io.")
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RField(token, { token = it.trim() }, if (saved) "Token saved" else "AudD token", modifier = Modifier.weight(1f), secret = true)
+            RField(token, { token = it.trim() }, if (saved) "Token saved" else "AudD token", modifier = Modifier.weight(1f), typing = Typing.Secret)
             GhostPill(if (saved && token.isEmpty()) "Remove" else "Save", { app.songToken = token; saved = token.isNotEmpty(); token = "" }, enabled = saved || token.isNotEmpty())
         }
     }
@@ -1762,7 +1861,12 @@ private fun ModelPicker(app: GlassesApp, link: Link) {
     var group by remember { mutableStateOf(chosen.substringBefore("|", "")) }
     var filter by remember { mutableStateOf("") }
     val ink = Look.ink
-    LaunchedEffect(link) { if (link == Link.Online) groups = runCatching { app.hermes.choices() }.getOrDefault(emptyList()) }
+    var tries by remember { mutableIntStateOf(0) }
+    LaunchedEffect(link, tries) {
+        if (link != Link.Online) return@LaunchedEffect
+        groups = null
+        groups = try { app.hermes.choices() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Diag.log("choices: ${e.message}"); emptyList() }
+    }
     SectionLabel("Pick your model")
     GlowCard(Modifier.fillMaxWidth(), padding = 14.dp) {
         val list = groups
@@ -1772,12 +1876,13 @@ private fun ModelPicker(app: GlassesApp, link: Link) {
             Chip("Same as Hermes", chosen.isEmpty(), { app.settings.setModel(""); group = "" })
             list.forEach { g -> Chip(g.name, g.provider == group, { group = g.provider; filter = "" }) }
         }
+        if (list.isEmpty()) { Spacer(Modifier.height(10.dp)); Note("Hermes didn't send its models."); Spacer(Modifier.height(8.dp)); GhostPill("Try again", { tries++ }, Modifier.fillMaxWidth()) }
         val models = list.firstOrNull { it.provider == group }?.models.orEmpty()
-        if (models.size > 8) { Spacer(Modifier.height(10.dp)); RField(filter, { filter = it }, "Search models", leading = Icons.Outlined.Search) }
+        if (models.size > 8) { Spacer(Modifier.height(10.dp)); RField(filter, { filter = it }, "Search models", typing = Typing.Search, leading = Icons.Outlined.Search) }
         Spacer(Modifier.height(6.dp))
         val shown = models.filter { it.contains(filter.trim(), ignoreCase = true) }
         shown.take(30).forEach { m ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable { app.settings.setModel("$group|$m") }.padding(horizontal = 10.dp, vertical = 12.dp),
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(onClick = andHideKeyboard { app.settings.setModel("$group|$m") }).padding(horizontal = 10.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(m.substringAfterLast('/'), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = ink.onCard)
                 if (chosen == "$group|$m") Icon(Icons.Filled.Check, contentDescription = "Chosen", tint = ink.tick, modifier = Modifier.size(20.dp))
@@ -1789,15 +1894,16 @@ private fun ModelPicker(app: GlassesApp, link: Link) {
 }
 
 @Composable
-private fun SeenSection(app: GlassesApp) {
-    val context = LocalContext.current
+private fun SeenSection(app: GlassesApp, act: Actions) {
     val seen by app.sightings.all.collectAsState()
     val doing by app.watcher.doing.collectAsState()
     val ink = Look.ink
-    SectionLabel("What you saw" + if (seen.isEmpty()) "" else " \u00b7 ${seen.size}", if (seen.isEmpty()) null else "Clear all") { app.sightings.clear() }
+    var sure by remember { mutableStateOf(false) }
+    LaunchedEffect(sure) { if (sure) { delay(4_000); sure = false } }
+    SectionLabel("What you saw" + if (seen.isEmpty()) "" else " \u00b7 ${seen.size}", if (seen.isEmpty()) null else if (sure) SURE else "Clear all") { if (sure) app.sightings.clear(); sure = !sure }
     GlowCard(Modifier.fillMaxWidth(), padding = 16.dp) {
         SettingRow(Icons.Outlined.RemoveRedEye, "Remember as I go", "A look every 3 minutes for 2 hours, between calls. Uses the glasses' battery and your Hermes plan, and their light shows. Turn it off around people who haven't agreed.") {
-            RSwitch(doing == Watcher.JOURNAL, { on -> if (on) CallService.remember(context) else app.watcher.stop() })
+            RSwitch(doing == Watcher.JOURNAL, act.journal)
         }
         if (doing != null && doing != Watcher.JOURNAL) { Spacer(Modifier.height(10.dp)); GhostPill("Stop watching", { app.watcher.stop() }, Modifier.fillMaxWidth()) }
         if (seen.isEmpty()) { Spacer(Modifier.height(8.dp)); Note("Or say \"remember where I put my keys\" while looking at them. Only words are kept, encrypted on this phone. Photos aren't.") }
@@ -1809,7 +1915,7 @@ private fun SeenSection(app: GlassesApp) {
                     MonoLabel(time.format(java.util.Date(s.at)))
                     Text(s.what, style = MaterialTheme.typography.bodyMedium, color = ink.onCard, maxLines = 4, overflow = TextOverflow.Ellipsis)
                 }
-                IconButton(onClick = { app.sightings.forget(s) }) { Icon(Icons.Outlined.Close, contentDescription = "Forget this", tint = ink.onCard3, modifier = Modifier.size(18.dp)) }
+                IconButton(onClick = andHideKeyboard { app.sightings.forget(s) }) { Icon(Icons.Outlined.Close, contentDescription = "Forget this", tint = ink.onCard3, modifier = Modifier.size(18.dp)) }
             }
         }
     }

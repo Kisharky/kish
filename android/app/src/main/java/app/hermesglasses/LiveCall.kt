@@ -1,8 +1,10 @@
 package app.hermesglasses
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
@@ -63,6 +65,10 @@ class LiveCall(
     private val events = AtomicInteger()
     private val audio = AudioRoute(context, log)
 
+    /** Music stops while you talk and carries on afterwards. */
+    private val hush = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()).setOnAudioFocusChangeListener { }.build()
+
     private var factory: PeerConnectionFactory? = null
     private var peer: PeerConnection? = null
     private var channel: DataChannel? = null
@@ -99,6 +105,7 @@ class LiveCall(
     fun start() {
         if (ended.get()) return // hung up before it began
         if (Status.phase.value != Phase.Hearing) Status.phase(Phase.Connecting)
+        context.getSystemService(AudioManager::class.java).requestAudioFocus(hush)
         if (button) scope.launch { recordEarly() }
         connecting = scope.launch {
             try {
@@ -445,7 +452,15 @@ class LiveCall(
     /** Something was decided on the watch: say how it went. */
     fun tell(text: String) { scope.launch { if (!ended.get()) { say(null, text); quietAt = now() + text.length * 70L } } }
 
-    fun endThen(then: () -> Unit) { scope.launch { delay(4_500); end(End(then = then)) } }
+    /** Hangs up once the answer has been spoken, and then does something. */
+    fun endThen(then: () -> Unit) {
+        scope.launch {
+            delay(1_800) // the answer that goes with this is only on its way
+            val latest = now() + 10_000
+            while ((working > 0 || now() < quietAt + 600) && now() < latest) delay(100)
+            end(End(then = then))
+        }
+    }
 
     private fun note(who: String, text: String) {
         if (who != speaker) {
@@ -481,6 +496,7 @@ class LiveCall(
                 runCatching { factory?.dispose() }
                 runCatching { module?.release() }
                 audio.stop()
+                context.getSystemService(AudioManager::class.java).abandonAudioFocusRequest(hush)
                 releaseId?.let { runCatching { hermes.releaseVoiceCall(it) } }
                 onEnded(how)
             }
@@ -516,7 +532,7 @@ object Briefing {
             (settings.name.value.takeIf { it.isNotEmpty() }?.let { " The user's name is $it." } ?: ""),
         "The user is wearing smart glasses with a camera and talks to you hands-free. You can see through the glasses: when they ask about " +
             "something in front of them, hand it to Hermes like any other request. Never say you can't see.",
-        "These are requests too, always hand them over: timers, reminders, alarms, anything they want remembered, anything about what was said before (Hermes remembers it, you don't), music, directions, calls, texts, bookings, naming a song, watching for something, " +
+        "These are requests too, always hand them over: timers, reminders, alarms, anything they want remembered, anything about what was said before (Hermes remembers it, you don't), music (play, pause, next, louder, playlists), directions, calls, texts, bookings, naming a song, watching for something, " +
             "where they left things, the TV, the laptop or a screen, and changing mode ('cooking mode', 'chess mode').",
         "When Hermes's answer ends by asking for a yes or a choice, hand over whatever the user says next, even a single word. Never say something was sent or done unless Hermes said so.",
         "Keep everything short. When the user says goodbye, answer with one word.",

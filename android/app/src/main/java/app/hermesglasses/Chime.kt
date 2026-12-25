@@ -7,6 +7,7 @@ import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import java.util.Locale
 
 /** Short sounds in the user's ear, on the same link as the call. */
 object Chime {
@@ -23,18 +24,41 @@ object Chime {
 }
 
 /** The phone's own voice, for when Hermes's voice isn't there yet: with the screen off, a silent failure looks like being ignored. */
-class PhoneVoice(context: Context) {
+class PhoneVoice(private val context: Context) {
     private val audio = context.getSystemService(AudioManager::class.java)
     private var ready = false
     private var waiting: String? = null
-    private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
-        ready = status == TextToSpeech.SUCCESS
-        waiting?.let(::say)
-        waiting = null
+    private var tts: TextToSpeech? = null
+    private var speaks: Locale? = null
+
+    init {
+        // Google's voice also speaks Kannada and Hindi; the one the phone came with may stay silent for a reminder in Kannada.
+        open(GOOGLE.takeIf { runCatching { context.packageManager.getPackageInfo(it, 0) }.isSuccess })
+    }
+
+    private fun open(engine: String?) {
+        tts = TextToSpeech(context.applicationContext, { status ->
+            ready = status == TextToSpeech.SUCCESS
+            if (!ready && engine != null) open(null)
+            else { waiting?.let(::say); waiting = null }
+        }, engine)
+    }
+
+    /** The language of the letters; anything else in the phone's own language. */
+    private fun language(text: String): Locale? = when {
+        text.any { it in '\u0C80'..'\u0CFF' } -> Locale("kn", "IN")
+        text.any { it in '\u0900'..'\u097F' } -> Locale("hi", "IN")
+        else -> null
     }
 
     fun say(text: String) {
-        if (!ready) { waiting = text; return }
+        val tts = tts
+        if (!ready || tts == null) { waiting = text; return }
+        val wanted = language(text)
+        if (wanted != speaks) {
+            speaks = wanted
+            if (tts.setLanguage(wanted ?: Locale.getDefault()) < TextToSpeech.LANG_AVAILABLE) { Diag.log("voice: can't speak ${wanted?.language ?: "the phone's language"}"); tts.setLanguage(Locale.getDefault()) }
+        }
         // On the call link while the app holds it; otherwise like a navigation prompt, which plays over music in the glasses.
         val onCall = audio.mode == AudioManager.MODE_IN_COMMUNICATION
         tts.setAudioAttributes(AudioAttributes.Builder()
@@ -43,5 +67,7 @@ class PhoneVoice(context: Context) {
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "phone")
     }
 
-    fun close() = tts.shutdown()
+    fun close() { tts?.shutdown(); tts = null; ready = false }
+
+    private companion object { const val GOOGLE = "com.google.android.tts" }
 }

@@ -51,7 +51,7 @@ adb shell input swipe 500 1700 500 300 300; sleep 2; shot 2b-home-lower
 for tab in Modes Memory Devices Keys; do adb shell am force-stop $pkg; open --es preview http://10.0.2.2:9130 --es tab $tab; sleep 2; shot 3-$tab
   adb shell input swipe 500 1700 500 300 300; sleep 2; shot 3-$tab-lower; done
 adb shell input swipe 500 1700 500 100 200; adb shell am force-stop $pkg
-open --es preview http://10.0.2.2:9130 --ez wake true --es ear Phone
+open --es preview http://10.0.2.2:9130 --es spotify http://10.0.2.2:9130 --ez wake true --es ear Phone
 await Waiting 60; shot 6-waiting
 ffmpeg -v error -y -f lavfi -i "testsrc2=size=504x896:rate=24:duration=20" -c:v libx265 -x265-params log-level=error -tag:v hvc1 -pix_fmt yuv420p /tmp/feed.mp4
 ffmpeg -v error -y -f lavfi -i "smptebars=size=1080x1440" -frames:v 1 /tmp/photo.png
@@ -83,6 +83,9 @@ grep -q "Your bus is here" "$out/notes.txt" && say "PASS told about the bus" || 
 grep -q "Finish your booking" "$out/notes.txt" && say "PASS booking is on the phone" || { say "FAIL no booking link"; ok=1; }
 rm "$out/notes.txt"
 adb shell content query --uri content://sms/sent --projection address:body | grep -q "5551234.*Rent is two days late, sorry" && say "PASS text really went out" || { say "FAIL text not sent"; adb shell content query --uri content://sms --projection address:body:type; ok=1; }
+await Waiting 40
+open --es hear wake.raw
+for _ in $(seq 200); do grep -q "BYE\|DONE" "$out/results.txt" && break; sleep 1; done
 await Waiting 40
 open --es hear wake.raw
 for _ in $(seq 200); do grep -q DONE "$out/results.txt" && break; sleep 1; done

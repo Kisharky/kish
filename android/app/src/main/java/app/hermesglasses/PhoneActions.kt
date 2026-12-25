@@ -16,12 +16,18 @@ class PhoneActions(private val context: Context) {
         if (!allowed) return NEEDS
         val music = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
             .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*").putExtra(SearchManager.QUERY, what)
+        if (installed(Music.SPOTIFY) && open(Intent(music).setPackage(Music.SPOTIFY))) return null
         val youtube = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results").buildUpon().appendQueryParameter("search_query", what).build())
         return if (open(music) || open(youtube)) null else "Sorry, I couldn't find a music app on your phone."
     }
 
-    /** A page from an earlier answer. False when Android doesn't let the app open it by itself. */
+    /** A web page, or whichever app opens that address. False when Android doesn't let the app open it by itself. */
     fun page(url: String): Boolean = allowed && open(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+
+    fun installed(app: String) = context.packageManager.getLaunchIntentForPackage(app) != null
+
+    /** Opens another app as if its icon was tapped. */
+    fun open(app: String): Boolean = allowed && context.packageManager.getLaunchIntentForPackage(app)?.let(::open) == true
 
     fun navigate(place: String): String? {
         if (!allowed) return NEEDS
@@ -32,7 +38,7 @@ class PhoneActions(private val context: Context) {
 
     private fun open(i: Intent) = runCatching { context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 
-    private companion object {
+    companion object {
         const val NEEDS = "I can't open other apps yet. In the app, go to Devices and allow music and directions."
     }
 }

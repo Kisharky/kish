@@ -14,6 +14,8 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Asks once, with a single Allow, so the phone doesn't put hands-free to sleep. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Timers and reminders ring on time, and are set again after the phone restarts. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- Optional, switched on by the user in Setup: opening music and maps by voice while the screen is off. -->
@@ -35,6 +37,7 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <package android:name="com.spotify.music" />
     </queries>
 
     <!-- allowBackup is off so the saved sign-in never leaves this phone. -->
@@ -53,6 +56,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|touchscreen|uiMode|fontScale|colorMode|layoutDirection|locale"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

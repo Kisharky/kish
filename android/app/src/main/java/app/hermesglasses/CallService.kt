@@ -8,9 +8,13 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
 import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
 import android.media.MediaRecorder
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +22,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -56,6 +62,16 @@ class CallService : Service() {
             delay(2_000) // Bluetooth drops out for a moment now and then
             if (call == null && !onPhone && app.settings.wake.value && restReason() != app.resting.value) listen()
         }.launchIn(scope)
+        // Waiting on the glasses' microphone makes music sound like a phone call, so while something plays, the phone's microphone waits instead.
+        val audio = getSystemService(AudioManager::class.java)
+        audio.registerAudioPlaybackCallback(players, Handler(Looper.getMainLooper()))
+        players.onPlaybackConfigChanged(audio.activePlaybackConfigurations)
+        scope.launch {
+            music.drop(1).collectLatest { on ->
+                delay(if (on) 1_500 else 8_000) // between two songs there is often a moment of silence
+                if (call == null && !onPhone && app.settings.wake.value && app.settings.ear.value == Ear.Glasses && app.resting.value == null && (route == null) != on) listen()
+            }
+        }
         Status.phase.onEach { keepAwake(it); if (it != Phase.Off) getSystemService(NotificationManager::class.java).notify(ID, notification(it)) }.launchIn(scope)
     }
 
@@ -65,7 +81,8 @@ class CallService : Service() {
                 try {
                     startForeground(ID, notification(Status.phase.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
                 } catch (e: Exception) { // Android refuses the microphone unless the app is on screen
-                    Status.log("Open the app once so it can use the microphone.")
+                    Diag.log("microphone: $e")
+                    Status.problem.value = "Kish couldn't use the microphone. Open the app and try again."
                     off()
                     return START_NOT_STICKY
                 }
@@ -81,6 +98,7 @@ class CallService : Service() {
                 startForeground(ID, notification(Status.phase.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
                 if (call == null) { val before = waiting; waiting = scope.launch { before?.cancel(); before?.join(); stopEar(); rest() } }
             } catch (e: Exception) { off() }
+            OFF -> { app.settings.setWake(false); off() } // off means off: opening the app shouldn't switch it on again
             HANG_UP -> if (call != null) call?.hangUp() else off()
             else -> off()
         }
@@ -104,7 +122,7 @@ class CallService : Service() {
                 Status.phase(Phase.Resting)
                 return@launch
             }
-            val onGlasses = app.settings.ear.value == Ear.Glasses
+            val onGlasses = app.settings.ear.value == Ear.Glasses && !music.value
             if (onGlasses) {
                 route = AudioRoute(this@CallService, Status::log).also { it.start() }
                 delay(1_200) // Bluetooth needs a moment to bring the glasses' microphone up
@@ -141,7 +159,9 @@ class CallService : Service() {
     /** [hold]: listen on a button instead of having a conversation; true to stop when it goes quiet. */
     private fun talk(byVoice: Boolean, hold: Boolean? = null) {
         if (call != null) return
+        Status.problem.value = null
         handsFree = byVoice
+        played = music.value
         val c = LiveCall(this, app.hermes, app.settings, button = hold != null, onEnded = { end -> scope.launch { ended(end) } })
         call = c
         if (hold != null) c.hold(auto = hold)
@@ -163,11 +183,13 @@ class CallService : Service() {
 
     private fun ended(end: LiveCall.End) {
         call = null
+        Status.problem.value = end.problem
         if (end.problem != null && handsFree) voice?.say("Sorry. ${end.problem}")
         when {
             end.again -> talk(handsFree)
             end.then != null -> { end.then.invoke(); rest(afterMs = 6_000) }
-            else -> rest(afterMs = if (end.problem != null) 4_000 else 500)
+            // Music that stopped for the call starts again first, so that it's clear which microphone should wait.
+            else -> rest(afterMs = if (end.problem != null) 4_000 else if (played) 3_000 else 500)
         }
     }
 
@@ -192,6 +214,15 @@ class CallService : Service() {
     }
     private var onPhone = false
 
+    private val music = MutableStateFlow(false)
+    /** Whether music was on when the call began. */
+    private var played = false
+    private val players = object : AudioManager.AudioPlaybackCallback() {
+        override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
+            music.value = configs.any { it.audioAttributes.usage == AudioAttributes.USAGE_MEDIA }
+        }
+    }
+
     private fun off() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -199,7 +230,7 @@ class CallService : Service() {
 
     override fun onDestroy() {
         running = null
-        getSystemService(AudioManager::class.java).removeOnModeChangedListener(modeListener)
+        getSystemService(AudioManager::class.java).apply { removeOnModeChangedListener(modeListener); unregisterAudioPlaybackCallback(players) }
         app.watcher.onDone = null
         app.watcher.stop()
         waiting?.cancel()
@@ -263,6 +294,8 @@ class CallService : Service() {
         fun stopFromWatch() { running?.call?.hangUp() }
         /** Says it in the call that's going on, if there is one. */
         fun tell(text: String) { running?.call?.tell(text) }
+        /** The phone's own voice, for something that went wrong when no call is open. */
+        fun say(text: String) { running?.voice?.say(text) }
         /** Ends the call that's going on, if any, and then does something. */
         fun endThen(then: () -> Unit) {
             running?.call?.let { return it.endThen(then) }

@@ -24,6 +24,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material3.*
@@ -40,6 +41,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
@@ -174,6 +179,13 @@ fun DotNumber(text: String, modifier: Modifier = Modifier, dot: Dp = 4.dp, color
 
 // ---------- buttons ----------
 
+/** What a button does, after putting the keyboard away: it would cover what the button has to say. */
+@Composable
+fun andHideKeyboard(run: () -> Unit): () -> Unit {
+    val focus = LocalFocusManager.current
+    return { focus.clearFocus(); run() }
+}
+
 /** The references' "Start tracking (+)" pill: a label, then a white circle with an icon. */
 @Composable
 fun PillAction(
@@ -190,8 +202,9 @@ fun PillAction(
     val fg = if (light) Color(0xFF0A0A0B) else ink.onCard
     val source = remember { MutableInteractionSource() }
     val haptics = rememberHaptics()
+    val go = andHideKeyboard(onClick)
     Surface(
-        onClick = { haptics.click(); onClick() }, enabled = enabled && !loading, shape = PillShape, color = bg,
+        onClick = { haptics.click(); go() }, enabled = enabled && !loading, shape = PillShape, color = bg,
         border = if (light) null else BorderStroke(1.dp, ink.line), interactionSource = source,
         modifier = modifier.pressScale(source, 0.96f).heightIn(min = 56.dp),
     ) {
@@ -219,7 +232,8 @@ fun GhostPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
     val ink = Look.ink
     val source = remember { MutableInteractionSource() }
     val haptics = rememberHaptics()
-    Surface(onClick = { haptics.tick(); onClick() }, enabled = enabled, shape = PillShape, color = Color.Transparent, border = BorderStroke(1.dp, ink.line),
+    val go = andHideKeyboard(onClick)
+    Surface(onClick = { haptics.tick(); go() }, enabled = enabled, shape = PillShape, color = Color.Transparent, border = BorderStroke(1.dp, ink.line),
         interactionSource = source, modifier = modifier.pressScale(source, 0.96f).heightIn(min = 48.dp)) {
         Row(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             if (icon != null) Icon(icon, contentDescription = null, tint = ink.onCard.copy(alpha = if (enabled) 1f else 0.4f), modifier = Modifier.size(18.dp))
@@ -228,14 +242,24 @@ fun GhostPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
     }
 }
 
+/** For something that can't be taken back: the first tap only asks. */
+@Composable
+fun SurePill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    var asked by remember { mutableStateOf(false) }
+    LaunchedEffect(asked) { if (asked) { kotlinx.coroutines.delay(4_000); asked = false } }
+    GhostPill(if (asked) SURE else text, { if (asked) onClick(); asked = !asked }, modifier)
+}
+const val SURE = "Sure? Tap again"
+
 /** A round icon button: dark circle, or white when [selected]. */
 @Composable
 fun RoundIcon(icon: ImageVector, contentDescription: String?, onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false, size: Dp = 48.dp) {
     val ink = Look.ink
     val source = remember { MutableInteractionSource() }
     val haptics = rememberHaptics()
+    val go = andHideKeyboard(onClick)
     Surface(
-        onClick = { haptics.tick(); onClick() }, shape = CircleShape, color = if (selected) ink.onCard else ink.raised,
+        onClick = { haptics.tick(); go() }, shape = CircleShape, color = if (selected) ink.onCard else ink.raised,
         border = if (selected) null else BorderStroke(1.dp, ink.line), interactionSource = source,
         modifier = modifier.pressScale(source, 0.9f).size(size),
     ) {
@@ -253,7 +277,8 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
     val fg by animateColorAsState(if (selected) Color(0xFF0A0A0B) else ink.onCard, tween(220), label = "chipText")
     val source = remember { MutableInteractionSource() }
     val haptics = rememberHaptics()
-    Surface(onClick = { haptics.tick(); onClick() }, shape = PillShape, color = fill, interactionSource = source,
+    val go = andHideKeyboard(onClick)
+    Surface(onClick = { haptics.tick(); go() }, shape = PillShape, color = fill, interactionSource = source,
         border = BorderStroke(1.dp, if (selected) Color.Transparent else ink.line), modifier = modifier.pressScale(source, 0.94f).heightIn(min = 40.dp)) {
         Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
             Text(text, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1)
@@ -278,7 +303,7 @@ fun SectionLabel(text: String, action: String? = null, onAction: (() -> Unit)? =
     Row(Modifier.fillMaxWidth().padding(top = 12.dp, start = 4.dp, end = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         MonoLabel(text)
         if (action != null && onAction != null) Text(action, style = MaterialTheme.typography.labelSmall, color = Look.ink.onCard,
-            modifier = Modifier.clip(PillShape).clickable(onClick = onAction).padding(horizontal = 10.dp, vertical = 8.dp))
+            modifier = Modifier.clip(PillShape).clickable(onClick = andHideKeyboard(onAction)).padding(horizontal = 10.dp, vertical = 8.dp))
     }
 }
 
@@ -320,6 +345,18 @@ fun RSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: Boole
     )
 }
 
+/** What goes in a field, so the keyboard helps with words and leaves alone what has to be exact. */
+enum class Typing(val keys: KeyboardOptions) {
+    Words(KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)),
+    Name(KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false)),
+    Search(KeyboardOptions(autoCorrectEnabled = false)),
+    /** An address or an ID: no corrections, no capitals. */
+    Exact(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri)),
+    Code(KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii)),
+    /** Hidden, and the keyboard neither remembers nor suggests it. */
+    Secret(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password)),
+}
+
 /** A text field in the app's colours: dark fill, soft rounded corners, no harsh outline. */
 @Composable
 fun RField(
@@ -327,7 +364,7 @@ fun RField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
-    secret: Boolean = false,
+    typing: Typing = Typing.Words,
     singleLine: Boolean = true,
     minLines: Int = 1,
     isError: Boolean = false,
@@ -343,7 +380,8 @@ fun RField(
         placeholder = { Text(placeholder, color = ink.onCard3) },
         label = label?.let { { Text(it) } },
         leadingIcon = leading?.let { { Icon(it, contentDescription = null, tint = ink.onCard2) } },
-        visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+        visualTransformation = if (typing == Typing.Secret) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = if (singleLine) typing.keys.copy(imeAction = ImeAction.Done) else typing.keys,
         shape = RoundedCornerShape(20.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = ink.raised, unfocusedContainerColor = ink.raised,

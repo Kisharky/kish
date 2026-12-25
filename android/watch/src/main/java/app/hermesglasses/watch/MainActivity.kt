@@ -140,6 +140,6 @@ class MainActivity : ComponentActivity() {
         typed = then
         val i = RemoteInputIntentHelper.createActionRemoteInputIntent()
         RemoteInputIntentHelper.putRemoteInputsExtra(i, listOf(RemoteInput.Builder("text").setLabel(label).build()))
-        runCatching { input.launch(i) }
+        runCatching { input.launch(i) }.onFailure { Phone.tell("The watch's keyboard didn't open") }
     }
 }

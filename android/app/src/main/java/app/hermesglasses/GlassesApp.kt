@@ -21,6 +21,7 @@ class GlassesApp : Application() {
     val hermes by lazy { HermesClient(store, Status::log) }
     val settings by lazy { Settings(this, store) }
     val songs by lazy { Songs(this, store) }
+    val music by lazy { Music(this, store) }
     val sightings by lazy { Sightings(store) }
     val reminders by lazy { Reminders(this, store) }
     val watcher by lazy { Watcher(this) }
@@ -67,7 +68,7 @@ class GlassesApp : Application() {
         if (!hermes.signedIn || refreshing?.isActive == true) return
         if (onlyIfOld && _link.value == Link.Online && SystemClock.elapsedRealtime() - refreshedAt < 5 * 60_000) return
         refreshing = scope.launch {
-            if (_link.value != Link.Online) _link.value = Link.Connecting
+            if (_link.value != Link.Online || !onlyIfOld) _link.value = Link.Connecting // a tap on Reconnect has to show something
             _link.value = try {
                 hermes.wake()
                 loadMemories()
@@ -83,7 +84,8 @@ class GlassesApp : Application() {
     }
 
     suspend fun loadMemories() { _memories.value = hermes.memories() }
-    suspend fun loadAi() { runCatching { _ai.value = hermes.models() } }
+    /** False when Hermes didn't say. */
+    suspend fun loadAi(): Boolean = try { _ai.value = hermes.models(); true } catch (e: CancellationException) { throw e } catch (e: Exception) { Diag.log("models: ${e.message}"); false }
 
     fun signedOut() {
         refreshing?.cancel()

@@ -113,6 +113,17 @@ private fun explain(error: DeviceSessionError?): CameraException {
 object GlassesCamera {
     val registration: StateFlow<RegistrationState> get() = Wearables.registrationState
 
+    /** Why Meta didn't connect Kish to the glasses, in words that help. [code] is Meta's own name for it. */
+    fun whyNot(code: String, words: String): String = code.uppercase().let { c ->
+        when {
+            "UNAUTHORIZED" in c -> "Meta didn't let Kish connect. First turn on Developer Mode in the Meta AI app: Help with Developer Mode shows how."
+            "NOT_INSTALLED" in c -> "The Meta AI app isn't on this phone. Install it, pair your glasses there, then try again."
+            "UPDATE" in c || "OUTDATED" in c -> "Update the Meta AI app in the Play Store, then try again."
+            "NETWORK" in c || "INTERNET" in c -> "Meta couldn't be reached. Is the phone online?"
+            else -> "Meta didn't connect the glasses: ${words.trim().removeSuffix(".")}."
+        }
+    }
+
     suspend fun cameraAllowed(): Boolean =
         Wearables.checkPermissionStatus(Permission.CAMERA).getOrNull() is PermissionStatus.Granted
 
@@ -198,7 +209,7 @@ object GlassesCamera {
                 throw CameraException("Kish needs the Nearby Devices permission to find the glasses. Open Devices and tap Connect glasses.")
             }
             if (registration.value != RegistrationState.REGISTERED) {
-                throw CameraException("Kish isn't connected to the Meta AI app yet (Devices tab)")
+                throw CameraException("Kish isn't connected to the Meta AI app yet. Open Devices and tap Connect glasses.")
             }
             pauseCallAudio?.invoke()
             try {

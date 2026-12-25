@@ -90,7 +90,8 @@ class Jobs(private val app: GlassesApp, private val aloud: Boolean, private val 
             "best real option and end with a line LINK: and the https page where the user can finish. For something booked by phone, such as a check-up, " +
             "end with a line CALL: the phone number | the name of the place. If you don't know which place or city, ask one short question instead. Never " +
             "invent a number, time or price. Keep the spoken part to two sentences.]", null), "Finish your booking")
-        Skill.Song -> if (aloud) app.songs.name() else "Ask me that by voice, so I can listen."
+        Skill.Song -> (if (app.music.spotify.connected) runCatching { app.music.now() }.getOrNull() else null)?.let { "That's ${it.spoken}." }
+            ?: if (aloud) app.songs.name() else "Ask me that by voice, so I can listen."
         is Skill.Watch -> if (!CallService.isRunning) "Open Kish on your phone once, then ask me again." else {
             endThen { app.watcher.lookFor(skill.what) }
             "Okay, I'll look every few seconds for up to 20 minutes and tell you. Say stop watching any time."
@@ -109,6 +110,7 @@ class Jobs(private val app: GlassesApp, private val aloud: Boolean, private val 
     // ---------- texts and calls ----------
 
     private suspend fun message(words: String): String {
+        if (Regex("whats ?app|ವಾಟ್ಸ").containsMatchIn(words.lowercase())) return "I can't send WhatsApp messages, only ordinary texts. Say text, and their name, if that's fine."
         if (!phone.canText) return "I can't send texts yet. In the app, go to Devices and allow calls and texts."
         val (to, text) = draft("The user wants to send a text message. Their words: \"$words\"")
         if (to.isEmpty() || text.isEmpty()) return "Who should I text, and what should I say?"
@@ -123,13 +125,14 @@ class Jobs(private val app: GlassesApp, private val aloud: Boolean, private val 
 
     private suspend fun draft(request: String): Pair<String, String> {
         val answer = ask("$request\n\n[Write it as the user, first person, natural and short, in the language they'd use with that person, following any " +
-            "tone they asked for. Add no facts. Reply with only this JSON: {\"to\": \"the person as the user named them\", \"text\": \"the message\"}]", null)
+            "tone they asked for. Add no facts. Reply with only this JSON: {\"to\": \"the person as the user named them, in English letters\", \"text\": \"the message\"}]", null)
         val o = runCatching { JSONObject(answer.substring(answer.indexOf('{'), answer.lastIndexOf('}') + 1)) }.getOrNull() ?: return "" to ""
         return o.optString("to").trim() to o.optString("text").trim()
     }
 
     private suspend fun call(who: String): String {
-        if (Phonebook.isEmergency(who)) return "I can't make emergency calls. Please dial it on your phone right now, or ask someone near you to."
+        if (Phonebook.isEmergency(who)) return "I can't make emergency calls. Dial 112 or your local emergency number on your phone right now, or ask someone near you to."
+        if ("whatsapp" in who) return "I can't make WhatsApp calls, only ordinary ones. Say call, and their name, if that's fine."
         if (!phone.canCall) return "I can't make calls yet. In the app, go to Devices and allow calls and texts."
         return pick(who) { confirmCall(it) }
     }

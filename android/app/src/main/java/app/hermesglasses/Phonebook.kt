@@ -30,8 +30,14 @@ class Phonebook(private val context: Context) {
             ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY + " DESC")?.use { c ->
             while (c.moveToNext()) all += Person(c.getString(0) ?: continue, c.getString(1) ?: continue)
         }
-        return match(spoken, all)
+        // A name heard in Kannada or Hindi letters is usually saved in English ones.
+        val names = if (spoken.any { it in '\u0900'..'\u0DFF' }) listOf(spoken) + forms(latin(spoken)) else forms(spoken)
+        return names.firstNotNullOfOrNull { match(it, all).ifEmpty { null } }
+            // And the other way round: a contact saved in Kannada letters, asked for in English ones.
+            ?: all.filter { it.name.any { c -> c in '\u0900'..'\u0DFF' } }.associateBy { latin(it.name) }.let { by -> names.firstNotNullOfOrNull { n -> match(n, by.keys.map { Person(it, "") }).ifEmpty { null } }.orEmpty().mapNotNull { by[it.name] } }
     }
+
+    private fun latin(name: String): String = runCatching { android.icu.text.Transliterator.getInstance("Any-Latin; Latin-ASCII; Lower").transliterate(name) }.getOrDefault(name)
 
     @SuppressLint("MissingPermission") // checked by the caller with canCall
     fun call(number: String) {
@@ -59,19 +65,33 @@ class Phonebook(private val context: Context) {
         private val EMERGENCY = setOf("000", "112", "911", "999", "100", "101", "102", "108", "106")
 
         fun isEmergency(who: String) = who.filter { it.isDigit() } in EMERGENCY ||
-            Regex("\\b(?:ambulance|police|fire brigade|fire department|emergency|triple zero|triple o)\\b").containsMatchIn(who.lowercase())
+            Regex("\\b(?:ambulance|police|fire brigade|fire department|emergency|triple zero|triple o)\\b|ಆಂಬುಲೆನ್ಸ್|ಆಂಬ್ಯುಲೆನ್ಸ್|ಅಂಬುಲೆನ್ಸ್|ಪೊಲೀಸ್|ಪೋಲೀಸ್|ಪೊಲೀಸ|एम्बुलेंस|एंबुलेंस|पुलिस").containsMatchIn(who.lowercase())
+
+        /** Kannada puts endings on names: "ammange" and "kiranige" are to Amma and to Kiran. The name as heard comes first. */
+        fun forms(name: String): List<String> = (listOf(name) + listOf("ni", "vi", "n", "i").filter { name.endsWith(it) && name.length > it.length + 2 }.map { name.removeSuffix(it) }).distinct()
+
+        /** Roughly how a name sounds, because "Raahul" and "Rahul" or "Lakshmi" and "Laxmi" are the same person. */
+        fun sound(name: String): String {
+            var s = name.lowercase().replace(Regex("[^a-z]"), "").replace("x", "ks")
+            for ((a, b) in listOf("aa" to "a", "ee" to "i", "ii" to "i", "oo" to "u", "uu" to "u", "ou" to "u", "ph" to "f", "th" to "t", "dh" to "d", "kh" to "k", "gh" to "g", "bh" to "b",
+                "jh" to "j", "sh" to "s", "ch" to "c", "ck" to "k", "w" to "v", "z" to "j", "q" to "k", "y" to "i")) s = s.replace(a, b)
+            s = s.replace(Regex("(.)\\1+"), "$1")
+            return if (s.length > 3) s.removeSuffix("a") else s
+        }
 
         fun match(spoken: String, all: List<Person>): List<Person> {
             fun plain(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{M}\\p{N} ]"), "").trim()
             val want = plain(spoken).removePrefix("the ").removePrefix("my ")
             if (want.isEmpty()) return emptyList()
+            val alike = sound(want).takeIf { it.length >= 3 }
             fun score(p: Person): Int {
                 val n = plain(p.name)
                 return when {
-                    n == want -> 3
-                    n.split(" ").first() == want -> 2
-                    want.split(" ").all { w -> n.split(" ").any { it == w } } -> 2
-                    want.length >= 4 && n.contains(want) -> 1
+                    n == want -> 4
+                    n.split(" ").first() == want -> 3
+                    want.split(" ").all { w -> n.split(" ").any { it == w } } -> 3
+                    want.length >= 4 && n.contains(want) -> 2
+                    alike != null && (sound(n) == alike || sound(n.split(" ").first()) == alike) -> 1
                     else -> 0
                 }
             }

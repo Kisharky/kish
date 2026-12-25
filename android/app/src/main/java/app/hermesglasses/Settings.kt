@@ -119,7 +119,10 @@ object Status {
         if (last?.who == who) all.dropLast(1) + last.copy(text = last.text + piece)
         else if (piece.isBlank()) all else (all + Line(who, piece.trimStart())).takeLast(100)
     }
-    fun clear() { _lines.value = emptyList() }
+    fun clear() { _lines.value = emptyList(); problem.value = null }
+
+    /** Why the last call didn't work, until it's dismissed or the next one starts. The conversation is further down the page, where nobody looks for it. */
+    val problem = MutableStateFlow<String?>(null)
 }
 
 /** Technical notes for the phone's own log. Never what was said. */

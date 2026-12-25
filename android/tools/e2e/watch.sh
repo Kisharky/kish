@@ -5,7 +5,7 @@ out=$1; mkdir -p "$out"; here=$(cd "$(dirname "$0")" && pwd); pkg=app.hermesglas
 P="adb -s emulator-5554"; W="adb -s emulator-5560"
 say() { echo "$*" | tee -a "$out/results.txt"; }
 pass() { say "PASS $1"; }; fail() { say "FAIL $1"; ok=1; }
-shot() { $W exec-out screencap -p > "$out/w-$1.png"; }
+shot() { $W exec-out screencap -p > "$out/w-$(echo "$1" | tr -cs 'A-Za-z0-9\n' - | sed 's/-$//').png"; }
 image="system-images;android-34;android-wear;x86_64"
 tools="$ANDROID_HOME/cmdline-tools/latest/bin"
 yes | "$tools/sdkmanager" --install "$image" >/dev/null 2>&1 || say "FAIL no watch image"
@@ -44,13 +44,20 @@ $P shell dumpsys power | grep -q "PARTIAL_WAKE_LOCK.*hermesglasses" && fail "kee
 
 $W install -r "$3" >/dev/null && pass "watch app installs" || fail "watch app doesn't install"
 $W shell pm grant $pkg android.permission.POST_NOTIFICATIONS
-ui() { $W shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; $W exec-out cat /sdcard/u.xml 2>/dev/null; }
-sees() { for _ in $(seq "${3:-20}"); do ui | grep -q "$1" && { pass "$2"; return 0; }; sleep 1; done; fail "$2"; shot "missing-$(echo "$2" | tr -c 'a-z0-9\n' -)"; return 1; }
+nohup python3 "$here/see.py" emulator-5560 8799 > "$out/see.log" 2>&1 &
+ui() { curl -s -m 60 http://127.0.0.1:8799/ | grep . || { $W shell "rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1"; $W exec-out cat /sdcard/u.xml 2>/dev/null; }; }
+sees() { for _ in $(seq "${3:-20}"); do ui | grep -qF "$1" && { pass "$2"; return 0; }; sleep 1; done; fail "$2"; shot "missing $2"; return 1; }
 at() { ui | python3 -c "import re,sys
-m=re.search(r'<node[^>]*(?:text|content-desc)=\"$1\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',sys.stdin.read())
-print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else None"; }
-tap() { for _ in 1 2 3 4 5 6 7 8; do xy=$(at "$1"); [ -n "$xy" ] && [ "$xy" != None ] && { y=${xy#* }; [ "$y" -lt "${2:-400}" ] && { $W shell input tap $xy; return 0; }; }; $W shell input swipe 227 320 227 200 300; sleep 1; done; fail "no button $1"; shot "no-$1"; }
+m=re.search(r'<node[^>]*(?:text|content-desc)=\"'+re.escape(sys.argv[1])+r'\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',sys.stdin.read())
+print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else None" "$1"; }
+tap() { for _ in $(seq 16); do xy=$(at "$1"); [ -n "$xy" ] && [ "$xy" != None ] && { y=${xy#* }; [ "$y" -lt "${2:-400}" ] && { $W shell input tap $xy; return 0; }; }; $W shell input swipe 227 320 227 200 300; sleep 1; done; fail "no button $1"; shot "no-$1"; }
 top() { $W shell input swipe 227 120 227 400 150; $W shell input swipe 227 120 227 400 150; sleep 1; }
+infront() { $W shell dumpsys activity activities | grep -m1 "ResumedActivity" | grep -q "$pkg.watch.MainActivity"; }
+# The front page, from wherever the last check left the watch.
+home() { for _ in 1 2 3 4 5; do infront || { $W shell am start -W -n $pkg/$pkg.watch.MainActivity >/dev/null; sleep 3; }; [ "$(at Talk)" != None ] && ui | grep -q 'content-desc="Talk"' && break; ui | grep -q "$pkg" && { $W shell input keyevent KEYCODE_BACK; sleep 2; }; done; top; }
+# A button on the watch, and whether it reached the phone.  press label action what-it-shows
+press() { n=$(logs | grep -c "watch button: $2"); tap "$1"; for _ in $(seq 12); do [ "$(logs | grep -c "watch button: $2")" -gt "$n" ] && { pass "$3"; return; }; sleep 1; done; fail "$3"; shot "press-$2"; }
+typing() { sleep 3; shot "$2"; infront && fail "$1" || { pass "$1"; $W shell input keyevent KEYCODE_BACK; sleep 2; }; }
 $W logcat -c
 $W shell am start -n $pkg/$pkg.watch.TestPhoneActivity >/dev/null; sleep 2
 $W shell am start -W -n $pkg/$pkg.watch.MainActivity >/dev/null; sleep 4
@@ -100,6 +107,25 @@ if [ -z "$ONLY_UPDATES" ]; then
 quiet "ಕನ್ನಡ dalli helu"; sees "ನಮಸ್ಕಾರ" "a quiet question is answered in Kannada" 30; shot 8-kannada
 quiet "Call Ravi"; sees "Call Ravi Landlord?" "a call waits for a yes" 20; shot 9-call-ravi; tap Cancel; sleep 2; shot 9b-cancelled
 $P shell dumpsys telecom | grep -q "tel:5551234\|5551234" && fail "called anyway" || pass "Cancel means no call"
+# The buttons nothing above has pressed.
+home; tap "Earlier answers"; sleep 1; shot 9f-earlier; ui | grep -q "Earlier answers" && fail "earlier answers can be opened" || pass "earlier answers can be opened"
+home; press "What am I looking at?" Look "the eye button asks what you see"; sees "What the glasses saw" "and its photo comes to the wrist" 40
+tap "Ask more"; typing "Ask more opens the keyboard" 9c-ask-more
+home; tap "Ask quietly"; typing "the keyboard button opens the keyboard" 9d-keyboard
+home; tap "Mode: Assistant"; sees "Translator" "the modes open" 8; press Cooking Mode "a mode can be picked"
+home; tap "Mode: Cooking"; press Assistant Mode "and changed back"
+quiet "Set a timer for five minutes"; sees "Timer set for 5 minutes" "a longer timer" 15; home; press Cancel CancelTimers "a timer can be cancelled"
+quiet "Tell me when my taxi shows up"; sleep 3; home; press "Stop watching" StopWatching "watching can be stopped"
+home; press "Check for updates" LookForUpdate "it looks for updates when asked"
+home; tap "Listen on opening: on"; sees "Listen on opening: off" "listening on opening can be switched off" 6; tap "Listen on opening: off"; sees "Listen on opening: on" "and on again" 6
+home; press Talk Talk "talk once more"; waitlog "phase: Talking" 5; sleep 6; press Stop Stop "Stop ends the call"; for _ in $(seq 30); do [ "$(logs | grep -o "phase: [A-Za-z]*" | tail -1)" = "phase: Ready" ] && break; sleep 1; done
+quiet "Text the landlord that rent is two days late"; sees "Text Ravi Landlord?" "a text to change" 20; tap Change; typing "Change opens the keyboard" 9e-change; tap Cancel
+# The tile, and the buttons in a notification while Kish is closed.
+$W shell input keyevent KEYCODE_HOME; sleep 2; n=$(logs | grep -c "watch button: Talk"); $W shell am start -n $pkg/$pkg.watch.MainActivity --ez talk true >/dev/null; sleep 6
+[ "$(logs | grep -c "watch button: Talk")" -gt "$n" ] && pass "the tile starts a call" || fail "the tile starts a call"; press Stop Stop "and Stop ends that one too"
+for _ in $(seq 30); do [ "$(logs | grep -o "phase: [A-Za-z]*" | tail -1)" = "phase: Ready" ] && break; sleep 1; done
+$W shell input keyevent KEYCODE_HOME; sleep 2; quiet "Text the landlord that rent is two days late"; sleep 7; shot 9g-notified; $W shell input swipe 227 430 227 90 200; sleep 2; shot 9h-notifications
+tap "Text Ravi Landlord?"; sleep 2; shot 9i-notification; press Cancel No "Cancel in a notification reaches the phone"; $W shell input keyevent KEYCODE_HOME; sleep 1; home
 quiet "Set a timer for twenty seconds"; sees "Timer set for 20 seconds" "timer from the watch" 15; $W shell input keyevent KEYCODE_BACK; sleep 1; shot 10-home-timer
 $W shell input swipe 227 350 227 80 300; sleep 1; shot 10b-timer
 $W shell input keyevent KEYCODE_HOME; sleep 22

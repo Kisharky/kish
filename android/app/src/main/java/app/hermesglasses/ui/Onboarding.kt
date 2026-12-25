@@ -64,13 +64,13 @@ fun Onboarding(app: GlassesApp, screen: MainActivity, act: Actions, signedIn: Bo
                 .togetherWith(fadeOut(tween(180)) + slideOutHorizontally(tween(300)) { -it / 10 * dir })
         }, label = "step") { s ->
             RevealScope {
-            Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
                 if (s != Step.Welcome && s != Step.Done) StepHeader(s.ordinal, Step.entries.size - 2) { step = Step.entries[s.ordinal - 1] }
                 when (s) {
                     Step.Welcome -> Welcome { step = Step.Name }
                     Step.Name -> NameStep(app.settings.name.value) { app.settings.setName(it); step = Step.Hermes }
                     Step.Hermes -> HermesStep(app, screen, act, signedIn) { step = Step.Glasses }
-                    Step.Glasses -> GlassesStep(act.connectGlasses) { step = Step.Done }
+                    Step.Glasses -> GlassesStep(screen, act.connectGlasses) { step = Step.Done }
                     Step.Done -> DoneStep { app.settings.setReady() }
                 }
                 Spacer(Modifier.height(32.dp))
@@ -143,7 +143,7 @@ private fun Welcome(onNext: () -> Unit) {
 private fun NameStep(saved: String, onNext: (String) -> Unit) {
     var name by remember { mutableStateOf(saved) }
     Title("What should Kish call you?", "It's how Kish greets you on Home. It stays on this phone.")
-    RField(name, { name = it }, "Your first name", leading = Icons.Outlined.Person)
+    RField(name, { name = it }, "Your first name", typing = Typing.Name, leading = Icons.Outlined.Person)
     Spacer(Modifier.height(16.dp))
     PillAction("Continue", { onNext(name) }, Modifier.fillMaxWidth(), light = true, enabled = name.isNotBlank())
     Spacer(Modifier.height(10.dp))
@@ -168,7 +168,7 @@ private fun HermesStep(app: GlassesApp, screen: MainActivity, act: Actions, sign
     Spacer(Modifier.height(16.dp))
     if (signedIn) PillAction("Continue", onNext, Modifier.fillMaxWidth(), light = true)
     else {
-        RField(address, { address = it }, "Your Hermes address")
+        RField(address, { address = it }, "Your Hermes address", typing = Typing.Exact)
         Spacer(Modifier.height(12.dp))
         PillAction("Sign in", { act.signIn(address) }, Modifier.fillMaxWidth(), light = true, enabled = address.isNotBlank(), loading = busy)
         if (busy) { Spacer(Modifier.height(10.dp)); GhostPill("Cancel", act.cancelSignIn, Modifier.fillMaxWidth()) }
@@ -177,14 +177,14 @@ private fun HermesStep(app: GlassesApp, screen: MainActivity, act: Actions, sign
 }
 
 @Composable
-private fun GlassesStep(connect: () -> Unit, onNext: () -> Unit) {
+private fun GlassesStep(screen: MainActivity, connect: () -> Unit, onNext: () -> Unit) {
     val registration by GlassesCamera.registration.collectAsState()
     val done = registration == RegistrationState.REGISTERED
     Title("Now, your glasses.", "Pair your Ray-Ban Metas with your phone in the Meta AI app first. Then let Kish use them.")
 
     GlowCard(Modifier.fillMaxWidth(), glow = if (done) Glows.Mint else Glows.Rose, from = GlowFrom.Top, strength = 0.85f) {
         listOf(
-            "Open the Meta AI app → Settings → App info, and tap the version number five times to turn on Developer Mode.",
+            "Open the Meta AI app → Settings → App info, and tap the version number five times to turn on Developer Mode. Meta first wants you to verify who you are, once.",
             "Tap Connect below and approve Kish in the Meta AI app.",
             "Come back here. Kish can now hear you and see through the glasses.",
         ).forEachIndexed { i, t ->
@@ -202,7 +202,10 @@ private fun GlassesStep(connect: () -> Unit, onNext: () -> Unit) {
         PillAction("Connect glasses", connect, Modifier.fillMaxWidth(), light = true, icon = Icons.Outlined.Bluetooth,
             loading = registration == RegistrationState.REGISTERING)
         Spacer(Modifier.height(10.dp))
+        DeveloperModeHelp(screen)
+        Spacer(Modifier.height(10.dp))
         GhostPill("Skip, use the phone for now", onNext, Modifier.fillMaxWidth())
+        screen.notice?.let { Spacer(Modifier.height(10.dp)); Note(it, Look.status.danger) }
     }
 }
 
