@@ -222,8 +222,9 @@ class Jobs(private val app: GlassesApp, private val aloud: Boolean, private val 
 
     companion object {
         private val http = OkHttpClient()
-        private val LINK = Regex("(?m)^\\W*LINK:\\W*(https://[^\\s)\\]>*]+).*$")
-        private val CALL = Regex("(?m)^\\W*CALL:\\s*(\\+?[\\d() -]{5,20}\\d)\\s*(?:\\|\\s*(.+?))?\\W*$")
+        private const val MARKS = Reminder.MARKS
+        private val LINK = Regex("(?m)^$MARKS*LINK:$MARKS*(https://[^\\s)\\]>*]+).*$")
+        private val CALL = Regex("(?m)^$MARKS*CALL:\\s*(\\+?[\\d() -]{5,20}\\d)\\s*(?:\\|\\s*(.+?))?\\W*$")
 
         fun split(answer: String): Triple<String, String?, Person?> {
             val link = LINK.find(answer)?.groupValues?.get(1)

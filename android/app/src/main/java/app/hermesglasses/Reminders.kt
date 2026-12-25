@@ -32,8 +32,10 @@ data class Reminder(val id: Int, val at: Long, val what: String, val every: Stri
         DateTimeFormatter.ofPattern("EEE d MMM, h:mm a", Locale.ENGLISH).format(Instant.ofEpochMilli(at).atZone(zone)) + if (every.isEmpty()) "" else " (every $every)"
 
     companion object {
-        private val SET = Regex("(?m)^\\W*REMIND:\\W*(\\d{4}-\\d{2}-\\d{2})[ T](\\d{1,2}:\\d{2})(?::\\d{2})?\\s*\\|\\s*(.+?)\\s*$")
-        private val DROP = Regex("(?m)^\\W*FORGET:\\W*(\\d+).*$")
+        /** Bullets, stars and spaces, but no letters of any language and no new line. */
+        const val MARKS = "[^\\p{L}\\p{M}\\p{N}\\n]"
+        private val SET = Regex("(?m)^$MARKS*REMIND:$MARKS*(\\d{4}-\\d{2}-\\d{2})[ T](\\d{1,2}:\\d{2})(?::\\d{2})?\\s*\\|\\s*(.+?)\\s*$")
+        private val DROP = Regex("(?m)^$MARKS*FORGET:$MARKS*(\\d+).*$")
 
         /** What an answer asks the phone to do about reminders, and what is left to say. */
         data class Orders(val say: String, val set: List<Reminder>, val drop: List<Int>)
@@ -46,7 +48,7 @@ data class Reminder(val id: Int, val at: Long, val what: String, val every: Stri
                 val every = parts.drop(1).firstNotNullOfOrNull { Regex("every (weekday|week|day)", RegexOption.IGNORE_CASE).find(it) }?.groupValues?.get(1)?.lowercase().orEmpty()
                 Reminder(0, at, parts[0].take(200), every)
             }.toList()
-            return Orders(answer.replace(SET, "").replace(DROP, "").replace(Regex("(?m)^\\W*REMIND:.*$"), "").trim(), set, DROP.findAll(answer).map { it.groupValues[1].toInt() }.toList())
+            return Orders(answer.replace(SET, "").replace(DROP, "").replace(Regex("(?m)^$MARKS*REMIND:.*$"), "").trim(), set, DROP.findAll(answer).map { it.groupValues[1].toInt() }.toList())
         }
 
         /** The next time after [now] for one that repeats. */

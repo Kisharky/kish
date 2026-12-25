@@ -28,6 +28,12 @@ class ReminderTest {
         assertTrue(read("Okay\nREMIND: 2026-13-45 19:00 | x").set.isEmpty())
     }
 
+    @Test fun `an answer in Kannada only keeps its words`() {
+        assertEquals("ಸರಿ, ನೆನಪಿಸ್ತೀನಿ.", read("ಸರಿ, ನೆನಪಿಸ್ತೀನಿ.\nREMIND: 2026-12-26 19:00 | ಹಾಲು ತಗೋ").say)
+        assertEquals("ಸರಿ, ತೆಗೆದೆ.", read("ಸರಿ, ತೆಗೆದೆ.\n- FORGET: 2").say)
+        assertEquals("ಸೀಟ್ ಇದೆ.", Jobs.split("ಸೀಟ್ ಇದೆ.\nLINK: https://example.com/a").first)
+    }
+
     @Test fun `ordinary answers are left alone`() {
         val text = "I can remind you if you tell me when."
         assertEquals(Reminder.Companion.Orders(text, emptyList(), emptyList()), read(text))
