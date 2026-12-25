@@ -2,12 +2,16 @@ name: Kish
 
 on:
   push:
-    branches: [main]
+    branches: [main, next] # next: tried out in full, but never released
     paths: ["android/**", "pc-helper/**", "watch-installer/**", ".github/workflows/kish.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: kish-${{ github.ref_name }}
+  cancel-in-progress: true
 
 env:
   MODEL: vosk-model-small-en-us-0.15
@@ -235,7 +239,7 @@ jobs:
           cp got/apks/Kish-Watch.apk watch-installer/ && (cd watch-installer && zip -qr ../out/Kish-for-Watch.zip .)
           cd out && git init -q -b builds && git add -A
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Build of ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" builds
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "builds:${{ github.ref_name == 'main' && 'builds' || 'builds-next' }}"
       # Every build that passed all the tests becomes an update for the apps, unless nothing in the apps changed.
       - name: Release it as an update
         if: github.ref_name == 'main' && needs.emulator.result == 'success' && needs.watch.result == 'success'
