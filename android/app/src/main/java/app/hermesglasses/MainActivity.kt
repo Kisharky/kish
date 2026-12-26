@@ -39,7 +39,7 @@ class Actions(
     val signIn: (String) -> Unit, val cancelSignIn: () -> Unit, val signOut: () -> Unit,
     val connectGlasses: () -> Unit, val allowCamera: () -> Unit, val updateGlasses: () -> Unit,
     val allowPeople: () -> Unit, val allowOpening: () -> Unit, val allowReading: () -> Unit, val allowBackground: () -> Unit, val relisten: () -> Unit, val watch: (Boolean) -> Unit, val allowUpdates: () -> Unit,
-    val journal: (Boolean) -> Unit,
+    val journal: (Boolean) -> Unit, val allowMic: () -> Unit,
 )
 
 class MainActivity : ComponentActivity() {
@@ -123,6 +123,7 @@ class MainActivity : ComponentActivity() {
             relisten = { if (app.settings.wake.value && Status.phase.value in listOf(Phase.Preparing, Phase.Waiting, Phase.Resting)) CallService.listen(this) },
             watch = { app.settings.setWatch(it); if (it) withMic(::readyForWatch) else readyForWatch() },
             journal = { on -> if (on) withMic { CallService.remember(this) } else app.watcher.stop() }, // Android ties staying awake for it to the microphone
+            allowMic = { askMic.launch(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.POST_NOTIFICATIONS)) },
             allowUpdates = { safely { startActivity(Intent(AndroidSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) } },
         )
         setContent { KishUi(app, this, actions) }
@@ -175,6 +176,8 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra("wake", false)) app.settings.setWake(true)
         intent.getStringExtra("updates")?.let { app.updates.from = it; app.updates.look(now = true) }
         if (intent.getBooleanExtra("install", false)) app.updates.latest.value?.let(app.updates::install)
+        intent.getStringExtra("pc")?.let { app.settings.setPc(it, "ABCDEFGHJKLMNPQR") }
+        intent.getStringExtra("lights")?.let { Lights.also = listOf(it) }
         intent.getStringExtra("ear")?.let { app.settings.setEar(Ear.valueOf(it)) }
         intent.getStringExtra("hear")?.let {
             WakeWord.testAudio = File(filesDir, it)

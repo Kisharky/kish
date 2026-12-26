@@ -1,0 +1,218 @@
+package app.hermesglasses.ui
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Power
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.hermesglasses.Actions
+import app.hermesglasses.AppWords
+import app.hermesglasses.CallService
+import app.hermesglasses.Check
+import app.hermesglasses.Fix
+import app.hermesglasses.Found
+import app.hermesglasses.GlassesApp
+import app.hermesglasses.Lamp
+import app.hermesglasses.Link
+import app.hermesglasses.MainActivity
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** One button that tries everything Kish depends on, and says what to do about what doesn't work. */
+@Composable
+internal fun CheckSection(app: GlassesApp, screen: MainActivity, act: Actions) {
+    val scope = rememberCoroutineScope()
+    val rows by app.check.rows.collectAsState()
+    val running by app.check.running.collectAsState()
+    val bad = rows.count { it.ok == false }
+    val run = { scope.launch { app.check.run(quick = CallService.inCall) }; Unit }
+    // Something was allowed or switched on after a button here was pressed: look again without being asked.
+    var fixing by remember { mutableStateOf(false) }
+    LaunchedEffect(screen.version) { if (fixing) { fixing = false; delay(600); if (!app.check.running.value) run() } }
+    GlowCard(Modifier.fillMaxWidth(), glow = if (rows.isEmpty() || running) Glows.Ice else if (bad == 0) Glows.Mint else Glows.Coral, from = GlowFrom.TopRight, strength = 0.45f) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(Icons.Outlined.TaskAlt, bg = Color.Black.copy(alpha = 0.35f))
+            if (rows.isNotEmpty() && !running) StatusPill(if (bad == 0) "All good" else if (bad == 1) "1 to fix" else "$bad to fix", ok = bad == 0, warn = bad > 0)
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("Setup check", style = MaterialTheme.typography.titleLarge, color = Look.ink.onCard)
+        Text("Tries the mic, the glasses, Hermes and the voice, and tells you what to fix. By voice: \"check yourself\".", style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
+        rows.forEach { CheckRow(it, enabled = !running) { fix -> fixing = true; mend(app, act, fix); if (fix == Fix.Reconnect || fix == Fix.Ears || fix == Fix.Wake) run() } }
+        Spacer(Modifier.height(14.dp))
+        PillAction(if (running) "Checking" else if (rows.isEmpty()) "Check everything" else "Check again", run, Modifier.fillMaxWidth(), icon = Icons.Outlined.Check, light = rows.isEmpty() || bad > 0, loading = running)
+    }
+}
+
+private fun mend(app: GlassesApp, act: Actions, fix: Fix) = when (fix) {
+    Fix.Reconnect -> app.refresh()
+    Fix.Mic, Fix.Notes -> act.allowMic()
+    Fix.Glasses -> act.connectGlasses()
+    Fix.Camera -> act.allowCamera()
+    Fix.Wake -> act.wake(true)
+    Fix.Background -> act.allowBackground()
+    Fix.OnTop -> act.allowOpening()
+    Fix.Ears -> act.relisten()
+}
+
+@Composable
+private fun CheckRow(f: Found, enabled: Boolean, fix: (Fix) -> Unit) {
+    HorizontalDivider(color = Look.ink.line, modifier = Modifier.padding(vertical = 10.dp))
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (f.ok == null) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Look.ink.onCard)
+        else Icon(if (f.ok) Icons.Outlined.Check else Icons.Outlined.ErrorOutline, contentDescription = if (f.ok) "Works" else "Needs something", tint = if (f.ok) Look.ink.tick else Look.ink.onCard, modifier = Modifier.size(20.dp))
+        Column(Modifier.weight(1f)) {
+            Text(f.what, style = MaterialTheme.typography.titleMedium, color = Look.ink.onCard)
+            if (f.says.isNotEmpty()) Text(f.says, style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
+            if (f.ok == false && f.fix != null) { Spacer(Modifier.height(8.dp)); GhostPill(f.fix.label, { fix(f.fix) }, enabled = enabled) }
+        }
+    }
+}
+
+/** Gmail, Calendar and the rest. They're connected in Hermes; Kish only shows what it found there. */
+@Composable
+internal fun AppsSection(app: GlassesApp, screen: MainActivity) {
+    val scope = rememberCoroutineScope()
+    val found by app.apps.found.collectAsState()
+    val link by app.link.collectAsState()
+    var busy by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<String?>(null) }
+    val on = found.orEmpty().filter { it.works }
+    val off = found.orEmpty().filter { !it.works }
+    SectionLabel("Your apps")
+    GlowCard(Modifier.fillMaxWidth(), glow = Glows.Violet, from = GlowFrom.TopRight, strength = if (on.isNotEmpty()) 0.55f else 0.25f) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(Icons.Outlined.Extension, bg = Color.Black.copy(alpha = 0.35f))
+            StatusPill(if (on.isNotEmpty()) "${on.size} connected" else if (found == null) "Not checked" else "None yet", ok = on.isNotEmpty())
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("Email, calendar and more", style = MaterialTheme.typography.titleLarge, color = Look.ink.onCard)
+        Text("Say \"what's on tomorrow?\", \"any reply from the recruiter?\" or \"move my 3 pm to 4\". Kish uses the apps you connected in Hermes.", style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
+        if (on.isNotEmpty()) { Spacer(Modifier.height(10.dp)); Text(on.joinToString(", ") { AppWords.app(it.slug) }, style = MaterialTheme.typography.titleMedium, color = Look.ink.onCard) }
+        if (off.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Note("Signed out: ${off.joinToString(", ") { AppWords.app(it.slug) }}. Connect again in Hermes.") }
+        Spacer(Modifier.height(10.dp))
+        Text("Before anything is sent or changed you see it, and it waits for your yes. For that, Kish sets a rule in your Hermes, so your other Hermes chats ask first too.", style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GhostPill(if (busy) "Looking…" else "Find my apps", {
+                busy = true
+                scope.launch {
+                    note = try { val all = app.apps.look(); if (all.isEmpty()) "None yet. Tap Connectors, connect Gmail or Google Calendar there, then come back." else null }
+                        catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { "That didn't work: ${e.message}" } finally { busy = false }
+                }
+            }, Modifier.weight(1f), enabled = !busy && link != Link.Connecting)
+            GhostPill("Connectors", { runCatching { screen.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://portal.nousresearch.com/connectors"))) } }, Modifier.weight(1f))
+        }
+        note?.let { Spacer(Modifier.height(8.dp)); Note(it) }
+    }
+}
+
+@Composable
+internal fun LightsSection(app: GlassesApp) {
+    val scope = rememberCoroutineScope()
+    val all by app.lights.all.collectAsState()
+    var busy by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<String?>(null) }
+    var naming by remember { mutableStateOf<Lamp?>(null) }
+    var name by remember { mutableStateOf("") }
+    var home by remember { mutableStateOf(false) }
+    var address by remember { mutableStateOf(app.lights.homeAddress) }
+    var token by remember { mutableStateOf("") }
+    SectionLabel("Lights and plugs")
+    GlowCard(Modifier.fillMaxWidth(), glow = Glows.Coral, from = GlowFrom.BottomLeft, strength = if (all.isNotEmpty()) 0.5f else 0.25f) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(Icons.Outlined.Lightbulb, bg = Color.Black.copy(alpha = 0.35f))
+            StatusPill(if (all.isEmpty()) "None yet" else "${all.size} found", ok = all.isNotEmpty())
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("Lights by voice", style = MaterialTheme.typography.titleLarge, color = Look.ink.onCard)
+        Text("Say \"turn off the bedroom light\" or \"dim the lamp to 30 percent\". Works by itself with Philips Hue, WiZ, LIFX and TP-Link Kasa on your Wi-Fi, and with any other brand through Home Assistant.",
+            style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
+        all.take(40).forEach { l ->
+            HorizontalDivider(color = Look.ink.line, modifier = Modifier.padding(vertical = 8.dp))
+            if (naming == l) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RField(name, { name = it }, "Bedroom light", modifier = Modifier.weight(1f), typing = Typing.Name)
+                GhostPill("Name it", { app.lights.rename(l, name); naming = null }, enabled = name.isNotBlank())
+            } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(if (l.light) Icons.Outlined.Lightbulb else Icons.Outlined.Power, contentDescription = null, tint = Look.ink.onCard2, modifier = Modifier.size(20.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(l.name, style = MaterialTheme.typography.titleMedium, color = Look.ink.onCard, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(l.kind.label, style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
+                }
+                GhostPill("Rename", { naming = l; name = l.name })
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        GhostPill(if (busy) "Looking on your Wi-Fi…" else "Find my lights", { busy = true; scope.launch { note = app.lights.find(); busy = false } }, Modifier.fillMaxWidth(), enabled = !busy)
+        note?.let { Spacer(Modifier.height(8.dp)); Note(it) }
+        Spacer(Modifier.height(8.dp))
+        if (!home) GhostPill("Use Home Assistant", { home = true }, Modifier.fillMaxWidth()) else {
+            RField(address, { address = it.trim() }, "homeassistant.local:8123", typing = Typing.Exact, label = "Home Assistant address")
+            Spacer(Modifier.height(10.dp))
+            RField(token, { token = it.trim() }, "From your Home Assistant profile, under Security", typing = Typing.Secret, label = "Access token")
+            Spacer(Modifier.height(10.dp))
+            PillAction("Connect Home Assistant", { busy = true; scope.launch { note = app.lights.connectHome(address, token); token = ""; busy = false } }, Modifier.fillMaxWidth(), light = true, loading = busy, enabled = address.isNotBlank() && token.isNotBlank())
+        }
+        if (all.isNotEmpty()) { Spacer(Modifier.height(8.dp)); SurePill("Forget these lights", { app.lights.clear(); note = null }, Modifier.fillMaxWidth()) }
+    }
+}
+
+/** What was counted by looking at it. */
+@Composable
+internal fun StockSection(app: GlassesApp, screen: MainActivity) {
+    val all by app.stock.all.collectAsState()
+    var sure by remember { mutableStateOf(false) }
+    LaunchedEffect(sure) { if (sure) { delay(4_000); sure = false } }
+    SectionLabel("Stocktake" + if (all.isEmpty()) "" else " · ${all.size}", if (all.isEmpty()) null else if (sure) SURE else "Start over") { if (sure) app.stock.clear(); sure = !sure }
+    if (all.isEmpty()) return Note("Look at a shelf or a label and say \"count these\" or \"log this\". Kish reads it and keeps the list here.")
+    GlowCard(Modifier.fillMaxWidth(), padding = 16.dp) {
+        SettingRow(Icons.Outlined.Inventory2, "Counted by looking", "Say \"make it 14\" or \"undo\" right after. \"Put the stocktake in my Google Sheet\" sends it there, after your yes.")
+        all.takeLast(30).asReversed().forEach { c ->
+            HorizontalDivider(color = Look.ink.line, modifier = Modifier.padding(vertical = 8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${c.count}", style = MaterialTheme.typography.titleLarge, color = Look.ink.onCard, modifier = Modifier.padding(end = 14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(c.what, style = MaterialTheme.typography.bodyLarge, color = Look.ink.onCard)
+                    if (c.code.isNotEmpty() || c.note.isNotEmpty()) Text(listOf(c.code, c.note).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
+                }
+                IconButton(onClick = andHideKeyboard { app.stock.forget(c) }) { Icon(Icons.Outlined.Close, contentDescription = "Remove this line", tint = Look.ink.onCard3, modifier = Modifier.size(18.dp)) }
+            }
+        }
+        if (all.size > 30) { Spacer(Modifier.height(8.dp)); Note("${all.size - 30} more. All of them are in the file.") }
+        Spacer(Modifier.height(12.dp))
+        GhostPill("Share as a file", { runCatching { screen.startActivity(app.stock.sharing()) } }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Share)
+    }
+}

@@ -1,3 +1,12 @@
+- Kish 3. Email and calendar: "what's on tomorrow?", "any reply from the recruiter?", "move my 3 pm to 4". It uses the apps you connected in Hermes, and shows you the exact words and waits for your yes before it sends or changes anything
+- Say "good morning": the weather, today's reminders, your calendar and the emails that need you
+- Stocktake: look at a shelf or a label and say "count these" or "log this". "Make it 14" and "undo" correct it, "put the stocktake in my Google Sheet" sends it there, and Memory has the list and a file to share
+- Say yes with your wrist: twist it twice while a text or email is on the watch. You have three seconds to stop it
+- Slides: "next slide", or open Slides on the watch and flick your wrist. For this, download the new Kish for PC once
+- Lights and plugs: "turn off the bedroom light". Tap Find my lights in Devices for Philips Hue, WiZ, LIFX and TP-Link Kasa; Home Assistant covers the rest
+- Setup check at the top of Devices: one button tries the mic, the glasses, Hermes and the voice, and says what to fix. Or say "check yourself"
+- After your phone restarts, a notification says "Tap once to wake Kish"
+- All of it in English, Kannada and Hindi
 - Turn by turn with Google Maps: say "take me to..." or "walk me to...", in English, Kannada or Hindi. Google Maps speaks the turns. Ask "what's the next turn?" or "how long left?", and say "stop navigation": for those, tap Allow the next turn once, in Devices under Phone
 - One conversation: the next "Hey Kish" carries on where the last one stopped, without greeting you again
 - "Did I ask for a reminder?" is answered from your reminders, instead of asking you what and when

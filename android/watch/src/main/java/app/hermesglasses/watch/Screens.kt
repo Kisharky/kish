@@ -32,7 +32,11 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.RemoveRedEye
+import androidx.compose.material.icons.outlined.SkipNext
+import androidx.compose.material.icons.outlined.SkipPrevious
+import androidx.compose.material.icons.outlined.Slideshow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -97,7 +101,8 @@ fun KishOnWatch(watch: MainActivity) {
     val page = watch.page
     val view = LocalView.current
     val listening = now.button && now.phase in listOf("Connecting", "Hearing", "Thinking", "Speaking")
-    DisposableEffect(listening) { view.keepScreenOn = listening; onDispose { view.keepScreenOn = false } }
+    val awake = listening || page == Page.Slides || watch.agreeing != null // the wrist can only be felt while the screen is on
+    DisposableEffect(awake) { view.keepScreenOn = awake; onDispose { view.keepScreenOn = false } }
     BackHandler(page != Page.Home) { watch.page = Page.Home }
     Box(Modifier.fillMaxSize().background(Ink.page)) {
         BasicSwipeToDismissBox(
@@ -109,6 +114,7 @@ fun KishOnWatch(watch: MainActivity) {
                 behind || page == Page.Home -> Home(watch, now, found = state != null, lost)
                 page == Page.Modes -> Modes(watch, now)
                 page == Page.Update -> Update(watch, now)
+                page == Page.Slides -> Slides(watch)
                 page is Page.Answer -> Answer(watch, now, now.cards.firstOrNull { it.id == page.id } ?: now.cards.firstOrNull())
             }
         }
@@ -171,6 +177,7 @@ private fun Home(watch: MainActivity, s: WristState, found: Boolean, lost: Boole
         // The newest answers only, so that Mode and the settings below stay close.
         items(if (earlier) answers else answers.take(NEWEST), key = { it.id }) { CardRow(watch, it) }
         if (!earlier && answers.size > NEWEST) item { Pill("Earlier answers", { earlier = true }) }
+        if (found && s.laptop) item { Pill("Slides", { watch.page = Page.Slides }, icon = Icons.Outlined.Slideshow) }
         if (found) item { Pill("Mode: ${s.mode}", { watch.page = Page.Modes }) }
         item {
             Card(onClick = { watch.setListenWhenOpened(!watch.listenOnOpen) }) {
@@ -294,6 +301,9 @@ private fun Answer(watch: MainActivity, s: WristState, c: WristCard?) {
     if (c == null) { LaunchedEffect(Unit) { watch.page = Page.Home }; return }
     val photos by Phone.photos.collectAsState()
     val ask = c.ask
+    // A twist only counts for words that fit the screen, so nobody agrees to something they'd have to scroll to.
+    val twist = ask != null && ask.kind != WristAsk.Kind.Choose && ask.words.length <= 160
+    DisposableEffect(ask?.id, twist) { watch.showing(if (twist) ask!!.id else ""); onDispose { watch.showing("") } }
     Page {
         item { Words(Alerts.title(c), if (ask != null) 20.sp else 11.sp, Modifier.fillMaxWidth(0.76f), weight = if (ask != null) Weight.Light else Weight.Mono, color = if (ask != null) Ink.text else Ink.text2, lines = if (ask != null) 3 else 2) }
         photos[c.id]?.let { p ->
@@ -302,7 +312,11 @@ private fun Answer(watch: MainActivity, s: WristState, c: WristCard?) {
         if (ask?.kind == WristAsk.Kind.Choose) items(ask.options.size) { i -> Pill(ask.options[i], { watch.press(Act.Pick, ask.id, i.toString()) }) }
         else item { Words(ask?.words?.ifEmpty { null } ?: c.text, 17.sp, Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp)) }
         if (ask != null) {
-            if (ask.kind != WristAsk.Kind.Choose) item { Pill(Alerts.verb(ask), { watch.press(Act.Yes, ask.id) }, icon = Icons.Outlined.Check, light = true) }
+            if (ask.kind != WristAsk.Kind.Choose) {
+                if (watch.agreeing == ask.id) item { Pill("Tap to stop", { watch.stopAgreeing() }, icon = Icons.Filled.Stop, light = true) }
+                else item { Pill(Alerts.verb(ask), { watch.press(Act.Yes, ask.id) }, icon = Icons.Outlined.Check, light = true) }
+                if (twist) item { Words(if (watch.agreeing == ask.id) "${Alerts.verb(ask)} in a moment" else "Or twist your wrist twice", 12.sp, Modifier.fillMaxWidth(0.9f), color = Ink.text2, lines = 2) }
+            }
             if (ask.kind == WristAsk.Kind.Text) item { Pill("Change", { watch.type("What should change?") { watch.press(Act.Change, ask.id, it) } }, icon = Icons.Outlined.Edit) }
             item { Pill("Cancel", { watch.press(Act.No, ask.id); watch.page = Page.Home }, icon = Icons.Outlined.Close) }
         } else {
@@ -333,6 +347,17 @@ private fun Update(watch: MainActivity, s: WristState) {
         }
         if (s.updating >= 0) item { Words("Keep the watch near your phone. Kish closes for a moment at the end.", 12.sp, Modifier.fillMaxWidth(0.9f), color = Ink.text2) }
     }
+}
+
+/** A presentation remote: a flick of the wrist or the big button for the next slide. */
+@Composable
+private fun Slides(watch: MainActivity) = Page(glow = Glow.Ice) {
+    item { Words("Slides", 22.sp, weight = Weight.Light) }
+    item { Pill("Next", { watch.slide("Next") }, icon = Icons.Outlined.SkipNext, light = true) }
+    item { Pill("Back", { watch.slide("Back") }, icon = Icons.Outlined.SkipPrevious) }
+    item { Words("Or flick your wrist once for the next one", 12.sp, Modifier.fillMaxWidth(0.9f), color = Ink.text2, lines = 2) }
+    item { Pill("Start the show", { watch.slide("Start") }, icon = Icons.Outlined.PlayArrow) }
+    item { Pill("End the show", { watch.slide("End") }, icon = Icons.Outlined.Close) }
 }
 
 @Composable

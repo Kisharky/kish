@@ -36,6 +36,11 @@ class GlassesApp : Application() {
     val desk by lazy { WatchDesk(this) }
     /** What is waiting for the user's yes, whoever asked for it. */
     @Volatile var pending: Pending? = null
+        set(v) { val old = field; field = v; if (old is Pending.InApp && old !== v && !old.settled) apps.drop(old) } // Hermes is waiting for that one
+    val apps by lazy { Apps(this, store) }
+    val stock by lazy { Stock(this, store) }
+    val lights by lazy { Lights(this, store) }
+    val check by lazy { Check(this) }
 
     /** What the phone did by itself since Hermes last heard from the user, so that its one long chat has no gaps. */
     private val doings = ArrayDeque<String>()
@@ -98,6 +103,7 @@ class GlassesApp : Application() {
         _memories.value = null
         _ai.value = null
         talk = 0L to ""
+        apps.signedOut()
     }
 
     override fun onCreate() {

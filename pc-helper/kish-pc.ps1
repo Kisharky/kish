@@ -1,6 +1,7 @@
 # Kish for PC: lets the Kish app on your phone open pages and videos on this computer, on the screen you choose.
 # Runs on plain Windows PowerShell 5.1, nothing to install. It only listens on your own network, only obeys commands signed
-# with the pairing code below, and can do two things: open a web address, and press play/pause and volume keys.
+# with the pairing code below, and can do three things: open a web address, press play/pause and volume keys, and move slides
+# the way a presentation remote does.
 param([int]$Port = 8795, [switch]$NewCode)
 $ErrorActionPreference = 'Stop'
 
@@ -28,6 +29,16 @@ public static class KishWin {
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder text, int max);
+    public static int FrontPid() { uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid); return (int)pid; }
+    public static string FrontTitle() { var t = new StringBuilder(512); GetWindowTextW(GetForegroundWindow(), t, 512); return t.ToString(); }
+    public static void Tap(byte key, bool extended, byte with) {
+        uint e = extended ? 1u : 0u;
+        if (with != 0) keybd_event(with, 0, 0, UIntPtr.Zero);
+        keybd_event(key, 0, e, UIntPtr.Zero); keybd_event(key, 0, e | 2u, UIntPtr.Zero);
+        if (with != 0) keybd_event(with, 0, 2, UIntPtr.Zero);
+    }
     public static void Ready() { SetProcessDPIAware(); }
     public static List<KishScreen> Screens() {
         var found = new List<KishScreen>();
@@ -154,6 +165,23 @@ function Invoke-Command2($c) {
             if (-not $k) { throw 'Unknown key.' }
             [KishWin]::Press([byte]$k[0], [int]$k[1])
             return @{ done = 'pressed' }
+        }
+        'slide' {
+            # Page down and page up are what a presentation remote sends, so PowerPoint, Google Slides and PDFs all know them.
+            switch ([string]$c.to) {
+                'Next' { [KishWin]::Tap(0x22, $true, 0) }
+                'Back' { [KishWin]::Tap(0x21, $true, 0) }
+                'End' { [KishWin]::Tap(0x1B, $false, 0) }
+                'Start' {
+                    # F5 would reload any other web page, so it only goes to something that shows slides.
+                    $front = (Get-Process -Id ([KishWin]::FrontPid()) -ErrorAction SilentlyContinue).ProcessName
+                    if ($front -in 'POWERPNT', 'soffice.bin', 'soffice', 'wpp') { [KishWin]::Tap(0x74, $false, 0) }
+                    elseif ([KishWin]::FrontTitle() -like '*Google Slides*') { [KishWin]::Tap(0x74, $false, 0x11) }
+                    else { throw 'Open your slides on the laptop first, so they are in front. Then say it again.' }
+                }
+                default { throw 'Unknown slide.' }
+            }
+            return @{ done = 'slide' }
         }
         default { throw 'This version of Kish for PC does not know that.' }
     }

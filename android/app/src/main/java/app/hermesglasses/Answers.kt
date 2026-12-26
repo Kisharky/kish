@@ -3,6 +3,8 @@ package app.hermesglasses
 import com.meta.wearable.dat.core.types.RegistrationState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -26,12 +28,23 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
     fun close() { closed = true; chat?.let(app.hermes::leave) }
 
     /** The reply to "Send it?", or null when nothing was waiting for one. */
-    suspend fun confirm(said: String): String? = jobs.reply(said)?.also { app.did(said, it); app.desk.show(said, it) }
+    suspend fun confirm(said: String): String? {
+        val inApp = app.pending is Pending.InApp
+        return jobs.reply(said)?.also { apart = inApp; app.did(said, if (inApp) "Decided in their connected apps, in another chat." else it); app.desk.show(said, it, apart = inApp) }
+    }
+
+    /** The last answer came from the user's own apps, so it isn't carried over to anywhere else. */
+    @Volatile var apart = false
+        private set
 
     /** [note]: for Hermes only, about how the question was heard. */
     suspend fun reply(question: String, asked: Skill?, note: String = ""): String {
         // "How long left?" is only about the way while there is one.
-        val skill = asked.takeIf { it != Skill.NextTurn || Directions.now.value != null }
+        var skill = asked.takeIf { it != Skill.NextTurn || Directions.now.value != null }
+        // "Make it 14" is only about the stocktake right after something was counted.
+        if (skill is Skill.Stocktake && skill.act in listOf(StockAct.Undo, StockAct.Fix) && !app.stock.recent) skill = null
+        if (skill == null && settings.mode.value != Mode.Translator) skill = app.lights.heard(question) ?: Skill.Apps.takeIf { app.apps.justUsed && Skills.followsUp(question) }
+        apart = false
         photo = null
         saying = question
         var facts = ""
@@ -51,9 +64,15 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
             null -> {
                 val answer = ask(question + note + if (Reminder.looksBack(question)) LOOKS_BACK else "", null, reminders = true)
                 if (NEEDS_EYES.matches(answer.trim())) look(question) // "is this vegetarian?"
+                else if (NEEDS_APPS.matches(answer.trim())) inApps(question)
                 else directed(app.reminders.take(app.music.take(jobs.spoken(insist(question, answer)), endThen)) { facts = it })
             }
             Skill.Look -> look(question)
+            Skill.Apps -> inApps(question)
+            Skill.Morning -> morning(question)
+            Skill.SetupCheck -> Check.spoken(app.check.run(quick = aloud))
+            is Skill.Light -> app.lights.run(skill)
+            is Skill.Stocktake -> stock(skill, question)
             else -> jobs.run(skill, question)
         } } catch (e: CancellationException) {
             if (e is TimeoutCancellationException) "The glasses' camera took too long. Try again in a moment." else throw e
@@ -63,8 +82,11 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         }
         // What Spotify has or plays stays between the phone and the user: Spotify doesn't allow it to be passed to an AI.
         if (skill is Skill.Play || skill is Skill.Music || skill == Skill.Song && app.music.spotify.connected) app.did(question, "The phone's music app dealt with it.")
+        // The same goes for what is in their email and calendar: this chat can look things up on the web, and what a stranger wrote shouldn't get in here.
+        else if (apart) app.did(question, "Their connected apps answered that, in another chat.")
+        else if (skill is Skill.Light || skill is Skill.Slides || skill is Skill.Stocktake) app.did(question, text)
         else if (skill is Skill.Timer || skill is Skill.Navigate || skill is Skill.Video || skill in listOf(Skill.CancelTimers, Skill.Song, Skill.StopNavigating)) app.did(question, text)
-        app.desk.show(question, listOf(text, facts).filter { it.isNotEmpty() }.joinToString("\n\n"), photo, jobs.takeLink())
+        app.desk.show(question, listOf(text, facts).filter { it.isNotEmpty() }.joinToString("\n\n"), photo, jobs.takeLink(), apart)
         return text
     }
 
@@ -109,6 +131,29 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         return if (again.startsWith("Sorry, ")) answer else again
     }
 
+    /** Gmail, Calendar and the like have a chat of their own. */
+    private suspend fun inApps(question: String, rules: String = ""): String { apart = true; return app.apps.ask(question, aloud, recent(), rules) }
+
+    /** Weather and reminders from the main chat, calendar and email from the one for the apps, both at once. */
+    private suspend fun morning(question: String): String = coroutineScope {
+        val day = async { app.apps.morning() }
+        val first = ask("$question\n\n[Their morning brief, spoken. Greet them in a few words, then today's weather where they are, looked up now, and what to wear or bring if that matters. Then today's reminders from the list, if there are any. " +
+            "At most four short sentences. Say nothing about calendar or email: the phone adds those by itself.]", null, reminders = true).let { if (NEEDS_APPS.matches(it.trim())) "Good morning!" else app.reminders.take(it) }
+        val rest = day.await()
+        apart = rest.isNotEmpty()
+        listOf(first, rest).filter { it.isNotEmpty() }.joinToString(" ")
+    }
+
+    private suspend fun stock(s: Skill.Stocktake, question: String): String = when (s.act) {
+        StockAct.Count, StockAct.Log -> app.stock.take(ask(question + StockWords.ASK, GlassesCamera.takePhoto(maxSide = 1600)))
+        StockAct.Undo -> app.stock.undo()
+        StockAct.Fix -> app.stock.fix(s.count)
+        StockAct.Total -> app.stock.total()
+        StockAct.Share -> app.stock.leave()
+        StockAct.Clear -> { val n = app.stock.all.value.size; app.stock.clear(); if (n == 0) "Ready for a new stocktake. Look at something and say \"count these\"." else "Cleared $n lines. Ready for a new stocktake." }
+        StockAct.Sheet -> if (app.stock.all.value.isEmpty()) "The stocktake is empty." else inApps(question, StockWords.forSheet(app.stock.all.value))
+    }
+
     /** What was seen is noted on the phone, so it can be asked about later. */
     private suspend fun look(question: String): String {
         val answer = ask(question, GlassesCamera.takePhoto())
@@ -121,7 +166,7 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
     private suspend fun ask(question: String, photo: ByteArray?, reminders: Boolean): String {
         if (photo != null) this.photo = photo
         val doings = app.takeDoings().let { if (it.isEmpty()) "" else "\n\n[On the phone since your last answer: $it]" }
-        val more = if (reminders && settings.mode.value != Mode.Translator) listOf(app.reminders.briefing(), app.music.briefing(), Directions.briefing(app),
+        val more = if (reminders && settings.mode.value != Mode.Translator) listOf(app.reminders.briefing(), app.music.briefing(), Directions.briefing(app), app.apps.briefing(),
             if (GlassesCamera.registration.value == RegistrationState.REGISTERED) "You have no picture with this one. If you can't answer without seeing what is in front of them, reply with only the word PHOTO and you'll get one." else "") else emptyList()
         val text = Briefing.question(settings, question, photo != null, more.filter { it.isNotEmpty() }.joinToString(" ")) + doings
         val shown = saying.ifBlank { question.substringBefore("\n\n[") } + doings
@@ -144,6 +189,7 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
 
     private companion object {
         val NEEDS_EYES = Regex("\\W*PHOTO\\W*")
+        val NEEDS_APPS = Regex("\\W*APPS\\W*")
         const val LOOKS_BACK = "\n\n[This is about a reminder from before, not a new one. Say what is set or already went off, from the list above and from this chat, with its time. Only ask what and when if there really is none.]"
     }
 

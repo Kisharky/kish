@@ -309,7 +309,7 @@ class CallService : Service() {
         val listening get() = running?.call?.listening == true
         fun stopFromWatch() { running?.call?.hangUp() }
         /** Says it in the call that's going on, if there is one. */
-        fun tell(text: String) { running?.call?.tell(text) }
+        fun tell(text: String, apart: Boolean = false) { running?.call?.tell(text, apart) }
         /** The phone's own voice, for something that went wrong when no call is open. */
         fun say(text: String) { running?.voice?.say(text) }
         /** Ends the call that's going on, if any, and then does something. */

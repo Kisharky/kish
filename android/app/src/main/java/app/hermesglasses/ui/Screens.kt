@@ -162,17 +162,20 @@ private fun KishApp(app: GlassesApp, screen: MainActivity, act: Actions) {
                                 Tab.Home -> HomeScreen(app, screen.version, mode, act, onOpenModes = { screen.tab = Tab.Modes }, firstScreen = firstScreen,
                                     onOpenMemory = { screen.tab = Tab.Memory }, onOpenDevices = { screen.tab = Tab.Devices })
                                 Tab.Modes -> ModesScreen(mode, app.settings::setMode)
-                                Tab.Memory -> MemoryScreen(app, act)
+                                Tab.Memory -> MemoryScreen(app, screen, act)
                                 Tab.Devices -> {
                                     ScreenTitle("Devices", "Your glasses, phone, TV and the Hermes they all talk to.")
+                                    CheckSection(app, screen, act)
                                     ListeningSection(app, screen, act)
                                     GlassesCameraSection(screen, act)
                                     WatchSection(app, act)
+                                    AppsSection(app, screen)
                                     SpotifySection(app, screen, act)
                                     PhoneSection(screen, act)
                                     PeopleSection(screen, act)
                                     LaptopSection(app)
                                     TvRemoteSection(app)
+                                    LightsSection(app)
                                     SongSection(app)
                                     HermesSection(app, act)
                                     UpdateSection(app)
@@ -405,7 +408,7 @@ private fun HermesSection(app: GlassesApp, act: Actions) {
         Text("Your Hermes", style = MaterialTheme.typography.titleLarge, color = Look.ink.onCard)
         Text(app.hermes.address.removePrefix("https://"), style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
         Spacer(Modifier.height(8.dp))
-        Text("Everything you ask goes into one chat there, called Kish, so you can come back to it. By voice it can search the web, use its memory and look things up in your earlier chats. It can't run commands or open files. Calls and texts are read back to you first and only go after you say yes.",
+        Text("Everything you ask goes into one chat there, called Kish, so you can come back to it. By voice it can search the web, use its memory and look things up in your earlier chats. Email and calendar have their own chat, Kish apps, which can't open web pages. It can't run commands or open files. Calls, texts and changes in your apps are read back to you first and only happen after you say yes.",
             style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -856,7 +859,7 @@ fun ModesScreen(current: Mode, onSelect: (Mode) -> Unit) {
 }
 
 @Composable
-fun MemoryScreen(app: GlassesApp, act: Actions) {
+fun MemoryScreen(app: GlassesApp, screen: MainActivity, act: Actions) {
     val scope = rememberCoroutineScope()
     val link by app.link.collectAsState()
     val facts by app.memories.collectAsState()
@@ -899,6 +902,8 @@ fun MemoryScreen(app: GlassesApp, act: Actions) {
             }
         }
     }
+
+    StockSection(app, screen)
 
     // What Kish calls you
     val name by app.settings.name.collectAsState()
@@ -1749,6 +1754,8 @@ private class Errand(val icon: ImageVector, val title: String, val say: String, 
 private val ERRANDS = listOf(
     Errand(Icons.Outlined.Phone, "It makes the call", "\u201cCall the dentist.\u201d", "Asks you first"),
     Errand(Icons.Outlined.ChatBubbleOutline, "It says it for you", "\u201cTell the landlord rent's two days late. Be nice.\u201d", "Reads it back"),
+    Errand(Icons.Outlined.CalendarMonth, "It knows your day", "\u201cGood morning.\u201d", "Weather, calendar, email"),
+    Errand(Icons.Outlined.Inventory2, "It counts the shelf", "\u201cCount these.\u201d", "Into your sheet"),
     Errand(Icons.Outlined.Train, "It finds the trip", "\u201cBook the 7 am to Mumbai tomorrow.\u201d", "Finish on phone"),
     Errand(Icons.Outlined.LibraryMusic, "It plays your music", "\u201cPlay something calm for studying.\u201d", "On your Spotify"),
     Errand(Icons.Outlined.Visibility, "It watches for you", "\u201cTell me when my bus shows up.\u201d", "For 20 minutes"),
@@ -1874,7 +1881,7 @@ private fun LaptopSection(app: GlassesApp) {
         }
         Spacer(Modifier.height(14.dp))
         Text("Windows laptop and monitor", style = MaterialTheme.typography.titleLarge, color = Look.ink.onCard)
-        Text("Say \"play the trailer on my monitor\", \"show the recipe on both screens\" or \"show it on the screen I'm facing\". Run Kish for PC on the laptop first; it shows the address and code.",
+        Text("Say \"play the trailer on my monitor\", \"show the recipe on both screens\" or \"next slide\". The watch has buttons for slides too. Run Kish for PC on the laptop first; it shows the address and code.",
             style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
         Spacer(Modifier.height(14.dp))
         RField(host, { host = it.trim() }, "192.168.1.30", typing = Typing.Exact, label = "Address")

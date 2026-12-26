@@ -77,13 +77,13 @@ object Alerts {
     }
 
     fun title(card: WristCard) = when (card.ask?.kind) {
-        WristAsk.Kind.Text -> "Text ${card.ask.to}?"
+        WristAsk.Kind.Text -> card.ask.title.ifEmpty { "Text ${card.ask.to}?" }
         WristAsk.Kind.Call -> "Call ${card.ask.to}?"
         WristAsk.Kind.Choose -> "Which one?"
         null -> card.asked.ifBlank { "Kish" }
     }
 
-    fun verb(ask: WristAsk) = if (ask.kind == WristAsk.Kind.Text) "Send" else "Call"
+    fun verb(ask: WristAsk) = ask.verb.ifEmpty { null } ?: if (ask.kind == WristAsk.Kind.Text) "Send" else "Call"
 
     private fun button(context: Context, label: String, act: WristDo.Act, id: String) = NotificationCompat.Action.Builder(0, label,
         PendingIntent.getBroadcast(context, (act.name + id).hashCode(), Intent(context, ButtonReceiver::class.java).putExtra("act", act.name).putExtra("id", id),

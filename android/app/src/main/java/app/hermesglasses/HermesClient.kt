@@ -12,6 +12,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -105,7 +106,7 @@ class HermesClient(private val store: Store, private val log: (String) -> Unit) 
 
     val signedIn get() = store["refresh"] != null && address.isNotEmpty()
 
-    fun signOut() = listOf("access", "refresh", "expires", "provider", "chat", "chat_size").forEach { store[it] = null }
+    fun signOut() = listOf("access", "refresh", "expires", "provider", "chat", "chat_size", "apps_chat", "apps_chat_size").forEach { store[it] = null }
 
     // --- Sign-in: system browser + a one-time code sent to this phone only (RFC 8252 + PKCE) ---
 
@@ -278,7 +279,17 @@ class HermesClient(private val store: Store, private val log: (String) -> Unit) 
      * The one chat that everything the user says goes into, on the glasses and on the watch, so that Hermes can be asked about it later.
      * It's called Kish, and it's the same one every time. [model]: "provider|model", or empty for Hermes's own choice.
      */
-    suspend fun openMainChat(model: String = ""): HermesChat = open(model, lasting = true)
+    suspend fun openMainChat(model: String = ""): HermesChat = open(model, HermesChat.Kind.Main)
+
+    /** Another lasting chat, for the user's own apps: Gmail, Calendar and whatever else they connected in Hermes. */
+    suspend fun openAppsChat(model: String = ""): HermesChat = open(model, HermesChat.Kind.Apps)
+
+    /** What Hermes asks about before it does it: tool names, each "ask". Adds to what is there and leaves the rest alone. */
+    suspend fun askFirst(rules: Collection<String>) {
+        authed("/api/config", JSONObject().put("config", JSONObject().put("approvals", JSONObject().put("tools", JSONObject(rules.associateWith { "ask" })))), "PUT")
+        val now = authed("/api/config", null, "GET").optJSONObject("approvals")?.optJSONObject("tools")
+        if (rules.any { now?.optString(it) !in listOf("ask", "deny") }) throw HermesError("Hermes didn't keep the rule that it asks you first.")
+    }
 
     /** Puts a chat away. When the main one has grown long, Hermes shortens what it re-reads each time, so answers stay quick. */
     fun leave(chat: HermesChat) {
@@ -294,11 +305,11 @@ class HermesClient(private val store: Store, private val log: (String) -> Unit) 
     }
 
     /** A separate chat for something done in the background, kept out of the list of chats. */
-    suspend fun openChat(model: String = ""): HermesChat = open(model, lasting = false)
+    suspend fun openChat(model: String = ""): HermesChat = open(model, HermesChat.Kind.Aside)
 
-    private suspend fun open(model: String, lasting: Boolean): HermesChat {
+    private suspend fun open(model: String, kind: HermesChat.Kind): HermesChat {
         val ticket = authed("/api/auth/ws-ticket", JSONObject()).getString("ticket")
-        return HermesChat(http, "$address/api/ws".toHttpUrl().newBuilder().addQueryParameter("ticket", ticket).build().toString(), store, model, lasting).also { it.start() }
+        return HermesChat(http, "$address/api/ws".toHttpUrl().newBuilder().addQueryParameter("ticket", ticket).build().toString(), store, model, kind).also { it.start() }
     }
 
     private fun request(path: String) = Request.Builder().url(address + path).header("Accept", "application/json")
@@ -339,17 +350,42 @@ class HermesClient(private val store: Store, private val log: (String) -> Unit) 
     }
 }
 
+/** Something Hermes wants to do in one of the user's apps, and waits for: [tool] with exactly these [details]. */
+data class Approval(val prompt: String, val generation: Int, val admission: String, val tool: String, val details: JSONObject?, val raw: String)
+
+/** What came of a question: an answer, or something that needs a yes first. */
+sealed interface Turn {
+    data class Said(val text: String) : Turn
+    data class Asks(val what: Approval) : Turn
+}
+
+/** An app connected in Hermes, by the name Hermes uses for it. */
+data class Connected(val slug: String, val works: Boolean)
+
 /**
  * One Hermes conversation. It can use web search, its own memory and what was said in earlier chats: no files, commands or messages.
- * The [lasting] one is picked up again every time.
+ * The one for the user's apps can use those, and nothing on the web: what a stranger wrote in an email can't make it carry anything away.
  */
-class HermesChat(private val http: OkHttpClient, private val url: String, private val store: Store, private val model: String, val lasting: Boolean) {
+class HermesChat(private val http: OkHttpClient, private val url: String, private val store: Store, private val model: String, private val kind: Kind) {
+    /** [key]: where its id is kept, for one that is picked up again every time. */
+    enum class Kind(val tools: List<String>, val key: String?, val names: List<String>) {
+        Main(listOf("web", "memory", "session_search"), "chat", listOf("Kish", "Kish glasses")),
+        Aside(listOf("web", "memory", "session_search"), null, emptyList()),
+        Apps(listOf("session_search", "connections"), "apps_chat", listOf("Kish apps", "Kish, your apps")),
+    }
+    val lasting get() = kind.key != null
+    private val size get() = "${kind.key}_size"
     private val ids = AtomicInteger()
     private val replies = ConcurrentHashMap<Int, CompletableDeferred<JSONObject>>()
     private val turns = ConcurrentHashMap<String, CompletableDeferred<String>>()
     private val done = ConcurrentHashMap<String, String>() // answers that arrived before their receipt
     private lateinit var socket: WebSocket
     private lateinit var session: String
+    private val asks = Channel<Approval>(Channel.UNLIMITED)
+    private val refused = HashSet<String>()
+    private val calls = ArrayDeque<Pair<String, JSONObject>>() // the last things it began to do, in full
+    /** What an id in the user's apps stands for, from what those apps answered: "Dentist, Mon 28 Dec". */
+    private val names = LinkedHashMap<String, String>()
     @Volatile var closed = false
         private set
 
@@ -375,7 +411,7 @@ class HermesChat(private val http: OkHttpClient, private val url: String, privat
 
     /** The chat from last time, by its id or else by its name, or a new one. */
     private suspend fun pickUp() {
-        store["chat"]?.let { id ->
+        store[kind.key!!]?.let { id ->
             try {
                 if (use(call("session.resume", JSONObject().put("session_id", id).put("omit_messages", true)))) return
             } catch (e: HermesError) {
@@ -383,10 +419,10 @@ class HermesChat(private val http: OkHttpClient, private val url: String, privat
             }
         }
         // Hermes gives back the chat that already has the name, which is what a newly installed Kish needs.
-        for (name in listOf("Kish", "Kish glasses", "Kish ${java.time.LocalDate.now()}")) {
+        for (name in kind.names + "${kind.names[0]} ${java.time.LocalDate.now()}") {
             try {
                 if (use(create { put("title", name) })) {
-                    store["chat"] = session
+                    store[kind.key] = session
                     return
                 }
             } catch (e: HermesError) {
@@ -397,28 +433,36 @@ class HermesChat(private val http: OkHttpClient, private val url: String, privat
     }
 
     private suspend fun create(more: JSONObject.() -> Unit) = call("session.create", JSONObject().put("source", "gui").put("request_id", UUID.randomUUID().toString())
-        .put("toolsets", JSONArray(TOOLS)).put("client", JSONObject().put("name", "hermes-glasses").put("version", "2.0.0")).apply(more))
+        .put("toolsets", JSONArray(kind.tools)).put("client", JSONObject().put("name", "hermes-glasses").put("version", "2.0.0")).apply(more))
 
     /** Only a chat with exactly this app's own limits will do: one the user named Kish elsewhere may be able to run commands. */
     private fun use(opened: JSONObject): Boolean {
         val tools = opened.optJSONObject("info")?.optJSONObject("launch_request")?.optJSONArray("toolsets") ?: return false
-        if ((0 until tools.length()).map { tools.optString(it) }.toSet() != TOOLS.toSet()) return false
+        if ((0 until tools.length()).map { tools.optString(it) }.toSet() != kind.tools.toSet()) return false
         session = opened.getString("session_id")
         return true
     }
 
     /** Has Hermes sum up the older part once a lot has been said, so that not everything is read again for every question. */
     suspend fun shorten(after: Int = LONG) {
-        if ((store["chat_size"]?.toIntOrNull() ?: 0) < after) return
+        if ((store[size]?.toIntOrNull() ?: 0) < after) return
         val now = call("session.resume", JSONObject().put("session_id", session).put("omit_messages", true))
         call("session.mutate", JSONObject().put("session_id", session).put("request_id", UUID.randomUUID().toString()).put("operation", "compress")
             .put("payload", JSONObject()).put("expected_revision", now.getInt("revision")).put("expected_generation", now.getInt("execution_generation")), 170_000)
-        store["chat_size"] = null
+        store[size] = null
     }
 
     /** Asks Hermes and returns its spoken-style answer. [shown]: what the chat shows as the user's words, when [text] has instructions around them. */
     suspend fun ask(text: String, context: String, photo: ByteArray? = null, shown: String = text): String {
+        var t = turn(text, context, photo, shown)
+        while (t is Turn.Asks) t = decide(t.what, yes = false) // only what was asked of the apps may wait for a yes
+        return (t as Turn.Said).text
+    }
+
+    /** The same, but it can also come back with something that needs a yes. Then nothing happens until [decide]. */
+    suspend fun turn(text: String, context: String, photo: ByteArray? = null, shown: String = text): Turn {
         if (closed) throw HermesError("The connection to Hermes dropped.")
+        synchronized(calls) { calls.clear() }
         val attached = photo?.let {
             val saved = call("image.attach_bytes", JSONObject().put("session_id", session).put("filename", "glasses.jpg")
                 .put("content_base64", Base64.getEncoder().encodeToString(it)))
@@ -431,12 +475,57 @@ class HermesChat(private val http: OkHttpClient, private val url: String, privat
                 if ("|" in model) put("model_override", JSONObject().put("provider", model.substringBefore("|")).put("model", model.substringAfter("|")))
                 if (attached != null) put("attachments", attached) })
         val id = receipt.getString("admission_id")
+        return outcome(id).also {
+            if (lasting) store[size] = ((store[size]?.toIntOrNull() ?: 0) + text.length + ((it as? Turn.Said)?.text?.length ?: 400) + 800).toString()
+        }
+    }
+
+    /** The user's answer to what Hermes asked, and what came of it. Only ever for this one time, with these exact details. */
+    suspend fun decide(a: Approval, yes: Boolean): Turn {
+        call("approval.respond", JSONObject().put("session_id", session).put("prompt_id", a.prompt).put("execution_generation", a.generation).put("choice", if (yes) "once" else "deny"))
+        return outcome(a.admission)
+    }
+
+    /** Turned down, without waiting for what Hermes has to say about it. If it tries again by itself, that's turned down too. */
+    suspend fun refuse(a: Approval) {
+        synchronized(refused) { refused += a.admission }
+        call("approval.respond", JSONObject().put("session_id", session).put("prompt_id", a.prompt).put("execution_generation", a.generation).put("choice", "deny"))
+    }
+
+    private suspend fun outcome(id: String): Turn {
         val turn = turns.getOrPut(id) { CompletableDeferred() }
         done.remove(id)?.let { turn.complete(it) }
-        val answer = try { withTimeout(180_000) { turn.await() } } finally { turns.remove(id) }
-        if (lasting) store["chat_size"] = ((store["chat_size"]?.toIntOrNull() ?: 0) + text.length + answer.length + 800).toString()
-        return answer
+        var over = true
+        try {
+            return withTimeout(180_000) {
+                var t: Turn
+                do t = select {
+                    turn.onAwait { Turn.Said(it) }
+                    asks.onReceive { Turn.Asks(it) }
+                } while ((t as? Turn.Asks)?.what?.admission.let { it != null && it != id }) // asked elsewhere, and answered there
+                over = t is Turn.Said
+                t
+            }
+        } finally { if (over) turns.remove(id) }
     }
+
+    /** The apps the user connected in Hermes. Null when this Hermes has none to offer. */
+    suspend fun connected(): List<Connected>? {
+        val r = call("connectors.list", JSONObject().put("owner", JSONObject().put("type", "account")))
+        if (!r.optBoolean("available")) return null
+        val all = r.optJSONArray("connectors") ?: return null
+        return (0 until all.length()).map { all.getJSONObject(it) }.filter { it.optBoolean("enabled") && (it.optBoolean("connected") || it.optString("connection_status") in listOf("expired", "revoked", "failed")) }
+            .map { Connected(it.getString("connector"), it.optBoolean("connected")) }
+    }
+
+    /** Everything [slug] can do that isn't plainly just reading. */
+    suspend fun changes(slug: String): List<String> {
+        val all = call("connectors.tools", JSONObject().put("slug", slug).put("refresh", false)).getJSONArray("tools")
+        return (0 until all.length()).map { all.getJSONObject(it) }.filter { it.optString("facet") != "read" }.map { it.getString("slug") }
+    }
+
+    /** What an id in one of the apps stands for, if it came up in this chat. */
+    fun nameOf(id: String): String? = synchronized(names) { names[id] }
 
     fun close() {
         closed = true
@@ -471,7 +560,14 @@ class HermesChat(private val http: OkHttpClient, private val url: String, privat
             return
         }
         val p = m.optJSONObject("params") ?: return
-        if (p.optString("type") != "message.complete") return
+        when (p.optString("type")) {
+            "message.complete" -> Unit
+            "approval.request" -> return asked(p)
+            "connection.request" -> return skip(p)
+            "tool.start" -> return began(p.optJSONObject("payload") ?: return)
+            "tool.complete" -> return learn(runCatching { JSONObject(p.optJSONObject("payload")!!.getString("result")) }.getOrNull() ?: return)
+            else -> return
+        }
         val id = p.optString("admission_id")
         val payload = p.optJSONObject("payload")
         val answer = (payload?.opt("text") as? String)?.takeIf { it.isNotBlank() }
@@ -490,8 +586,63 @@ class HermesChat(private val http: OkHttpClient, private val url: String, privat
         (turns.values).forEach { it.completeExceptionally(HermesError(why)) }
     }
 
+    /** Hermes stops before it does something in an app. Anything else it might ask for, such as installing something, is refused. */
+    private fun asked(p: JSONObject) {
+        val o = p.optJSONObject("payload") ?: return
+        val raw = o.optString("command")
+        val tool = raw.substringBefore(' ')
+        val a = Approval(o.optString("prompt_id"), o.optInt("execution_generation"), p.optString("admission_id"), tool, null, raw)
+        if (kind == Kind.Apps && tool.startsWith("connectors__") && synchronized(refused) { a.admission !in refused }) {
+            // What it shows is cut off when it's long. What it began to do isn't, but that only counts if there's no doubt which one is meant.
+            val shown = runCatching { JSONObject(raw.substringAfter(' ')) }.getOrNull()
+            val full = synchronized(calls) { calls.filter { it.first == tool }.distinctBy { it.second.toString() }.singleOrNull()?.second }
+            asks.trySend(a.copy(details = shown ?: full))
+        } else quietly("approval.respond", JSONObject().put("session_id", session).put("prompt_id", a.prompt).put("execution_generation", a.generation).put("choice", "deny"))
+    }
+
+    /** Apps are connected in Hermes itself. Without this, Hermes would wait for someone to press Connect. */
+    private fun skip(p: JSONObject) {
+        val o = p.optJSONObject("payload") ?: return
+        val rows = o.optJSONArray("targets") ?: JSONArray()
+        quietly("connection.respond", JSONObject().put("owner", JSONObject().put("type", "session").put("session_id", session)).put("op_id", o.optString("op_id"))
+            .put("result", JSONObject().put("settled_by", "continue").put("targets", JSONArray((0 until rows.length()).map { JSONObject().put("name", rows.getJSONObject(it).optString("name")).put("status", "skipped") }))))
+    }
+
+    private fun quietly(method: String, params: JSONObject) {
+        socket.send(JSONObject().put("jsonrpc", "2.0").put("id", ids.incrementAndGet()).put("method", method).put("params", params).toString())
+    }
+
+    private fun began(o: JSONObject) {
+        val args = o.optJSONObject("args") ?: return
+        val all = args.optJSONArray("calls")
+        val list = if (all != null) (0 until all.length()).mapNotNull { all.optJSONObject(it) } else listOf(args)
+        synchronized(calls) {
+            list.forEach { c -> calls.addLast(c.optString("name") to (c.optJSONObject("arguments") ?: runCatching { JSONObject(c.optString("arguments")) }.getOrNull() ?: return@forEach)) }
+            while (calls.size > 20) calls.removeFirst()
+        }
+    }
+
+    /** Remembers what the ids mean: "delete event 7f3k" can't be judged by anyone, "delete Dentist, Monday 3 pm" can. */
+    private fun learn(v: Any?, deep: Int = 0) {
+        if (deep > 12) return
+        when (v) {
+            is JSONObject -> {
+                val id = listOf("id", "messageId", "threadId", "event_id", "spreadsheetId").firstNotNullOfOrNull { v.optString(it).takeIf { s -> s.length > 4 } }
+                val title = listOf("summary", "subject", "title", "name").firstNotNullOfOrNull { v.optString(it).takeIf(String::isNotBlank) }
+                if (id != null && title != null) synchronized(names) {
+                    val at = v.optJSONObject("start")?.let { s -> s.optString("dateTime").ifEmpty { s.optString("date") } }.orEmpty()
+                    val by = v.optString("sender").ifEmpty { v.optString("from") }
+                    names[id] = title.take(80) + (if (at.isEmpty()) "" else ", ${AppWords.time(at)}") + (if (by.isEmpty()) "" else ", from ${by.substringBefore(" <").trim('"').take(60)}")
+                    while (names.size > 400) names.remove(names.keys.first())
+                }
+                v.keys().forEach { k -> learn(v.opt(k), deep + 1) }
+            }
+            is JSONArray -> for (i in 0 until v.length()) learn(v.opt(i), deep + 1)
+            is String -> if (v.length > 20 && v[0] in "{[") runCatching { if (v[0] == '{') JSONObject(v) else JSONArray(v) }.getOrNull()?.let { learn(it, deep + 1) }
+        }
+    }
+
     private companion object {
-        val TOOLS = listOf("web", "memory", "session_search")
         const val LONG = 100_000 // letters, about 50 questions
     }
 }

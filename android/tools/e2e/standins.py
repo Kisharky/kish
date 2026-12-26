@@ -1,5 +1,5 @@
-"""Everything Kish talks to, in miniature, for taps.py: Hermes with its sign-in page, Spotify with its consent page, a TV that shows a
-pairing code, and a Windows laptop. They run on this computer; the emulator reaches them at 10.0.2.2."""
+"""Everything Kish talks to, in miniature, for taps.py: Hermes with its sign-in page and the apps connected in it, Spotify with its consent
+page, a TV that shows a pairing code, a Windows laptop, a light and Home Assistant. They run on this computer; the emulator reaches them at 10.0.2.2."""
 import asyncio, base64, hashlib, hmac, json, os, secrets, socket, subprocess, threading, time
 from urllib.parse import parse_qs, urlencode
 from aiohttp import web
@@ -18,6 +18,7 @@ PAGE = "<!doctype html><meta name=viewport content='width=device-width'><body st
 memories = {f"memory:{i}": t for i, t in enumerate(["Likes strong filter coffee", "Plays cricket on weekends", "The user lives in Melbourne", "Learning chess openings",
                                                      "Drives a hatchback", "Prefers short answers", "Mother speaks Kannada"])}
 chats, asked, photos = [], [], []
+kinds = {}        # each chat's tools
 refuse_calls = False
 line = None       # the open call: (data channel, replies)
 released = []
@@ -46,6 +47,28 @@ async def node(request):
 async def options(request):
     return web.json_response({"providers": [{"slug": "openai", "name": "OpenAI", "models": [f"openai/gpt-6.{i}" for i in range(12)]}, {"slug": "nous", "name": "Nous", "models": [{"id": "hermes-5"}, {"id": "hermes-5-mini"}]}]})
 
+# ---------- the user's apps in Hermes ----------
+
+connected = [("gmail", True), ("googlecalendar", True)]
+config = {}                # what Kish put in Hermes's settings
+done_in_apps = []          # what really happened in an app
+in_apps, elsewhere = [], [] # what was asked in the apps' chat, and in all others
+waiting = {}               # prompt id -> what is done after a yes
+def app_turn(q):
+    """What the apps' chat does with a question: (answer, None), or (answer after a yes, the action that waits)."""
+    if "Good morning" in q: return "The dentist is at 3 pm, and Dana wants to know if Friday works.", None
+    if "Priya" in q or "Do it again with this change" in q: return "Sent to Priya.", ("connectors__gmail__SEND_EMAIL", {"recipient_email": "priya@example.com", "subject": "Late", "body": "I'm running " + ("ten minutes late." if "change" in q else "late.")})
+    if "delete" in q.lower() or "cancel" in q.lower(): return "The dentist is off your calendar.", ("connectors__googlecalendar__DELETE_EVENT", {"calendar_id": "primary", "event_id": "ev77dentist"})
+    if "Kish stocktake" in q: return "Added the rows to Kish stocktake.", ("connectors__googlesheets__VALUES_APPEND", {"spreadsheetId": "sheet12345", "values": json.loads(q.split("plain text and numbers: ")[1].split("]].")[0] + "]]")})
+    if "Dana" in q: return "Dana asks if Friday works.", None
+    return "You have the dentist at 3 pm.", None
+
+async def settings(request):
+    if request.method == "PUT":
+        b = await request.json(); config.setdefault("approvals", {}).setdefault("tools", {}).update(b["config"]["approvals"]["tools"]); note("settings changed")
+        return web.json_response({"ok": True})
+    return web.json_response(config)
+
 def answer(q):
     if "Save this to your memory" in q:
         memories[f"memory:{len(memories) + 50}"] = q.split("tool: ")[-1].strip(); return "Saved."
@@ -53,6 +76,9 @@ def answer(q):
     if "Remind me to stretch" in q: return f"Okay.\nREMIND: {time.strftime('%Y-%m-%d %H:%M', time.localtime(time.time() + 3600))} | stretch"
     if "send a text message" in q or "Rewrite this text" in q: return '{"to": "Amma", "text": "I will be late."}'
     if "They want music" in q: return "PLAY: Kesariya - Pritam | Naatu Naatu - Rahul Sipligunj"
+    if "Stocktake. Count" in q: return 'Sure: {"items": [{"what": "Cable ties 200 mm", "count": 12, "code": "CT-200"}], "unsure": ""}'
+    if "Their morning brief, spoken" in q: return "Good morning! 24 degrees and sunny."
+    if "anything new from Dana" in q: return "APPS"
     if "Automatic note" in q: return "Keys on the kitchen table."
     if "hearing Rajkumar tonight" in q: return "Sure.\nPLAY: Rajkumar"
     if "skip the song for me" in q: return "Sure.\nMUSIC: next"
@@ -62,11 +88,29 @@ async def chat(request):
     ws = web.WebSocketResponse(max_msg_size=0); await ws.prepare(request)
     async for m in ws:
         q = json.loads(m.data); p = q.get("params", {}); r = {}
+        async def tell(kind, payload, **more): await ws.send_str(json.dumps({"jsonrpc": "2.0", "method": "event", "params": {"type": kind, **more, "payload": payload}}))
         if q["method"] in ("session.create", "session.resume"):
-            chats.append(q["method"]); r = {"session_id": p.get("session_id") or p.get("title") or f"h{len(chats)}", "info": {"launch_request": {"toolsets": ["web", "memory", "session_search"]}}, "revision": 1, "execution_generation": 1}
+            id = p.get("session_id") or p.get("title") or f"h{len(chats)}"; kinds.setdefault(id, p.get("toolsets") or ["web", "memory", "session_search"])
+            chats.append(q["method"]); r = {"session_id": id, "info": {"launch_request": {"toolsets": kinds[id]}}, "revision": 1, "execution_generation": 1}
+        if q["method"] == "connectors.list": r = {"available": True, "connectors": [{"connector": c, "enabled": True, "connected": on, "connection_status": "active" if on else "expired"} for c, on in connected]}
+        if q["method"] == "connectors.tools": r = {"tools": [{"slug": f"{p['slug'].upper()}_LOOK", "facet": "read"}, {"slug": f"{p['slug'].upper()}_WINK", "facet": "write"}]}
+        if q["method"] == "approval.respond":
+            await ws.send_str(json.dumps({"jsonrpc": "2.0", "id": q["id"], "result": {"status": "resolved", "prompt_id": p["prompt_id"]}}))
+            who, what, then = waiting.pop(p["prompt_id"])
+            if p["choice"] == "once": done_in_apps.append(what); note("app did", json.dumps(what))
+            await tell("message.complete", {"text": then if p["choice"] == "once" else "Okay, not done."}, admission_id=who); continue
+        if q["method"] == "prompt.submit" and "connections" in kinds.get(p["session_id"], []):
+            text = p.get("api_text") or p["text"]; in_apps.append(text); who = f"a{len(in_apps)}-apps"; note("asked in the apps", p["text"][:90])
+            await ws.send_str(json.dumps({"jsonrpc": "2.0", "id": q["id"], "result": {"admission_id": who}}))
+            said, what = app_turn(text.split("]\n\n")[-1] if "Kish stocktake" not in text else text)
+            await tell("tool.complete", {"result": json.dumps({"items": [{"id": "ev77dentist", "summary": "Dentist", "start": {"dateTime": "2026-12-28T15:00:00"}}, {"id": "sheet12345", "name": "Kish stocktake"}]})}, admission_id=who)
+            if what is None: await tell("message.complete", {"text": said}, admission_id=who); continue
+            await tell("tool.start", {"name": "tool_call", "args": {"calls": [{"name": what[0], "arguments": what[1]}]}}, admission_id=who)
+            waiting[f"p{len(in_apps)}"] = (who, what, said)
+            await tell("approval.request", {"kind": "approval", "prompt_id": f"p{len(in_apps)}", "execution_generation": 1, "command": f"{what[0]} {json.dumps(what[1])}", "choices": ["once", "deny"]}, admission_id=who); continue
         if q["method"] == "image.attach_bytes": photos.append(base64.b64decode(p["content_base64"])); r = {"path": "/tmp/p.jpg", "mime": "image/jpeg"}
         if q["method"] == "prompt.submit":
-            text = p.get("api_text") or p["text"]; asked.append(text); r = {"admission_id": f"a{len(asked)}"}
+            text = p.get("api_text") or p["text"]; asked.append(text); elsewhere.append(text + str(p.get("voice_context"))); r = {"admission_id": f"a{len(asked)}"}
             note("asked", p["text"][:90].replace("\n", " "), json.dumps(p.get("model_override", {})))
         await ws.send_str(json.dumps({"jsonrpc": "2.0", "id": q["id"], "result": r}))
         if "admission_id" in r: await ws.send_str(json.dumps({"jsonrpc": "2.0", "method": "event", "params": {"type": "message.complete", **r, "payload": {"text": answer(asked[-1])}}}))
@@ -234,13 +278,27 @@ def laptop():
         except Exception as e: note("pc:", type(e).__name__)
         finally: f.close(); c.close() # both, or the phone keeps waiting
 
+# ---------- a WiZ light, and Home Assistant ----------
+
+def light():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(("0.0.0.0", 38899))
+    while True:
+        b, a = s.recvfrom(2000); o = json.loads(b)
+        if o["method"] != "getPilot": note("light", json.dumps(o["params"]))
+        s.sendto(json.dumps({"method": o["method"], "env": "pro", "result": {"mac": "a8bb50aabbcc", "state": True} if o["method"] == "getPilot" else {"success": True}}).encode(), a)
+
+async def home(request):
+    if request.headers.get("authorization") != "Bearer home-token": return web.json_response({"message": "no"}, status=401)
+    if request.method == "GET": return web.json_response([{"entity_id": "switch.coffee", "state": "off", "attributes": {"friendly_name": "Coffee machine"}}, {"entity_id": "sensor.x", "state": "1"}])
+    note("home", request.path, await request.text()); return web.json_response([])
+
 # ----------
 
 loop = asyncio.new_event_loop()
 def start(folder):
     keys = os.path.join(folder, "tv")
     subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", keys + ".key", "-out", keys + ".crt", "-days", "30", "-subj", "/CN=tv"], check=True, capture_output=True)
-    for f, a in ((tls, (6467, tv_pairing, keys)), (tls, (6466, tv_remote, keys)), (laptop, ())): threading.Thread(target=f, args=a, daemon=True).start()
+    for f, a in ((tls, (6467, tv_pairing, keys)), (tls, (6466, tv_remote, keys)), (laptop, ()), (light, ())): threading.Thread(target=f, args=a, daemon=True).start()
     ok = lambda o: (lambda r: _json(o))
     async def _json(o): return web.json_response(o)
     async def up():
@@ -249,6 +307,7 @@ def start(folder):
             web.post("/api/auth/ws-ticket", ok({"ticket": "t"})), web.get("/api/ws", chat), web.get("/api/learning/graph", graph), web.route("*", "/api/learning/node", node),
             web.get("/api/audio/voice-live/status", ok({"engines": {"gpt-live": {"available": True, "model": "gpt-live-1"}}})), web.get("/api/model/info", ok({"model": "openai/gpt-6.2-sol", "provider": "nous"})),
             web.get("/api/model/options", options), web.post("/api/audio/voice-live/session", session), web.post("/api/audio/voice-live/release", release),
+            web.route("*", "/api/config", settings), web.get("/api/states", home), web.post("/api/services/{rest:.*}", home),
             web.get("/authorize", consent), web.post("/api/token", spotify_token), web.route("*", "/v1/{rest:.*}", music)])
         run = web.AppRunner(app); await run.setup(); await web.TCPSite(run, "0.0.0.0", 9130).start(); note("up")
     def forever(): asyncio.set_event_loop(loop); loop.run_until_complete(up()); loop.run_forever()

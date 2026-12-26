@@ -12,7 +12,7 @@ class WristTest {
             glasses = "82%", watching = "my bus", caption = "ನಮಸ್ಕಾರ \"guru\"", note = "Hi", timers = listOf(WristTimer(5, "10 minutes")),
             cards = listOf(WristCard("a", 1, "Text Ravi", "To Ravi", ask = WristAsk("p", WristAsk.Kind.Text, "Ravi", "Late, sorry!")),
                 WristCard("b", 2, "", "Which one", alert = true, link = true, photo = true, ask = WristAsk("q", WristAsk.Kind.Choose, "", options = listOf("Ravi A", "Ravi B"))),
-                WristCard("c", 3, "x", "y")), fresh = "a", loud = true, update = "2.4.31", updating = 40)
+                WristCard("c", 3, "x", "y", ask = WristAsk("r", WristAsk.Kind.Text, "Delete Dentist", "Delete Dentist?", title = "Delete Dentist?", verb = "Delete"))), fresh = "a", loud = true, update = "2.4.31", updating = 40, laptop = true)
         assertEquals(s, WristState.fromJson(s.toJson()))
     }
 

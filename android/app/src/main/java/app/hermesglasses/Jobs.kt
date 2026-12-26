@@ -17,11 +17,16 @@ sealed class Pending(val aloud: Boolean) {
     val at = System.currentTimeMillis()
     val id = java.util.UUID.randomUUID().toString()
     /** A button on the watch shows exactly what it does, so it stays valid longer than a spoken yes. */
-    val isOpen get() = System.currentTimeMillis() - at < 10 * 60_000
+    open val isOpen get() = System.currentTimeMillis() - at < 10 * 60_000
 
     class Text(val to: Person, val words: String, aloud: Boolean) : Pending(aloud)
     class Call(val to: Person, aloud: Boolean) : Pending(aloud)
     class Choose(val people: List<Person>, val then: suspend (Person) -> String, aloud: Boolean) : Pending(aloud)
+    /** Something in one of the user's apps. Hermes waits five minutes for the answer, and forgets it after that. */
+    class InApp(val what: Approval, val words: Ask, aloud: Boolean) : Pending(aloud) {
+        @Volatile var settled = false
+        override val isOpen get() = !settled && System.currentTimeMillis() - at < 280_000
+    }
 }
 
 /**
@@ -45,8 +50,10 @@ class Jobs(private val app: GlassesApp, private val aloud: Boolean, private val 
 
     /** A button on the watch: [yes] or no, or which one of several people. */
     suspend fun decide(p: Pending, yes: Boolean, pick: Int = -1): String {
+        if (p is Pending.InApp) { if (p.settled) return "That's already done."; p.settled = true }
         pending = null // first, so that a second tap can't send it again
         return when {
+            p is Pending.InApp -> app.apps.decide(p, yes)
             !yes -> "Okay, I won't."
             p is Pending.Choose -> p.people.getOrNull(pick)?.let { p.then(it) } ?: "Okay, I won't."
             else -> carryOut(p)
@@ -57,20 +64,27 @@ class Jobs(private val app: GlassesApp, private val aloud: Boolean, private val 
     suspend fun change(p: Pending.Text, said: String): String =
         readBack(p.to, draft("Rewrite this text message to ${p.to.name}: \"${p.words}\". The change they want: \"$said\"").second)
 
+    suspend fun change(p: Pending.InApp, said: String): String { p.settled = true; pending = null; return app.apps.change(p, said) }
+
     private fun carryOut(p: Pending): String = when (p) {
         is Pending.Text -> { phone.text(p.to.number, p.words); Diag.log("text sent"); "Sent to ${p.to.name}." }
         is Pending.Call -> { endThen { phone.call(p.to.number) }; "Calling ${p.to.name}." }
-        is Pending.Choose -> error("needs a choice")
+        is Pending.Choose, is Pending.InApp -> error("needs more than a yes")
     }
 
     /** Deals with the reply to "Send it?". Null when the user has moved on to something else. */
     suspend fun reply(said: String): String? {
         val p = pending?.takeIf { waitingForYes } ?: return null
         if (said.isBlank()) return null // silence is neither a yes nor a change of subject
-        val answer = Skills.yesNo(said)
+        val answer = Skills.yesNo(said) ?: if (p is Pending.InApp && Regex("(?:yes |ok |okay )?${p.words.verb.lowercase()} (?:it|that)").matches(said.lowercase().trim().trimEnd('.', '!'))) true else null
         if (answer == false) { pending = null; return "Okay, I won't." }
         return when (p) {
             is Pending.Text -> when {
+                answer == true -> decide(p, yes = true)
+                Skills.isEdit(said) -> change(p, said)
+                else -> { pending = null; null }
+            }
+            is Pending.InApp -> when {
                 answer == true -> decide(p, yes = true)
                 Skills.isEdit(said) -> change(p, said)
                 else -> { pending = null; null }
@@ -104,6 +118,7 @@ class Jobs(private val app: GlassesApp, private val aloud: Boolean, private val 
         }
         Skill.Recall -> recall(question)
         is Skill.Screen -> screen(skill)
+        is Skill.Slides -> slides(app, skill.act)
         else -> error("not an errand: $skill")
     }
 
@@ -224,6 +239,15 @@ class Jobs(private val app: GlassesApp, private val aloud: Boolean, private val 
     }
 
     companion object {
+        /** What a presentation remote does, through Kish for PC. */
+        suspend fun slides(app: GlassesApp, act: SlideAct): String {
+            val pc = app.settings.laptop() ?: return "Your laptop isn't connected yet. You can pair it in Devices."
+            return try {
+                pc.send(JSONObject().put("do", "slide").put("to", act.name))
+                when (act) { SlideAct.Next -> "Next slide."; SlideAct.Back -> "Back one slide."; SlideAct.Start -> "The slides are on."; SlideAct.End -> "The slides are off." }
+            } catch (e: LaptopError) { if ("does not know" in e.message!!) "For slides, download the new Kish for PC once and start that one." else e.message!! }
+        }
+
         private val http = OkHttpClient()
         private const val MARKS = Reminder.MARKS
         private val LINK = Regex("(?m)^$MARKS*LINK:$MARKS*(https://[^\\s)\\]>*]+).*$")

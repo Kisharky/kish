@@ -104,6 +104,10 @@
         <receiver android:name=".StartedReceiver" android:exported="false">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
         </receiver>
+        <!-- Hands a stocktake to the app the user picks, and nothing else. -->
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.share" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/share" />
+        </provider>
         <service android:name=".UpdateJob" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name="app.hermesglasses.wrist.InstallResult" android:exported="false" />
         <receiver android:name=".UpdatedReceiver" android:exported="false">

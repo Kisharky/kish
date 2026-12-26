@@ -22,6 +22,9 @@ class LaptopTest {
         assertEquals("opened", r.getString("done"))
         assertTrue("the window wasn't found and placed", r.getBoolean("placed"))
         assertEquals("pressed", pc.send(JSONObject().put("do", "key").put("key", "Mute")).getString("done"))
+        for (to in listOf("Next", "Back", "End")) assertEquals("slide", pc.send(JSONObject().put("do", "slide").put("to", to)).getString("done"))
+        try { pc.send(JSONObject().put("do", "slide").put("to", "Start")); fail("pressed F5 on a web page") } catch (e: LaptopError) { assertTrue(e.message, "Open your slides" in e.message!!) }
+        try { pc.send(JSONObject().put("do", "slide").put("to", "Shutdown")); fail("did it") } catch (e: LaptopError) { assertTrue(e.message, "Unknown slide" in e.message!!) }
         for (bad in listOf("file:///C:/Windows/notepad.exe", "http://example.com", "C:\\Windows\\notepad.exe")) {
             try { pc.send(JSONObject().put("do", "open").put("url", bad)); fail("opened $bad") } catch (e: LaptopError) { assertTrue(e.message!!.contains("Only web pages")) }
         }

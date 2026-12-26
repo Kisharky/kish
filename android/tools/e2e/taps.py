@@ -440,6 +440,23 @@ def no_restart():
     check("Kish isn't started again", not logged("screen opened", m, 1)); check("still on Devices", look("Hands-free"))
 step(no_restart)
 
+def setup_check():
+    "Devices: the setup check"
+    tab("Devices"); to_top(); tap("Check everything"); check("it says what to fix", sees("/^\\d to fix$/", 60)); shot("setup check"); guide("check", "Check again")
+    check("Hermes and the voice are fine", look("Awake and signed in") and look("gpt-live-1")); check("no glasses is explained", look("/Put them on/"))
+    check("music and maps need the phone's setting", look("/switch on Appear on top/")); tap("Open the setting"); time.sleep(1.5); check("its button opens that", not in_kish(), front()); sh("input keyevent KEYCODE_BACK"); time.sleep(1.5)
+    if not in_kish(): start(); tab("Devices")
+    to_top(); check("it looks again by itself afterwards", sees("/^\\d to fix$/", 60)); check("the apps are found too", look("Gmail, Google Calendar"))
+    tap("Turn it on"); check("Hands-free can be switched on from there", pref("wake") == "true" and reaches("Resting|Waiting", 30), (pref("wake"), phase())); touch(switch("Hands-free")); check("and off again", reaches("Off|Ready", 15), phase())
+step(setup_check)
+
+def your_apps():
+    "Devices: the apps connected in Hermes"
+    tab("Devices"); check("Hermes was told to ask first", any(v == "ask" and "send_" in k for k, v in S.config.get("approvals", {}).get("tools", {}).items()) and "connectors__gmail__*WINK" in S.config["approvals"]["tools"], S.config)
+    check("reading isn't in that", not any("LOOK" in k for k in S.config["approvals"]["tools"])); tap("Find my apps"); check("they're listed", sees("2 connected", 15)); guide("apps", "Connectors")
+    tap("Connectors"); time.sleep(3); check("Connectors opens the page in the browser", not in_kish(), front()); start()
+step(your_apps)
+
 def small_things():
     "Devices: watch, phone, calls and texts, songs, updates"
     tab("Devices"); to_top()
@@ -601,6 +618,64 @@ def other_requests():
     said("the next turn", wrist.ask("what's the next turn?"), r"\d+ min, .*arriving"); said("how long left", wrist.ask("how long left?"), r"\d+ min"); said("stopping", wrist.ask("stop navigation"), "the directions are off")
     time.sleep(3); check("Google Maps really stops", not [l for l in sh("dumpsys notification").splitlines() if "NotificationRecord(" in l and f"pkg={MAPS}" in l]); start()
 step(other_requests)
+
+def in_your_apps():
+    "email and calendar: reading, and asking before anything changes"
+    said("tomorrow", wrist.ask("What's on tomorrow?"), "dentist at 3 pm"); said("the same in Kannada", wrist.ask("ನಾಳೆ ಏನಿದೆ?"), "dentist at 3 pm")
+    said("the main chat passes it on", wrist.ask("Is there anything new from Dana"), "Dana asks if Friday works")
+    c = wrist.ask("Email Priya that I'm running late"); a = c.get("ask") or {}
+    check("an email asks first, with its exact words", a.get("title") == "Email to priya@example.com?" and a.get("verb") == "Send" and "Subject: Late" in a.get("words", "") and "I'm running late." in a["words"], c); check("nothing was sent yet", not S.done_in_apps, S.done_in_apps)
+    old = a.get("id"); wrist.send("Change", old, "say ten minutes")
+    for _ in range(60):
+        time.sleep(0.4); a = wrist.card().get("ask") or {}
+        if a.get("id") not in (None, old): break
+    check("Change asks again with the new words", "ten minutes late" in a.get("words", ""), wrist.card()); check("still nothing sent", not S.done_in_apps, S.done_in_apps)
+    n = wrist.card().get("id"); wrist.send("Yes", a.get("id", ""))
+    for _ in range(40):
+        time.sleep(0.4)
+        if wrist.card().get("id") != n: break
+    check("Send sends exactly that, once", [d[1]["body"] for d in S.done_in_apps] == ["I'm running ten minutes late."], S.done_in_apps); said("and says so", wrist.card(), "Sent to Priya")
+    c = wrist.ask("Cancel my dentist appointment"); a = c.get("ask") or {}; check("deleting names the event", a.get("title") == "Delete Dentist, Mon 28 Dec, 3:00 pm?" and a.get("verb") == "Delete", c); wrist.send("No", a.get("id", "")); time.sleep(1.5); check("Cancel leaves it", len(S.done_in_apps) == 1, S.done_in_apps)
+    wrist.ask("Cancel my dentist appointment") # left waiting: the next question has to get through all the same
+    said("good morning", wrist.ask("Good morning"), "24 degrees and sunny. The dentist is at 3 pm"); check("nothing from the apps reaches the chat that can use the web", not any("dentist" in q.lower() and "cancel my dentist" not in q.lower() or "Friday works" in q for q in S.elsewhere), [q[-300:] for q in S.elsewhere if "dentist" in q.lower()][:2])
+    tab("Home"); to_top(); n = len(S.done_in_apps); tap("Talk to Kish"); reaches("Talking", 45); r = S.call("Email Priya that I'm running late"); check("by voice it's read out first", r.startswith("Email to priya@example.com. Subject: Late") and r.endswith("Shall I send it?") and len(S.done_in_apps) == n, r)
+    r = S.call("Yes, send it"); check("and goes after a spoken yes", r == "Sent to Priya." and len(S.done_in_apps) == n + 1, (r, S.done_in_apps[n:]))
+    r = S.call("Email Priya that I'm running late"); r = S.call("No"); check("a spoken no stops it", r == "Okay, I won't." and len(S.done_in_apps) == n + 1, (r, S.done_in_apps[n:]))
+    if find("Stop"): touch(find("Stop"))
+    reaches("Off|Ready", 40)
+step(in_your_apps)
+
+def stocktake():
+    "a stocktake by looking"
+    said("count these", wrist.ask("Count these"), "12 × Cable ties 200 mm. Logged. Code CT-200"); said("a correction", wrist.ask("Make it 14"), "14 × Cable ties"); said("ಎಣಿಸು counts too", wrist.ask("ಇದನ್ನ ಎಣಿಸು"), "12 × Cable ties"); said("undo", wrist.ask("Undo"), "Removed Cable ties")
+    tab("Memory"); to_top(); check("the list is in Memory", look("Counted by looking") and look("14")); shot("stocktake"); guide("stock", "Share as a file"); tap("Share as a file"); time.sleep(2); check("sharing opens the phone's own list of apps", not in_kish() or sees("/Stocktake|Share the stocktake/", 3), front()); sh("input keyevent KEYCODE_BACK"); time.sleep(1); start()
+    c = wrist.ask("Put the stocktake in my Google Sheet"); a = c.get("ask") or {}; check("the sheet asks first and shows the rows", "Kish stocktake" in a.get("words", "") and "Cable ties 200 mm, 14, CT-200" in a["words"], c); n = len(S.done_in_apps); wrist.send("Yes", a.get("id", "")); time.sleep(3); check("then they're added", len(S.done_in_apps) == n + 1, S.done_in_apps[-1:])
+    said("sharing by voice", wrist.ask("Share the stocktake"), "It's on your phone"); check("leaves a notification", "Share the stocktake" in sh("dumpsys notification --noredact"))
+    tab("Memory"); to_top(); tap("Remove this line"); check("a line can be removed", sees("/^Look at a shelf or a label/", 6)); wrist.ask("Count these"); time.sleep(1); tap("Start over"); check("starting over asks first", sees("Sure? Tap again")); tap("Sure? Tap again"); check("the list is empty", look("/^Look at a shelf or a label/"))
+step(stocktake)
+
+def slides():
+    "slides on the laptop"
+    for words, to in (("Next slide", "Next"), ("ಹಿಂದಿನ ಸ್ಲೈಡ್", "Back"), ("Start the presentation", "Start"), ("End the slideshow", "End")):
+        t = time.time(); wrist.ask(words); check(f"{words}: {to}", S.seen(f'"to":"{to}"', t), [w for a, w in S.log if a >= t][:3])
+    t = time.time(); wrist.send("Slide", text="Next"); time.sleep(1.5); check("the watch's button moves them too", S.seen('"to":"Next"', t)); check("the watch knows there's a laptop", wrist.state.get("laptop") is True, wrist.state.get("laptop"))
+step(slides)
+
+def lights():
+    "Devices: lights and plugs"
+    said("no lights yet", wrist.ask("Turn off the bedroom light"), "No lights or plugs are set up"); start("--es", "lights", "10.0.2.2"); tab("Devices"); tap("Find my lights"); check("a light on the Wi-Fi is found", sees("Found 1.*", 20)); guide("lights", "Find my lights")
+    tap("Rename"); field("Light 1", "Bedroom lamp"); tap("Name it"); check("it has its new name", look("Bedroom lamp"))
+    for words, want in (("Turn off the bedroom light", '"state": false'), ("ಲೈಟ್ ಆನ್ ಮಾಡು", '"state": true'), ("Dim the bedroom lamp to 30 percent", '"dimming": 30')):
+        t = time.time(); c = wrist.ask(words); check(words, S.seen(want, t), (c.get("text"), [w for a, w in S.log if a >= t]))
+    tab("Devices"); tap("Use Home Assistant"); field("Home Assistant address", "10.0.2.2:9130"); field("Access token", "wrong"); tap("Connect Home Assistant"); check("a wrong token is explained", sees("/didn't accept the token/", 15)); field("Access token", "home-token"); tap("Connect Home Assistant"); check("Home Assistant connects", sees("/has 1 lights and plugs/", 15))
+    t = time.time(); said("a plug by its own name", wrist.ask("Turn on the coffee machine"), "Coffee machine on"); check("it's told", S.seen("switch.coffee", t)); tab("Devices"); tap("Forget these lights"); check("forgetting asks first", sees("Sure? Tap again")); tap("Sure? Tap again"); check("they're gone", look("None yet"))
+step(lights)
+
+def after_a_restart():
+    "the phone restarts"
+    m = mark(); sh(f"am broadcast -a android.intent.action.BOOT_COMPLETED -n {PKG}/.StartedReceiver"); check("Kish notices", logged("the phone restarted", m, 15)); n = sh("dumpsys notification --noredact"); check("a notification says what to do", "Tap once to wake Kish" in n)
+    start(); time.sleep(2); check("it goes away once Kish is open", "Tap once to wake Kish" not in sh("dumpsys notification --noredact"))
+step(after_a_restart)
 
 def seen_and_reminders():
     "Memory: reminders and what was seen"

@@ -20,7 +20,8 @@ object Paths {
 }
 
 /** Something that needs a yes: a text to send, a call to make, or a choice between [options]. */
-data class WristAsk(val id: String, val kind: Kind, val to: String, val words: String = "", val options: List<String> = emptyList()) {
+data class WristAsk(val id: String, val kind: Kind, val to: String, val words: String = "", val options: List<String> = emptyList(),
+                    /** For anything that isn't a plain text or call: what to put above it, and on the button. */ val title: String = "", val verb: String = "") {
     enum class Kind { Text, Call, Choose }
 }
 
@@ -56,10 +57,12 @@ data class WristState(
     /** A newer watch app that can be installed, by its name, and how much of it has arrived in percent (-1: not started). */
     val update: String = "",
     val updating: Int = -1,
+    /** Whether a laptop is paired, so slides can be moved from the wrist. */
+    val laptop: Boolean = false,
 ) {
     fun toJson(): String = JSONObject().put("phase", phase).put("inCall", inCall).put("button", button).put("canTalk", canTalk).put("busy", busy).put("handsFree", handsFree)
         .put("phrase", phrase).put("mode", mode).put("modes", JSONArray(modes)).put("glasses", glasses).put("watching", watching)
-        .put("caption", caption).put("note", note).put("fresh", fresh).put("loud", loud).put("update", update).put("updating", updating)
+        .put("caption", caption).put("note", note).put("fresh", fresh).put("loud", loud).put("update", update).put("updating", updating).put("laptop", laptop)
         .put("timers", JSONArray(timers.map { JSONObject().put("at", it.at).put("label", it.label) }))
         .put("cards", JSONArray(cards.map(::card))).toString()
 
@@ -76,7 +79,7 @@ data class WristState(
     companion object {
         private fun card(c: WristCard) = JSONObject().put("id", c.id).put("at", c.at).put("asked", c.asked).put("text", c.text).put("alert", c.alert)
             .put("link", c.link).put("photo", c.photo).apply {
-                c.ask?.let { a -> put("ask", JSONObject().put("id", a.id).put("kind", a.kind.name).put("to", a.to).put("words", a.words).put("options", JSONArray(a.options))) }
+                c.ask?.let { a -> put("ask", JSONObject().put("id", a.id).put("kind", a.kind.name).put("to", a.to).put("words", a.words).put("options", JSONArray(a.options)).put("title", a.title).put("verb", a.verb)) }
             }
 
         fun fromJson(text: String): WristState {
@@ -89,11 +92,11 @@ data class WristState(
                 cards = objects(o.optJSONArray("cards")).map { c ->
                     WristCard(c.getString("id"), c.optLong("at"), c.optString("asked"), c.optString("text"), c.optBoolean("alert"), c.optBoolean("link"), c.optBoolean("photo"),
                         c.optJSONObject("ask")?.let { a ->
-                            WristAsk(a.getString("id"), WristAsk.Kind.valueOf(a.getString("kind")), a.optString("to"), a.optString("words"), strings(a.optJSONArray("options")))
+                            WristAsk(a.getString("id"), WristAsk.Kind.valueOf(a.getString("kind")), a.optString("to"), a.optString("words"), strings(a.optJSONArray("options")), a.optString("title"), a.optString("verb"))
                         })
                 },
                 fresh = o.optString("fresh"), loud = o.optBoolean("loud"),
-                update = o.optString("update"), updating = o.optInt("updating", -1),
+                update = o.optString("update"), updating = o.optInt("updating", -1), laptop = o.optBoolean("laptop"),
             )
         }
 
@@ -105,7 +108,7 @@ data class WristState(
 /** A button on the watch. */
 data class WristDo(val act: Act, val id: String = "", val text: String = "", /** The watch app's version. */ val version: Int = 0) {
     /** [LookForUpdate] asks GitHub now, [Update] fetches what was found. [Hello] is sent while Kish is on the watch's screen, [Bye] when it leaves: in between the phone sends every change. */
-    enum class Act { Hello, Bye, Talk, Hold, Release, Listen, Stop, Ask, Look, Yes, No, Pick, Change, Open, Mode, CancelTimers, StopWatching, LookForUpdate, Update }
+    enum class Act { Hello, Bye, Talk, Hold, Release, Listen, Stop, Ask, Look, Yes, No, Pick, Change, Open, Mode, CancelTimers, StopWatching, LookForUpdate, Update, Slide }
 
     fun toJson(): String = JSONObject().put("act", act.name).put("id", id).put("text", text).put("version", version).toString()
 

@@ -321,6 +321,7 @@ class LiveCall(
                 // The voice sometimes answers a bare "yes" itself instead of handing it over.
                 val said = utterance.toString().trim()
                 val reply = asking.withLock { answers.confirm(said) } ?: return@launch
+                if (answers.apart) secret = true
                 utterance.clear()
                 unasked.clear()
                 settledAt = now()
@@ -350,7 +351,7 @@ class LiveCall(
             val began = now()
             val reply = asking.withLock {
                 try {
-                    answers.confirm(last.ifEmpty { question }) ?: reply(question, Skills.parse(last.ifEmpty { question }, settings.mode.value))
+                    answers.confirm(last.ifEmpty { question })?.also { if (answers.apart) secret = true } ?: reply(question, Skills.parse(last.ifEmpty { question }, settings.mode.value))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -452,7 +453,7 @@ class LiveCall(
             val reply = if (question.isEmpty() && sounds.isEmpty()) { app.desk.tell("I didn't hear anything."); "" } else asking.withLock {
                 try {
                     if (question.isEmpty()) answers.reply("What was that sound?", null, Briefing.sound(sounds))
-                    else answers.confirm(question) ?: reply(question, Skills.parse(question, settings.mode.value), Briefing.heard(sounds))
+                    else answers.confirm(question)?.also { if (answers.apart) secret = true } ?: reply(question, Skills.parse(question, settings.mode.value), Briefing.heard(sounds))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -484,7 +485,7 @@ class LiveCall(
 
     /** Two things only a call can do; everything else is the same wherever it was asked. */
     private suspend fun reply(question: String, skill: Skill?, note: String = ""): String = answers.reply(question, skill, note).also {
-        if (skill is Skill.Play || skill is Skill.Music || skill == Skill.Song) secret = true
+        if (skill is Skill.Play || skill is Skill.Music || skill == Skill.Song || answers.apart) secret = true
         when (skill) {
             Skill.Goodbye -> scope.launch { delay(2_500); end() }
             is Skill.SwitchMode -> scope.launch { delay(3_000); end(End(again = !button)) }
@@ -493,7 +494,7 @@ class LiveCall(
     } + if (skill is Skill.SwitchMode) " One moment." else ""
 
     /** Something was decided on the watch: say how it went. */
-    fun tell(text: String) { scope.launch { if (!ended.get()) { say(null, text); quietAt = now() + text.length * 70L } } }
+    fun tell(text: String, apart: Boolean = false) { scope.launch { if (!ended.get()) { if (apart) secret = true; say(null, text); quietAt = now() + text.length * 70L } } }
 
     /** Hangs up once the answer has been spoken, and then does something. */
     fun endThen(then: () -> Unit) {
@@ -505,7 +506,7 @@ class LiveCall(
         }
     }
 
-    /** What Spotify has or plays may not be passed to an AI, so it's left out of what is carried over. */
+    /** What Spotify has or plays may not be passed to an AI, and what is in the user's email and calendar stays apart: both are left out of what is carried over. */
     private var secret = false
 
     private fun note(who: String, text: String) {
@@ -590,7 +591,7 @@ object Briefing {
         "The user is wearing smart glasses with a camera and talks to you hands-free. You can see through the glasses: when they ask about " +
             "something in front of them, hand it to Hermes like any other request. Never say you can't see.",
         "These are requests too, always hand them over: timers, reminders, alarms, anything they want remembered, anything about what was said before (Hermes remembers it, you don't), music (play, pause, next, louder, playlists), directions, calls, texts, bookings, naming a song, watching for something, " +
-            "where they left things, the TV, the laptop or a screen, and changing mode ('cooking mode', 'chess mode').",
+            "where they left things, their email, calendar, files and sheets, 'good morning' (they want their morning brief), counting or logging things for a stocktake, slides, lights and plugs, a setup check, the TV, the laptop or a screen, and changing mode ('cooking mode', 'chess mode').",
         "When Hermes's answer ends by asking for a yes or a choice, hand over whatever the user says next, even a single word. Never say something was sent or done unless Hermes said so.",
         "Keep everything short. When the user says goodbye, answer with one word.",
         settings.language.value.voice, settings.mode.value.briefing,

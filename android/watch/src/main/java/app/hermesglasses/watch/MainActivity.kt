@@ -21,10 +21,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.input.RemoteInputIntentHelper
+import app.hermesglasses.wrist.Flicks
 import app.hermesglasses.wrist.SelfUpdate
 import app.hermesglasses.wrist.Shakes
 import app.hermesglasses.wrist.WristDo
 import app.hermesglasses.wrist.WristDo.Act
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -34,6 +36,7 @@ sealed interface Page {
     data object Modes : Page
     data class Answer(val id: String) : Page
     data object Update : Page
+    data object Slides : Page
 }
 
 class MainActivity : ComponentActivity() {
@@ -43,6 +46,11 @@ class MainActivity : ComponentActivity() {
     var listenOnOpen by mutableStateOf(true); private set
     /** The microphone button is being held. */
     var holding by mutableStateOf(false); private set
+    /** A text or something else on the screen that a double twist of the wrist agrees to, and when that happens. Until then it can be stopped. */
+    var agreeing by mutableStateOf<String?>(null); private set
+    private var agree: Job? = null
+    /** What waits for a yes on the page that is open, and since when it can be read there. */
+    private var shown = "" to 0L
     private var typed: (String) -> Unit = {}
 
     private val input = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -66,6 +74,7 @@ class MainActivity : ComponentActivity() {
                     while (true) { press(Act.Hello); delay(if (Phone.lost.value) 5_000 else 60_000) }
                 } finally {
                     feel(false)
+                    stopAgreeing() // never for something that isn't on the screen any more
                     hold(false)
                     Phone.onScreen = false
                     press(Act.Bye)
@@ -116,11 +125,34 @@ class MainActivity : ComponentActivity() {
     // ---------- shaking the wrist twice ----------
 
     private val shakes = Shakes()
+    private val flicks = Flicks()
+
+    /** Called by the page that shows the whole of what waits for a yes, and with "" when it's left. */
+    fun showing(id: String) { if (id != shown.first) { shown = id to SystemClock.elapsedRealtime(); stopAgreeing() } }
+
+    /** Three seconds in which a mistake can still be stopped, by a tap or by twisting again. */
+    private fun startAgreeing(id: String) {
+        agree?.cancel()
+        agreeing = id
+        agree = lifecycleScope.launch {
+            repeat(3) { delay(1_000); Alerts.buzz(this@MainActivity, strong = false) }
+            agreeing = null
+            press(Act.Yes, id)
+        }
+    }
+    fun stopAgreeing() { agree?.cancel(); agree = null; agreeing = null }
+
+    fun slide(to: String) { Alerts.buzz(this, strong = false); press(Act.Slide, text = to) }
     private val gyro = object : SensorEventListener {
         override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
         override fun onSensorChanged(e: SensorEvent) {
-            if (holding || !shakes.turn(SystemClock.elapsedRealtime(), e.values[0], e.values[1], e.values[2])) return
+            val now = SystemClock.elapsedRealtime()
+            if (page == Page.Slides) { if (flicks.turn(now, e.values[0], e.values[1], e.values[2])) slide("Next"); return }
+            if (holding || !shakes.turn(now, e.values[0], e.values[1], e.values[2])) return
             Alerts.buzz(this@MainActivity, strong = false)
+            if (agreeing != null) return stopAgreeing()
+            val (id, since) = shown
+            if (id.isNotEmpty()) { if (now - since > READ_MS) startAgreeing(id); return } // something waits for a yes here, so this isn't about listening
             page = Page.Home
             press(Act.Listen)
         }
@@ -134,6 +166,8 @@ class MainActivity : ComponentActivity() {
         shakes.rest(SystemClock.elapsedRealtime(), 2_000)
         sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)?.let { sensors.registerListener(gyro, it, SensorManager.SENSOR_DELAY_GAME) }
     }
+
+    private companion object { const val READ_MS = 1_500L }
 
     /** The watch's own keyboard and dictation. */
     fun type(label: String, then: (String) -> Unit) {

@@ -51,7 +51,19 @@ sealed interface Skill {
     data object RememberThis : Skill
     data object Recall : Skill
     data class Screen(val act: ScreenAct, val what: String, val where: Where) : Skill
+    /** Weather, calendar, reminders and the emails that matter. */
+    data object Morning : Skill
+    /** Something for Gmail, Calendar, Sheets or another app connected in Hermes. */
+    data object Apps : Skill
+    data class Stocktake(val act: StockAct, val count: Int = 0) : Skill
+    data class Slides(val act: SlideAct) : Skill
+    /** [what]: which light or plug, as it was said. [on] is null when only the brightness changes. */
+    data class Light(val what: String, val on: Boolean?, val percent: Int? = null) : Skill
+    data object SetupCheck : Skill
 }
+
+enum class StockAct { Count, Log, Undo, Fix, Total, Sheet, Share, Clear }
+enum class SlideAct { Next, Back, Start, End }
 
 enum class TvAction { VolumeUp, VolumeDown, Mute, On, Off, PlayPause, Home, Back, Play, OpenApp, Hdmi, Console }
 enum class ScreenAct { Play, Show, Pause, Louder, Quieter, Mute }
@@ -65,7 +77,9 @@ object Skills {
         // "Play knight f3" is a move, and "skip this one" a question or a step: there, music has to be mentioned.
         val elsewhere = mode in listOf(Mode.Games, Mode.Cooking, Mode.Interview, Mode.Fitness, Mode.Coding) && (skill is Skill.Play || skill is Skill.Music) &&
             !ABOUT_MUSIC.containsMatchIn(said.lowercase())
-        return skill.takeIf { (mode != Mode.Translator || explicit) && !elsewhere }
+        // "I planned the meetings" is an answer in a practice interview, not a question about the calendar.
+        val told = mode == Mode.Interview && (skill == Skill.Apps || skill is Skill.Stocktake || skill is Skill.Light)
+        return skill.takeIf { (mode != Mode.Translator || explicit) && !elsewhere && !told }
     }
 
     private val ABOUT_MUSIC = Regex("song|music|track|album|playlist|artist|spotify|podcast|volume|loud|quiet|tune|haadu|hadu|gaan|ಹಾಡು|ಮ್ಯೂಸಿಕ್|ಸಾಂಗ್|ವಾಲ್ಯೂಮ್|ಸೌಂಡ್|गान|म्यूजिक")
@@ -80,6 +94,12 @@ object Skills {
         if (CANCEL_TIMER.containsMatchIn(t)) return Skill.CancelTimers
         if (TIME_LEFT.containsMatchIn(t)) return Skill.TimeLeft
         timer(t)?.let { return Skill.Timer(it) }
+        val plain = t.replace(Regex(ASKED), "").replace(Regex(" (?:please|now|guru|maga|bro|for me)$"), "").trim()
+        if (MORNING.matches(plain)) return Skill.Morning
+        if (CHECK.matches(plain)) return Skill.SetupCheck
+        SLIDES.firstOrNull { it.second.containsMatchIn(plain) }?.let { return Skill.Slides(it.first) }
+        stock(plain)?.let { return it }
+        light(plain)?.let { return it }
         if (STOP_WATCH.containsMatchIn(t)) return Skill.StopWatching
         val spotify = t.replace(SPOTIFY, "spotify")
         val bare = spotify.replace(ON_SPOTIFY, " ").replace(Regex("\\s+"), " ").trim().ifEmpty { spotify }
@@ -91,14 +111,81 @@ object Skills {
         screen(t)?.let { return it }
         tv(t)?.let { return it }
         if (Regex("\\b(?:need|get|send) (?:me )?(?:an ambulance|the police|the fire brigade)\\b").containsMatchIn(t)) return Skill.Call("an ambulance")
-        if (BOOK.containsMatchIn(t)) return Skill.Book
+        if (BOOK.containsMatchIn(t)) return if (Regex("\\b(?:meeting|calendar)\\b").containsMatchIn(t)) Skill.Apps else Skill.Book
         call(t)?.let { return it }
         message(t, said)?.let { return it }
         navigate(t)?.let { return it }
+        if (apps(t)) return Skill.Apps
         play(bare, onSpotify = bare != spotify)?.let { return it }
         if (LOOK.any { it.containsMatchIn(t) }) return Skill.Look
         return null
     }
+
+    private const val DAY = "(?:today|tonight|tomorrow|this (?:week|weekend|morning|afternoon|evening)|next week|(?:on )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)"
+    private val MORNING = Regex("(?:a very )?(?:good morning|morning|gm|shubhodaya|subhodaya|shubh prabhat|suprabhat|ಶುಭೋದಯ|ಗುಡ್ ?ಮಾರ್ನಿಂಗ್|ಶುಭ ಮುಂಜಾನೆ|शुभ ?प्रभात|सुप्रभात|गुड ?मॉर्निंग)(?: $NAMES| guru| maga| everyone| ಕಿಶ್| ಗುರು| किश)?|" +
+        "(?:give me |read me |tell me |what(?:'s| is) )?(?:my |the )?(?:morning|daily) (?:brief|briefing|update|report)|brief me(?: for (?:the day|today))?")
+    private val CHECK = Regex("(?:run (?:a |the )?)?(?:setup|set up|system|self) check(?: up)?|check (?:yourself|everything|your ?self|the setup|your setup|that everything works)|is everything (?:working|okay|ok|connected|set up|fine)|" +
+        "(?:ಸೆಟಪ್|ಸೆಟ್ ಅಪ್|setup) (?:ಚೆಕ್|check) (?:ಮಾಡು|ಮಾಡಿ|maadu|maadi|madu|madi)|ಎಲ್ಲಾ? ಸರಿ ?(?:ಇದ್ಯಾ|ಇದೆಯಾ|ಆಗಿದ್ಯಾ)|(?:सेटअप|सेट अप) चेक(?: करो)?|सब (?:कुछ )?ठीक है क्या")
+    private val SLIDES = listOf(
+        SlideAct.Next to "^(?:go to |move to |show |on to )?(?:the )?next slide$|^slide (?:next|munde|forward)$|^(?:munde|mundina|next|agli|agla) slide(?: (?:haaku|haaki|hogu|hogi|maadu|maadi|madi|torsu|dikhao|karo))?$|(?:ಮುಂದಿನ|ನೆಕ್ಸ್ಟ್|next) (?:ಸ್ಲೈಡ್|ಸ್ಲೈಡು)|(?:ಸ್ಲೈಡ್|slide) (?:ಮುಂದೆ|ಮುಂದಕ್ಕೆ)|(?:अगली|अगला|नेक्स्ट) स्लाइड",
+        SlideAct.Back to "^(?:go to |go back to |show )?(?:the )?previous slide$|^(?:go )?back (?:a|one) slide$|^(?:go )?back to the (?:last|previous) slide$|^slide back$|^(?:hindina|pichli) slide(?: \\S+)?$|(?:ಹಿಂದಿನ|ಪ್ರೀವಿಯಸ್) (?:ಸ್ಲೈಡ್|ಸ್ಲೈಡು)|(?:ಸ್ಲೈಡ್|slide) (?:ಹಿಂದೆ|ಹಿಂದಕ್ಕೆ)|पिछली स्लाइड",
+        SlideAct.Start to "^(?:start|begin|open|run) (?:the |my )?(?:slide ?show|slides|presentation)$|^(?:slide ?show|presentation) (?:shuru|start) (?:maadu|maadi|madi|karo)$|(?:ಪ್ರೆಸೆಂಟೇ[ಶಷ]ನ್|ಸ್ಲೈಡ್ ?ಶೋ) (?:ಶುರು|ಸ್ಟಾರ್ಟ್)|(?:प्रेजेंटेशन|स्लाइड ?शो) (?:शुरू|स्टार्ट)",
+        SlideAct.End to "^(?:stop|end|exit|close|finish) (?:the |my )?(?:slide ?show|slides|presentation)$|(?:ಪ್ರೆಸೆಂಟೇ[ಶಷ]ನ್|ಸ್ಲೈಡ್ ?ಶೋ) (?:ನಿಲ್ಲಿಸ|ಮುಗಿಸ|ಸ್ಟಾಪ್|ಕ್ಲೋಸ್)|(?:प्रेजेंटेशन|स्लाइड ?शो) (?:बंद|खत्म)",
+    ).map { it.first to Regex(it.second) }
+
+    private const val STOCK = "(?:the |my |this |that )?(?:stock ?take|stock ?taking|stock ?list|stock ?count|inventory)"
+    private val STOCKTAKE = listOf(
+        StockAct.Sheet to "(?:put|send|save|add|export|copy|write|move) $STOCK (?:in|to|into|on|onto) .*(?:sheets?|spreadsheet|google)|(?:ಸ್ಟಾಕ್|stock).*(?:ಶೀಟ್|sheet).*(?:ಹಾಕ|ಸೇವ್|haak|save).*|(?:स्टॉक|stock).*(?:शीट|sheet).*(?:डाल|सेव|daal).*",
+        StockAct.Share to "(?:share|send|export|download) (?:me )?$STOCK(?: list| as .*)?|(?:ಸ್ಟಾಕ್|stock) (?:ಶೇರ್|ಕಳಿಸ|share|kalis).*",
+        StockAct.Clear to "(?:start|begin) (?:a |the )?new (?:stock ?take|stock ?list|inventory)|new stock ?take|(?:clear|reset|empty|wipe) $STOCK",
+        StockAct.Total to "(?:read|read out|show|tell me|what(?:'s| is) (?:in|on)|how many (?:things |items )?(?:are |have i (?:logged |counted )?)?(?:in|on)) (?:me |out )?$STOCK(?: so far)?|what have i (?:logged|counted)(?: so far)?",
+        StockAct.Count to "count (?:these|this|them|those|the (?!calories|days|hours|votes|money).{2,40}|all (?:of )?(?:these|this|them).*|(?:these|this) .{2,40})|how many .{2,40} (?:do you see|can you see|(?:are|is) (?:on|in) (?:this|the|that) (?:shelf|box|rack|pallet|carton|bin|crate|row|fridge)|are here|are in front of me)|" +
+            "(?:(?:idanna|ivanna|idu|ivu|these|this) )?(?:count|enisu|enisi|lekka) ?(?:maadu|maadi|madu|madi|haaku|haaki|karo)?|(?:.{0,20} )?(?:ಎಣಿಸು|ಎಣಿಸಿ|ಎಣಿಸೋ|ಕೌಂಟ್ ಮಾಡು|ಕೌಂಟ್ ಮಾಡಿ|ಲೆಕ್ಕ ಹಾಕು|ಲೆಕ್ಕ ಹಾಕಿ)|(?:.{0,20} )?(?:गिनो|गिन दो|गिनकर बताओ|काउंट करो)",
+        StockAct.Log to "log (?:this|these|it|them|that)(?: .{2,40})?|(?:add|put) (?:this|these|it|them|that) (?:to|in|on|into) (?:the |my )?(?:stock ?take|stock(?: ?list)?|inventory|sheet|spreadsheet|count)|(?:(?:idanna|ivanna|idu|ivu) )?log (?:maadu|maadi|madu|madi|karo)|(?:.{0,20} )?(?:ಲಾಗ್ ಮಾಡು|ಲಾಗ್ ಮಾಡಿ|ಸ್ಟಾಕ್ ?ಗೆ (?:ಸೇರಿಸು|ಹಾಕು))|(?:.{0,20} )?(?:लॉग करो|लॉग कर दो|स्टॉक में (?:डालो|जोड़ो))",
+        StockAct.Undo to "(?:undo|remove|delete|scrap|scratch) (?:the |that )?(?:last(?: one| row| item| count| entry)?|that(?: one| row| item)?)|undo|ಕೊನೇದು ತೆಗಿ|ಕೊನೆಯದು ತೆಗೆ|konedu tegi|आखिरी (?:वाला )?हटाओ",
+        StockAct.Fix to "(?:no |nope |actually |sorry |wrong )*(?:(?:make|change|correct|fix|set) (?:it|that|the count)(?: to)?|(?:it's|it is|that's|there are|there's)) (?:actually |only )?(\\d{1,5}|[a-z]+(?: [a-z]+)?)",
+    ).map { (act, r) -> act to Regex("^(?:$r)$") }
+
+    private fun stock(t: String): Skill? = STOCKTAKE.firstNotNullOfOrNull { (act, r) ->
+        val m = r.find(t) ?: return@firstNotNullOfOrNull null
+        if (act != StockAct.Fix) Skill.Stocktake(act)
+        else m.groupValues[1].let { it.toIntOrNull() ?: WORDS[it]?.takeIf { _ -> it !in listOf("a", "an") }?.toInt() }?.let { Skill.Stocktake(act, it) }
+    }
+
+    private const val LAMP = "(?:lights?|lamps?|bulbs?|plugs?|sockets?|power ?points?|fans?|heaters?|tube ?lights?|led strips?|light strips?|ಲೈಟ್ಸ್|ಲೈಟ್|ಲೈಟು|ದೀಪ|ಫ್ಯಾನ್|ಪ್ಲಗ್|ಬಲ್ಬ್|लाइट|लाइट्स|बत्ती|बल्ब|पंखा|प्लग|लैंप)"
+    private const val ON = "(?:on|ಆನ್|ऑन|चालू)"
+    private const val OFF = "(?:off|ಆಫ್|ऑफ|बंद|बन्द)"
+    private const val DOING = "(?: (?:maadu|maadi|madu|madi|maado|karo|kar do|ಮಾಡು|ಮಾಡಿ|ಮಾಡೋ|करो|कर दो))?"
+    private val LIGHTS = listOf(
+        true to "(?:turn|switch|put) on (.*\\b$LAMP.*)|(?:turn|switch|put) (.*\\b$LAMP.*) on|((?:.* )?$LAMP) $ON$DOING|((?:.* )?$LAMP) (?:haaku|haaki|ಹಾಕು|ಹಾಕಿ|जलाओ|जला दो)",
+        false to "(?:turn|switch|put) (?:off|out) (.*\\b$LAMP.*)|(?:turn|switch) (.*\\b$LAMP.*) off|((?:.* )?$LAMP) $OFF$DOING|((?:.* )?$LAMP) (?:aarisu|arisu|ಆರಿಸು|ಆರಿಸಿ|ಆಫ್|बुझाओ|बुझा दो)",
+    ).map { (on, r) -> on to Regex("^(?:$r)$") }
+    private val DIM = Regex("^(?:dim|brighten|set|turn|make|change|put) (.*\\b(?:lights?|lamps?|bulbs?).*?)(?: (?:down|up))?(?: (?:to|at) (\\d{1,3})(?: ?percent| per cent)?)?(?: brightness)?$|^((?:.* )?(?:ಲೈಟ್|लाइट|light)) (\\d{1,3}) ?(?:percent|ಪರ್ಸೆಂಟ್|परसेंट|per cent)(?: .*)?$")
+
+    /** Lights and plugs, by what they are called. "Turn on the coffee machine" is for [Lights], which knows the names. */
+    private fun light(t: String): Skill? {
+        if (Regex("\\b(?:traffic|flash|torch|head|tail|high|spot) ?lights?\\b|\\b(?:tv|television|laptop|computer|phone)\\b").containsMatchIn(t)) return null
+        LIGHTS.firstNotNullOfOrNull { (on, r) -> r.find(t)?.let { m -> Skill.Light(m.groupValues.drop(1).first { it.isNotEmpty() }.trim(), on) } }?.let { return it }
+        val m = DIM.find(t) ?: return null
+        val what = m.groupValues[1].ifEmpty { m.groupValues[3] }.trim()
+        val percent = (m.groupValues[2].ifEmpty { m.groupValues[4] }).toIntOrNull()?.coerceIn(1, 100) ?: if (t.startsWith("dim")) 25 else if (t.startsWith("brighten")) 100 else return null
+        return Skill.Light(what, null, percent)
+    }
+
+    private val APPS = listOf(
+        "\\b(?:e ?mails?|gmail|inbox|unread)\\b", "\\b(?:calendar|calender|appointments?|meetings?|(?:my|the) (?:schedule|agenda|diary))\\b", "\\bgoogle (?:sheets?|docs?|drive|tasks?|slides?|calendar)\\b|\\bspreadsheets?\\b|\\bmy (?:to do list|to dos|tasks)\\b|\\bnotion\\b",
+        "\\bwhat(?:'s| is| do i have| have i got|s)(?: happening| planned| going)? (?:on )?(?:for )?$DAY$", "\\bwhat does my (?:day|week|morning|afternoon) look like\\b", "\\b(?:am i|when am i) (?:free|busy|available)\\b", "\\b(?:any|a) (?:reply|replies|response|word|news) (?:from|yet from)\\b|\\b(?:did|has) .{2,40} (?:reply|replied|write back|written back|respond|responded|get back to me|got back to me)\\b",
+        "\\b(?:move|push|shift|cancel|reschedule|delay) (?:my |the )?(?:\\d{1,2}(?: ?\\d{2})? ?(?:am|pm|o'?clock|a m|p m)|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (?:am|pm|o'?clock|p m|a m)|.{2,30} (?:meeting|appointment|call|interview|session|booking))\\b",
+        "ಇ ?ಮೇಲ್|ಈ ?ಮೇಲ್|ಜಿ ?ಮೇಲ್|(?:^| )ಮೇಲ್(?:ಗಳು)?(?= |$)|ಇನ್ ?ಬಾಕ್ಸ್|ಕ್ಯಾಲೆಂಡರ್|ಮೀಟಿಂಗ್|ಅಪಾಯಿಂಟ್ ?ಮೆಂಟ್|ಸ್ಪ್ರೆಡ್ ?ಶೀಟ್|(?:ಇವತ್ತು|ನಾಳೆ|ಇಂದು) (?:ಏನ್|ಏನು|ಏನೇನ್|ಏನೇನು) ?(?:ಇದೆ|ಇದೇ|ಪ್ಲಾನ್)|(?:ಇವತ್ತು|ನಾಳೆ|ಇಂದು) ಏನಿದೆ|\\b(?:ivattu|naale|nale) (?:en|enu|yen|yenu|enen) ?(?:ide|idhe|plan)\\b",
+        "ई ?मेल|जी ?मेल|(?:^| )मेल (?:आया|आई|आए|भेज|पढ़|देख)|इनबॉक्स|कैलेंडर|मीटिंग|अपॉइंटमेंट|(?:आज|कल) (?:क्या|मेरा क्या) (?:है|प्लान)|\\b(?:aaj|kal) kya (?:hai|plan)\\b",
+    ).map { Regex(it) }
+    /** Not about the user's own apps, or for the phone: reminders, what is seen, and general questions. */
+    private val NOT_APPS = Regex("\\bremind|\\breminder|\\balarm|ನೆನಪಿ|ರಿಮೈಂ|याद दिला|रिमाइ|\\b(?:read|translate|look at|scan) (?:this|these)\\b|^(?:what(?:'s| is| are)|who (?:invented|made)|how (?:do|does|can|to)|why) (?:an? |the best |good )?(?:e ?mails?|calendars?|spreadsheets?|meetings?|gmail|notion|you )\\b|\\bhow (?:do|can|should) (?:i|you|we)\\b")
+    private fun apps(t: String) = !NOT_APPS.containsMatchIn(t) && APPS.any { it.containsMatchIn(t) }
+
+    /** Said right after the apps answered: "reply to her that I'm free", "delete it", "what time was that?". */
+    fun followsUp(said: String) = Regex("^(?:$NAMES |ok |okay |and |then |yes |please |can you |could you )*(?:reply|answer|respond|write back|forward|move|push|cancel|delete|archive|reschedule|accept|decline|open|read) (?:it|that|them|to|her|him|the|this|back|all)\\b|^(?:and )?(?:who|what|when|where)(?:'s| is| was| did| does)? (?:it|that|they|he|she|else|time|the (?:first|second|last|next) one)\\b|" +
+        "(?:ಅದಕ್ಕೆ|ಅವರಿಗೆ|ಅವಳಿಗೆ|ಅವನಿಗೆ) (?:ರಿಪ್ಲೈ|ಉತ್ತರ)|(?:ಅದನ್ನ|ಅದನ್ನು) (?:ಡಿಲೀಟ್|ಮೂವ್|ಕ್ಯಾನ್ಸಲ್|ಓದು)|(?:उसको|उनको|उसे) (?:जवाब|रिप्लाई)").containsMatchIn(said.lowercase().replace(Regex("[^\\p{L}\\p{M}\\p{N}']+"), " ").trim())
 
     private const val NAMES = "(?:hermes|kish|keesh|quiche|kesh)" // how the voice tends to spell it
     private const val NAME = "(?: $NAMES)?"
@@ -192,8 +279,8 @@ object Skills {
         return if (asked || kannada) Skill.Message(said.trim()) else null
     }
 
-    private val YES = Regex("^(?:(?:yes|yeah|yep|yup|sure|ok|okay|please|correct|right|perfect|good|great|fine|howdu|haudu|hoon|hu|sari|haan|ಹೌದು|ಸರಿ|send|send it|do it|go ahead|go for it|call|call them|call him|call her|kalsu|kalsi|kalisi|maadi|madi|it|now|that's|that|is|sounds)\\s*)+$")
-    private val NO = Regex("^(?:no|nope|nah|don't|do not|cancel|stop|wait|never mind|nevermind|forget it|beda|byada|illa|nahi|ಬೇಡ)\\b")
+    private val YES = Regex("^(?:(?:yes|yeah|yep|yup|sure|ok|okay|please|correct|right|perfect|good|great|fine|howdu|haudu|hoon|hu|sari|haan|ಹೌದು|ಸರಿ|send|send it|do it|go ahead|go for it|call|call them|call him|call her|kalsu|kalsi|kalisi|maadi|madi|ಹೂಂ|ಹೂ|ಓಕೆ|ಮಾಡು|ಮಾಡಿ|ಕಳಿಸು|ಕಳಿಸಿ|ಕಳ್ಸು|हाँ|हां|जी|ठीक है|ठीक|ओके|भेज दो|भेजो|कर दो|करो|it|now|that's|that|is|sounds)\\s*)+$")
+    private val NO = Regex("^(?:no|nope|nah|don't|do not|cancel|stop|wait|never mind|nevermind|forget it|beda|byada|illa|nahi)\\b|^(?:ಬೇಡ|ಬ್ಯಾಡ|ರದ್ದು|नहीं|नही|मत|रहने दो)(?= |$)")
 
     /** Only a plain yes counts: "yes but change the time" is an edit, not a go-ahead. */
     fun yesNo(said: String): Boolean? {

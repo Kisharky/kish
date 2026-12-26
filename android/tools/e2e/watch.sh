@@ -86,15 +86,18 @@ xy=$(at Talk); $W shell input swipe $xy $xy 9000 & sleep 4; shot 15-holding; wai
 for _ in $(seq 40); do grep -q "^HELD" "$out/results.txt" && break; sleep 1; done; shot 16-held-answer
 sees "WHAT TIME DOES THE SHOP CLOSE" "the answer after holding is on the wrist" 10
 $W shell input keyevent KEYCODE_BACK; for _ in $(seq 40); do [ "$(logs | grep -o "phase: [A-Za-z]*" | tail -1)" = "phase: Ready" ] && break; sleep 1; done; sound siren.raw
-python3 - <<'P' && waitlog "watch button: Listen" 8 && pass "two shakes start listening" || fail "shaking does nothing"
-import os, socket, time
+# Turns the simulated wrist back and forth.  wrist how-often
+wrist() { python3 - "$1" <<'P'
+import os, socket, sys, time
 s = socket.create_connection(("127.0.0.1", 5560)); time.sleep(0.5); s.recv(9999)
 p = os.path.expanduser("~/.emulator_console_auth_token")
 s.sendall(("auth " + open(p).read().strip() + "\n").encode()); time.sleep(0.5)
 s.sendall(b"sensor status\n"); time.sleep(0.5); print([l for l in s.recv(9999).decode().splitlines() if "gyro" in l])
-for i in range(8): s.sendall(f"sensor set gyroscope {9 if i % 2 else -9}:0:0\n".encode()); time.sleep(0.14)
+for i in range(int(sys.argv[1])): s.sendall(f"sensor set gyroscope {9 if i % 2 else -9}:0:0\n".encode()); time.sleep(0.14)
 s.sendall(b"sensor set gyroscope 0:0:0\n"); time.sleep(0.3); print(s.recv(9999)[-60:])
 P
+}
+wrist 8 && waitlog "watch button: Listen" 8 && pass "two shakes start listening" || fail "shaking does nothing"
 sleep 3; shot 17-listening
 for _ in $(seq 45); do grep -q "names a sound" "$out/results.txt" && break; sleep 1; done; shot 18-sound
 sees "WHAT WAS THAT SOUND?" "the sound is named on the wrist" 10
@@ -122,6 +125,16 @@ home; press "Check for updates" LookForUpdate "it looks for updates when asked"
 home; tap "Listen on opening: on"; sees "Listen on opening: off" "listening on opening can be switched off" 6; tap "Listen on opening: off"; sees "Listen on opening: on" "and on again" 6
 home; press Talk Talk "talk once more"; waitlog "phase: Talking" 5; sleep 6; press Stop Stop "Stop ends the call"; for _ in $(seq 30); do [ "$(logs | grep -o "phase: [A-Za-z]*" | tail -1)" = "phase: Ready" ] && break; sleep 1; done
 quiet "Text the landlord that rent is two days late"; sees "Text Ravi Landlord?" "a text to change" 20; tap Change; typing "Change opens the keyboard" 9e-change; tap Cancel
+# A yes from the wrist: twisted twice while the text is on the screen, with three seconds to stop it.
+texts() { $P shell content query --uri content://sms/sent --projection body | grep -c "Row:"; }; had=$(texts); listened=$(logs | grep -c "watch button: Listen")
+quiet "Text the landlord that rent is two days late"; sees "Or twist your wrist twice" "a short text can be agreed to from the wrist" 25; shot 9j-twist; sleep 2; wrist 8; sees "Tap to stop" "twisting twice starts it, with time to stop" 3; shot 9k-agreeing; tap "Tap to stop"; sleep 5
+[ "$(texts)" = "$had" ] && pass "stopped in time, nothing is sent" || fail "sent although it was stopped"
+wrist 8; sleep 8; [ "$(texts)" = "$((had + 1))" ] && pass "twisting twice sends it, once" || { fail "the twist didn't send it"; shot 9l-not-sent; }
+[ "$(logs | grep -c "watch button: Listen")" = "$listened" ] && pass "and it didn't start listening instead" || fail "the twist also started listening"
+# Slides, with a laptop paired.
+$P shell am start -W -n $pkg/.MainActivity --es pc 10.0.2.2 >/dev/null; $P shell input keyevent KEYCODE_HOME; home; tap Slides; sees "Or flick your wrist once for the next one" "the slides open" 8; shot 9m-slides
+press Next Slide "a slide from the button"; n=$(logs | grep -c "watch button: Slide"); sleep 2; wrist 2; sleep 3; [ "$(logs | grep -c "watch button: Slide")" = "$((n + 1))" ] && pass "one flick is one slide" || fail "a flick gave $(($(logs | grep -c "watch button: Slide") - n)) slides"
+press Back Slide "and back"; $W shell input keyevent KEYCODE_BACK; sleep 1
 # The tile, and the buttons in a notification while Kish is closed.
 $W shell input keyevent KEYCODE_HOME; sleep 2; n=$(logs | grep -c "watch button: Talk"); $W shell am start -n $pkg/$pkg.watch.MainActivity --ez talk true >/dev/null; sleep 6
 [ "$(logs | grep -c "watch button: Talk")" -gt "$n" ] && pass "the tile starts a call" || fail "the tile starts a call"; press Stop Stop "and Stop ends that one too"

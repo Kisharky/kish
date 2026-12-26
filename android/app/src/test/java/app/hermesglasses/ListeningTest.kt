@@ -1,5 +1,6 @@
 package app.hermesglasses
 
+import app.hermesglasses.wrist.Flicks
 import app.hermesglasses.wrist.Shakes
 import org.junit.Assert.*
 import org.junit.Test
@@ -104,5 +105,16 @@ class ListeningTest {
     @Test fun `the movement that opened Kish doesn't count as a shake`() {
         val s = Shakes().apply { rest(0, 2_000) }
         assertFalse((0..90).any { i -> s.turn(i * 20L, (sin(i * 0.4) * 12).toFloat(), 0f, 0f) })
+    }
+
+    @Test fun `one flick of the wrist is one slide`() {
+        val f = Flicks()
+        assertEquals("raising the arm to look", false, (0..20).any { f.turn(it * 20L, 3f, 1f, 0f) })
+        assertEquals("a turn that doesn't come back", false, (0..10).any { f.turn(1_000 + it * 20L, 9f, 0f, 0f) })
+        assertEquals("back, but too late", false, f.turn(1_900, -8f, 0f, 0f))
+        assertEquals("another movement altogether", false, listOf(f.turn(3_000, 9f, 0f, 0f), f.turn(3_100, 0f, 9f, 0f)).any { it })
+        val g = Flicks()
+        assertEquals(listOf(false, false, true, false, false), listOf(g.turn(0, 8f, 1f, 0f), g.turn(60, 9f, 1f, 0f), g.turn(180, -7f, -1f, 0f), g.turn(260, 8f, 1f, 0f), g.turn(340, -8f, -1f, 0f)))
+        assertEquals(listOf(false, true), listOf(g.turn(1_500, -8f, 0f, 1f), g.turn(1_620, 6f, 0f, -1f)))
     }
 }

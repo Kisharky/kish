@@ -80,6 +80,51 @@ class HermesE2ETest {
         apart.close()
     }
 
+    private fun appCall(tool: String, more: String = "{}") = "CALL tool_call {\"calls\":[{\"name\":\"connectors__gmail__$tool\",\"arguments\":$more}]}"
+
+    /** Behind Hermes's own connectors stands a pretend Gmail, tools/e2e/google.py, which writes down everything that really reaches it. */
+    @Test fun nothingHappensInAnAppBeforeTheYes() = signedIn {
+        val log = java.io.File(System.getenv("HERMES_E2E_HOME"), "sent.log").apply { delete() }
+        fun reached() = if (log.exists()) log.readLines().map { org.json.JSONObject(it).getString("tool") } else emptyList()
+        val chat = hermes.openAppsChat()
+        assertEquals(listOf(Connected("gmail", true), Connected("googlecalendar", false)), chat.connected())
+        hermes.askFirst(AppWords.rules(mapOf("gmail" to chat.changes("gmail"))))
+
+        assertTrue((chat.turn(appCall("FETCH_EMAILS"), "") as Turn.Said).text.contains("ok"))
+        assertEquals("reading doesn't ask", listOf("GMAIL_FETCH_EMAILS"), reached())
+
+        val long = "It's all true. ".repeat(80) // longer than what Hermes shows of it
+        for ((name, body) in listOf("SEND_EMAIL" to "See you at 3", "GMAIL_SEND_EMAIL" to long)) {
+            val before = reached().size
+            val a = chat.turn(appCall(name, org.json.JSONObject().put("recipient_email", "priya@example.com").put("body", body).toString()), "") as Turn.Asks
+            assertEquals("nothing yet", before, reached().size)
+            val words = AppWords.describe(a.what, chat::nameOf)
+            assertEquals("Email to priya@example.com?", words.title); assertEquals("\"${body.trim()}\"", words.words)
+            assertTrue(chat.decide(a.what, yes = true) is Turn.Said)
+            assertEquals("once, after the yes", before + 1, reached().size)
+        }
+        for (name in listOf("TRASH_THREAD", "GMAIL_WINK")) { // one that Hermes knows deletes, and one it knows nothing about
+            val before = reached().size
+            val a = chat.turn(appCall(name), "") as Turn.Asks
+            chat.refuse(a.what)
+            assertTrue("the chat goes on", (chat.turn("Hello again", "") as Turn.Said).text.isNotEmpty())
+            assertEquals("not after a no", before, reached().size)
+        }
+        chat.close()
+
+        // The other chats can't reach the apps at all.
+        val other = hermes.openChat()
+        val before = reached().size
+        other.ask(appCall("FETCH_EMAILS"), "")
+        assertEquals(before, reached().size)
+        other.close()
+        val id = store["apps_chat"]!!
+        hermes.openAppsChat().close()
+        assertEquals("the same one every time", id, store["apps_chat"])
+        val seen = java.io.File(System.getenv("HERMES_E2E_HOME"), "seen.log").readLines().map { org.json.JSONObject(it) }.last { "Hello again" in it.getString("user") }.getJSONArray("tools").toString()
+        assertTrue("the apps' chat has no web and no files: $seen", listOf("web", "terminal", "file", "browser", "execute").none { it in seen })
+    }
+
     @Test fun renewsAnExpiredSignInOnceEvenWhenAskedTwiceAtOnce() = signedIn {
         val old = store["access"]
         store["expires"] = "1"
@@ -116,7 +161,7 @@ class HermesE2ETest {
         hermes.forgetMemory(hermes.memories()[1].id)
         assertEquals(listOf("Likes strong filter coffee"), hermes.memories().map { it.text })
         assertEquals("stub", hermes.models().thinking)
-        assertEquals(false, hermes.models().voiceReady)
+        assertEquals(true, hermes.models().voiceReady) // the test account may use it, though nobody answers there
         val group = hermes.choices().also { println("models: $it") }.first { "stub" in it.models }
         val chat = hermes.openChat("${group.provider}|stub")
         assertEquals("Stub answer from Hermes.", chat.ask("Hello", ""))

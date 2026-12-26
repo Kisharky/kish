@@ -15,7 +15,7 @@ android {
         // Every build on GitHub is a version of its own, so each can update the one before. -Pbump makes a later one, for the tests.
         val build = (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInt() + (findProperty("bump") as String? ?: "0").toInt()
         versionCode = 2000 + build
-        versionName = "2.4.$build"
+        versionName = "3.0.$build"
     }
 
     System.getenv("HERMES_KEYSTORE")?.let { path ->

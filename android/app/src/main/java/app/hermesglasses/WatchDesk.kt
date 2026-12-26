@@ -86,6 +86,7 @@ class WatchDesk(private val app: GlassesApp) {
 
     private val cards = MutableStateFlow<List<WristCard>>(emptyList())
     private val links = HashMap<String, String>()
+    private val apart = HashSet<String>() // answers from the user's own apps: shown, but never passed on to the main chat
     private val photos = HashMap<String, ByteArray>()
     private val busy = MutableStateFlow(0)
     private var note = ""
@@ -118,11 +119,11 @@ class WatchDesk(private val app: GlassesApp) {
     // ---------- to the watch ----------
 
     /** An answer. What waits for a yes, a photo or a page to open travels with it. */
-    fun show(asked: String, text: String, photo: ByteArray? = null, link: String? = null) {
+    fun show(asked: String, text: String, photo: ByteArray? = null, link: String? = null, apart: Boolean = false) {
         if (text.isBlank()) return
         val ask = app.pending?.takeIf { p -> cards.value.none { it.ask?.id == p.id } }?.let(::ask)
         add(WristCard(UUID.randomUUID().toString(), System.currentTimeMillis(), asked.trim().take(300), text.trim().take(4_000), ask = ask, link = link != null),
-            photo, link, loud = ask != null || !Status.phase.value.inCall)
+            photo, link, loud = ask != null || !Status.phase.value.inCall, apart)
     }
 
     /** Something the user should know now: a timer, or what Kish was watching for. */
@@ -141,7 +142,8 @@ class WatchDesk(private val app: GlassesApp) {
 
     fun clear() { cards.value = emptyList(); links.clear(); photos.clear(); app.pending = null; scope.launch { push() } }
 
-    private fun add(card: WristCard, photo: ByteArray?, link: String?, loud: Boolean) {
+    private fun add(card: WristCard, photo: ByteArray?, link: String?, loud: Boolean, apart: Boolean = false) {
+        if (apart) this.apart += card.id
         scope.launch {
             val small = photo?.let { withContext(Dispatchers.Default) { shrink(it) } }
             if (small != null) photos[card.id] = small
@@ -151,6 +153,7 @@ class WatchDesk(private val app: GlassesApp) {
             val kept = cards.value.map { it.id }.toSet()
             photos.keys.retainAll(kept)
             links.keys.retainAll(kept)
+            this@WatchDesk.apart.retainAll(kept)
             if (!app.settings.watchSeen.value) return@launch
             awake {
                 if (small != null) line.send(Paths.PHOTO + card.id, small)
@@ -163,6 +166,8 @@ class WatchDesk(private val app: GlassesApp) {
         is Pending.Text -> WristAsk(p.id, WristAsk.Kind.Text, p.to.name, p.words)
         is Pending.Call -> WristAsk(p.id, WristAsk.Kind.Call, p.to.name, p.to.number)
         is Pending.Choose -> WristAsk(p.id, WristAsk.Kind.Choose, "", options = p.people.map { it.name })
+        // An older watch app only knows texts and calls, and shows this as a text.
+        is Pending.InApp -> WristAsk(p.id, WristAsk.Kind.Text, p.words.title.trimEnd('?'), p.words.words.ifEmpty { p.words.title }.take(3_000), title = p.words.title, verb = p.words.verb)
     }
 
     private fun state(fresh: String, loud: Boolean): WristState {
@@ -176,7 +181,7 @@ class WatchDesk(private val app: GlassesApp) {
             caption = Status.lines.value.lastOrNull { it.who == Who.Hermes }?.text?.takeLast(280)?.takeIf { phase.inCall }.orEmpty(),
             note = note, timers = Timers.running(app).map { WristTimer(it.first, it.second) },
             cards = cards.value.map { c -> if (c.ask != null && c.ask.id != open) c.copy(ask = null) else c }, fresh = fresh, loud = loud,
-            update = newerForWatch()?.name.orEmpty(), updating = _watchApp.value.percent,
+            update = newerForWatch()?.name.orEmpty(), updating = _watchApp.value.percent, laptop = app.settings.pc.value.isNotEmpty(),
         )
     }
 
@@ -192,7 +197,7 @@ class WatchDesk(private val app: GlassesApp) {
         if (live?.isActive == true) return
         live = scope.launch {
             launch { while (SystemClock.elapsedRealtime() < watchedUntil) delay(2_000); live?.cancel() }
-            combine(listOf(Status.phase, Status.lines, app.settings.mode, app.settings.wake, app.glasses.name, app.watcher.doing, busy, app.updates.latest, _watchApp)) { it.toList() }
+            combine(listOf(Status.phase, Status.lines, app.settings.mode, app.settings.wake, app.glasses.name, app.watcher.doing, busy, app.updates.latest, _watchApp, app.settings.pc)) { it.toList() }
                 .drop(1).conflate().collect { push(); delay(400) } // words arrive many times a second; a few updates are enough
         }
     }
@@ -229,6 +234,7 @@ class WatchDesk(private val app: GlassesApp) {
             Act.No -> decide(it.id, false)
             Act.Pick -> decide(it.id, true, it.text.toIntOrNull() ?: -1)
             Act.Change -> change(it.id, it.text)
+            Act.Slide -> SlideAct.entries.firstOrNull { a -> a.name == it.text }?.let { a -> val said = Jobs.slides(app, a); if (a != SlideAct.Next && a != SlideAct.Back || !said.endsWith("slide.")) note = said }
             Act.Open -> note = links[it.id]?.let { url -> if (PhoneActions(app).page(url)) "Open on your phone." else "Tap the notification on your phone to open it." } ?: "That page isn't there any more."
             Act.Mode -> Mode.entries.firstOrNull { m -> m.label == it.text }?.let(app.settings::setMode)
             Act.CancelTimers -> Timers.cancelAll(app)
@@ -287,8 +293,9 @@ class WatchDesk(private val app: GlassesApp) {
     }
 
     private suspend fun change(id: String, said: String) {
-        val p = app.pending?.takeIf { it.id == id && it.isOpen } as? Pending.Text
-        if (p == null) { note = GONE; return }
+        val p = app.pending?.takeIf { it.id == id && it.isOpen }
+        if (p is Pending.InApp) return work(said) { answers -> show(said, answers.jobs.change(p, said), apart = true) }
+        if (p !is Pending.Text) { note = GONE; return }
         work(said) { answers -> show(said, answers.jobs.change(p, said)) }
     }
 
@@ -317,7 +324,7 @@ class WatchDesk(private val app: GlassesApp) {
     }
 
     private fun quietAnswers() = Answers(app, aloud = false, recent = {
-        cards.value.take(3).reversed().joinToString("\n") { "User: ${it.asked}\nAssistant: ${it.text}" }
+        cards.value.filter { it.id !in apart }.take(3).reversed().joinToString("\n") { "User: ${it.asked}\nAssistant: ${it.text}" }
     }, endThen = CallService::endThen)
 
     /** Only what the watch was showing can be agreed to: the id has to match what is waiting now. */
@@ -325,9 +332,11 @@ class WatchDesk(private val app: GlassesApp) {
         val p = app.pending?.takeIf { it.id == id && it.isOpen }
         if (p == null) { note = GONE; return }
         val answers = quiet ?: quietAnswers().also { quiet = it }
-        val said = try { answers.jobs.decide(p, yes, pick) } catch (e: Exception) { Diag.log("watch yes: $e"); "Sorry, that didn't work." }
-        if (yes) show("", said) else note = said
-        CallService.tell(said)
+        val inApp = p is Pending.InApp
+        if (inApp && yes) { busy.value++; push() } // Hermes needs a moment to do it
+        val said = try { answers.jobs.decide(p, yes, pick) } catch (e: Exception) { Diag.log("watch yes: $e"); "Sorry, that didn't work." } finally { if (inApp && yes) busy.value-- }
+        if (yes) show("", said, apart = inApp) else note = said
+        CallService.tell(said, apart = inApp)
     }
 
     /** The phone's processor may be asleep in a pocket: keep it up until the button's work is done. */

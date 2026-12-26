@@ -195,11 +195,15 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 }
 
-/** Alarms don't survive a restart of the phone, so they're set again. */
+/** Alarms don't survive a restart of the phone, so they're set again. Listening doesn't either, and Android only gives the microphone back once Kish is opened. */
 class StartedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
-        (context.applicationContext as GlassesApp).reminders.armAll()
+        val app = context.applicationContext as GlassesApp
+        app.reminders.armAll()
         Timers.armAll(context)
+        Diag.log("the phone restarted")
+        if (app.hermes.signedIn && (app.settings.wake.value || app.desk.wanted))
+            Updates.note(context, "Tap once to wake Kish", if (app.settings.wake.value) "Your phone restarted. After this, \"${app.settings.phrase.value.label}\" works again." else "Your phone restarted. After this, the talk button on your watch works again.", local = true)
     }
 }
