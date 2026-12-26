@@ -210,7 +210,7 @@ An assistant in your glasses has to work with the phone in your pocket and nobod
 - **A microphone that's on but silent.** Android reports the glasses' microphone as in use even when no sound comes from it, or when another app holds
   it. Kish checks the sound itself, opens the link again if it has to, and otherwise carries on with the phone's.
 - **"Hey Kish" in many accents.** It's heard on the phone, with nothing sent anywhere. Tried on 22 computer-made voices, clear and at Bluetooth quality, it woke
-  for all 72 tries in the three Indian voices and for 405 of 456 in the other 19. It never woke for 190 near misses like *"hey, kiss me"*.
+  for all 72 tries in the three Indian voices and for 405 of 456 in the other 19. It never woke for 190 other greetings, like *"hey, kiss me"* or *"okay, case closed"*.
 - **No waiting for the line.** A voice call takes a few seconds to open. Kish records from the beep on and plays that to the voice first, so you
   can ask straight away.
 - **Updates without an app store.** A new version installs from inside Kish, and the phone hands the watch its own.
