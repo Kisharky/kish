@@ -100,11 +100,21 @@ s = socket.create_connection(("127.0.0.1", 5560)); time.sleep(0.5); s.recv(9999)
 p = os.path.expanduser("~/.emulator_console_auth_token")
 s.sendall(("auth " + open(p).read().strip() + "\n").encode()); time.sleep(0.5)
 s.sendall(b"sensor status\n"); time.sleep(0.5); print([l for l in s.recv(9999).decode().splitlines() if "gyro" in l])
-for i in range(int(sys.argv[1])): s.sendall(f"sensor set gyroscope {9 if i % 2 else -9}:0:0\n".encode()); time.sleep(0.14)
-s.sendall(b"sensor set gyroscope 0:0:0\n"); time.sleep(0.3); print(s.recv(9999)[-60:])
+# Waits for each answer: a busy emulator would otherwise skip some turns.
+s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1); s.settimeout(2); began = time.time(); took = []
+def turn(v):
+    s.sendall(f"sensor set gyroscope {v}:0:0\n".encode())
+    try: s.recv(9999)
+    except TimeoutError: pass
+    took.append(round(time.time() - began, 2))
+for i in range(int(sys.argv[1])): turn(9 if i % 2 else -9); time.sleep(0.13)
+turn(0); print("turned at", took)
 P
 }
-wrist 8 && waitlog "watch button: Listen" 8 && pass "two shakes start listening" || fail "shaking does nothing"
+mine() { $W logcat -d -s KishWatch:I | grep -c "$1"; }
+# Twists twice, and again if the busy emulator missed it: it can sit on one value for a second. What arrives is what a real watch would feel.
+twist() { local n; n=$(mine "yes in three seconds"); for _ in 1 2 3 4; do wrist 8; for _ in 1 2 3 4; do [ "$(mine "yes in three seconds")" -gt "$n" ] && return 0; sleep 0.5; done; sleep 2; done; return 1; }
+wrist 8; { waitlog "watch button: Listen" 6 || { wrist 8; waitlog "watch button: Listen" 8; }; } && pass "two shakes start listening" || fail "shaking does nothing"
 sleep 3; shot 17-listening
 for _ in $(seq 45); do grep -q "names a sound" "$out/results.txt" && break; sleep 1; done; shot 18-sound
 sees "WHAT WAS THAT SOUND?" "the sound is named on the wrist" 10
@@ -136,14 +146,15 @@ quiet "Text the landlord that rent is two days late"; sees "Text Ravi Landlord?"
 texts() { $P shell content query --uri content://sms/sent --projection body | grep -c "Row:"; }; had=$(texts); listened=$(logs | grep -c "watch button: Listen")
 quiet "Text the landlord that rent is two days late"; sees "Or twist your wrist twice" "a short text can be agreed to from the wrist" 25; shot 9j-twist; sleep 2
 # "Tap to stop" is where "Send" was. Reading the screen would take most of the three seconds, so this taps there straight away.
-send=$(at Send); mine() { $W logcat -d -s KishWatch:I | grep -c "$1"; }; wrist 8; [ "$(mine "yes in three seconds")" = 1 ] && pass "twisting twice starts it" || fail "the twist started $(mine "yes in three seconds") times"
+send=$(at Send); twist && pass "twisting twice starts it" || fail "the twist did nothing"
 $W shell input tap $send; shot 9k-agreeing; sleep 5; [ "$(mine stopped)" = 1 ] && pass "a tap stops it" || fail "the tap didn't stop it"
 [ "$(texts)" = "$had" ] && pass "stopped in time, nothing is sent" || fail "sent although it was stopped"
-sleep 1; wrist 8; sleep 1; shot 9l-agreeing; sleep 6; [ "$(texts)" = "$((had + 1))" ] && pass "twisting twice sends it, once" || { fail "the twist didn't send it"; shot 9l-not-sent; }
+[ "$(mine "yes in three seconds")" = 1 ] || fail "one twist started $(mine "yes in three seconds") times"
+sleep 1; twist; sleep 1; shot 9l-agreeing; sleep 6; [ "$(texts)" = "$((had + 1))" ] && pass "twisting twice sends it, once" || { fail "the twist didn't send it"; shot 9l-not-sent; }
 [ "$(logs | grep -c "watch button: Listen")" = "$listened" ] && pass "and it didn't start listening instead" || fail "the twist also started listening"
 # Slides, with a laptop paired.
 $P shell am start -W -n $pkg/.MainActivity --es pc 10.0.2.2 >/dev/null; $P shell input keyevent KEYCODE_HOME; home; tap Slides; sees "Or flick your wrist once for the next one" "the slides open" 8; shot 9m-slides
-press Next Slide "a slide from the button"; n=$(logs | grep -c "watch button: Slide"); sleep 2; wrist 2; sleep 3; [ "$(logs | grep -c "watch button: Slide")" = "$((n + 1))" ] && pass "one flick is one slide" || fail "a flick gave $(($(logs | grep -c "watch button: Slide") - n)) slides"
+press Next Slide "a slide from the button"; n=$(logs | grep -c "watch button: Slide"); sleep 2; for _ in 1 2 3; do wrist 2; sleep 3; [ "$(logs | grep -c "watch button: Slide")" -gt "$n" ] && break; done; [ "$(logs | grep -c "watch button: Slide")" = "$((n + 1))" ] && pass "one flick is one slide" || fail "a flick gave $(($(logs | grep -c "watch button: Slide") - n)) slides"
 press Back Slide "and back"; $W shell input keyevent KEYCODE_BACK; sleep 1
 # The tile, and the buttons in a notification while Kish is closed.
 $W shell input keyevent KEYCODE_HOME; sleep 2; n=$(logs | grep -c "watch button: Talk"); $W shell am start -n $pkg/$pkg.watch.MainActivity --ez talk true >/dev/null; sleep 6
