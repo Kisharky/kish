@@ -50,6 +50,8 @@ class Sounds(private val context: Context) {
         /** What nearly every recording contains, or what the words already say. */
         val DULL = setOf("Silence", "Speech", "Inside, small room", "Inside, large room or hall", "Inside, public space", "Outside, urban or manmade",
             "Outside, rural or natural", "Male speech, man speaking", "Female speech, woman speaking", "Child speech, kid speaking", "Conversation",
-            "Narration, monologue", "Speech synthesizer", "Sound effect", "Static", "Noise", "White noise", "Pink noise", "Environmental noise", "Field recording", "Hum")
+            "Narration, monologue", "Speech synthesizer", "Sound effect", "Static", "Noise", "White noise", "Pink noise", "Environmental noise", "Field recording", "Hum",
+            // A hand on the watch, the glasses being moved, cloth: asked about, these only sound silly.
+            "Plop", "Thump, thud", "Thunk", "Tap", "Tick", "Clicking", "Rustle", "Crumpling, crinkling", "Scratch", "Rub", "Burst, pop", "Bouncing", "Breathing", "Wind noise (microphone)")
     }
 }

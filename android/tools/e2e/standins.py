@@ -54,6 +54,7 @@ def answer(q):
     if "send a text message" in q or "Rewrite this text" in q: return '{"to": "Amma", "text": "I will be late."}'
     if "They want music" in q: return "PLAY: Kesariya - Pritam | Naatu Naatu - Rahul Sipligunj"
     if "Automatic note" in q: return "Keys on the kitchen table."
+    if "hearing Rajkumar tonight" in q: return "Sure.\nPLAY: Rajkumar"
     if "skip the song for me" in q: return "Sure.\nMUSIC: next"
     return f"Stand-in answer {len(asked)}."
 

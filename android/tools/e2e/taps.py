@@ -512,6 +512,12 @@ def music_and_calls():
     check("a paused song stays paused after the call", not playing("back", m, 5))
 step(music_and_calls)
 
+def song_without_spotify():
+    "a song without Spotify connected, in loose Kannada"
+    sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow"); said("any Kannada song", wrist.ask("Spotify ಅಲ್ಲಿ ಕನ್ನಡ song ಹಾಕು ಯಾವ್ದಾದ್ರು"), "Here's ಕನ್ನಡ song"); time.sleep(4)
+    said("Hermes can start one too", wrist.ask("I feel like hearing Rajkumar tonight"), "Here's Rajkumar"); time.sleep(4); start()
+step(song_without_spotify)
+
 def spotify():
     "Devices: Spotify, through the browser"
     start("--es", "spotifyserver", HOST); tab("Devices"); to_top()
@@ -538,6 +544,7 @@ def spotify_plays():
     plays("a song", "play Kesariya", "Playing Kesariya by Pritam", "PUT /v1/me/player/play  spotify:album:b spotify:track:k")
     plays("a playlist of theirs, shuffled", "shuffle my gym playlist", "Playing Gym", "/v1/me/player/shuffle true", "PUT /v1/me/player/play  spotify:playlist:g")
     plays("a kind of music", "play some lofi", "Playing Lofi Beats", "spotify:playlist:l")
+    plays("any Kannada song, in loose Kannada", "Spotify ಅಲ್ಲಿ ಕನ್ನಡ song ಹಾಕು ಯಾವ್ದಾದ್ರು", "Playing ", "kannada songs", "PUT /v1/me/player/play")
     plays("a mood", "play something calm for studying", "Playing Kesariya.*1 more", "PUT /v1/me/player/play", "/v1/me/player/queue spotify:track:n")
     plays("just music, with nothing to resume", "play some music", "Okay", "GET /v1/me/tracks", "PUT /v1/me/player/play  spotify:album:b spotify:track:n")
     plays("queue", "queue Naatu Naatu", "is next", "/v1/me/player/queue spotify:track:n"); plays("like", "like this song", "Saved Kesariya", "PUT /v1/me/library spotify:track:k")

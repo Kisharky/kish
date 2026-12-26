@@ -31,7 +31,11 @@ data class Wish(val kind: Kind, val name: String = "", val by: String = "") {
         private const val ONE = "(?:song|track|tune|number|haadu|hadu|gaana|gana|ಹಾಡು|ಸಾಂಗ್|गाना)"
         /** Words for a kind of music. A singer who happens to be called that isn't meant. */
         private val STYLES = Regex("\\b(?:kannada|hindi|tamil|telugu|english|malayalam|punjabi|marathi|bengali|indian|bollywood|sandalwood|chill|party|sad|happy|romantic|love|old|new|latest|top|best|trending|" +
-            "workout|gym|study|sleep|focus|relaxing|calm|rock|pop|jazz|classical|carnatic|hindustani|lofi|lo fi|hip hop|rap|edm|house|techno|metal|folk|country|blues|reggae|devotional|bhakti|dance|melody|driving|\\d0s)\\b|ಕನ್ನಡ|ಹಿಂದಿ|ಹಳೆ|ಹೊಸ|हिंदी|हिन्दी|पुराने|नए|कन्नड़")
+            "workout|gym|study|sleep|focus|relaxing|calm|rock|pop|jazz|classical|carnatic|hindustani|lofi|lo fi|hip hop|rap|edm|house|techno|metal|folk|country|blues|reggae|devotional|bhakti|dance|melody|driving|\\d0s)\\b|ಕನ್ನಡ|ಹಿಂದಿ|ತಮಿಳು|ತೆಲುಗು|ಹಳೆ|ಹಳೇ|ಹೊಸ|हिंदी|हिन्दी|पुराने|नए|कन्नड़")
+        private val IN_ENGLISH = listOf("ಕನ್ನಡ" to "kannada", "ಹಿಂದಿ" to "hindi", "ತಮಿಳು" to "tamil", "ತೆಲುಗು" to "telugu", "ಹಳೇ" to "old", "ಹಳೆಯ" to "old", "ಹಳೆ" to "old", "ಹೊಸ" to "new",
+            "कन्नड़" to "kannada", "हिंदी" to "hindi", "हिन्दी" to "hindi", "पुराने" to "old", "नए" to "new")
+        /** Playlists are named in English, whatever the language of the songs. */
+        fun english(name: String) = IN_ENGLISH.fold(name) { n, (a, b) -> n.replace(a, b) }
         fun isStyle(name: String) = STYLES.containsMatchIn(name.lowercase())
 
         /** Kinds of music that are hardly ever the name of a song. */
@@ -40,7 +44,7 @@ data class Wish(val kind: Kind, val name: String = "", val by: String = "") {
         private const val SONGS = "(?:songs?|music|tracks?|hits|numbers|tunes?|haadu(?:galu)?|hadu(?:galu)?|gaan[ae]|gana|ಹಾಡು(?:ಗಳು)?|ಮ್ಯೂಸಿಕ್|ಸಾಂಗ್ಸ್?|गान[ाे]|म्यूजिक)"
 
         fun read(what: String): Wish {
-            val t = what.lowercase().trim().replace(Regex("^(?:me |us )?(?:some |a few |a |an |swalpa |ondu |kuch |ಸ್ವಲ್ಪ |ಒಂದು |कुछ )(?=.)"), "").replace(Regex("^the (?=(?:song|album|playlist|podcast|artist) )"), "").trim()
+            val t = what.lowercase().trim().replace(Regex("^(?:me |us )?(?:some |any |a few |a |an |swalpa |ondu |kuch |ಸ್ವಲ್ಪ |ಒಂದು |कुछ )(?=.)"), "").replace(Regex("^the (?=(?:song|album|playlist|podcast|artist) )"), "").trim()
             fun m(r: String) = Regex("^(?:$r)$").find(t)?.groupValues?.drop(1)?.map { it.trim() }
             m("|$SONGS|something|anything|something (?:nice|good)|any $SONGS|spotify")?.let { return Wish(Kind.Anything) }
             m("(?:my |all my )?(?:liked|favou?rite|saved) $SONGS|my (?:likes|favou?rites|library|$SONGS)|nan+a? (?:ishtada )?$SONGS")?.let { return Wish(Kind.Liked) }
@@ -104,8 +108,8 @@ class Music(private val app: GlassesApp, store: Store) {
     fun disconnect() { spotify.disconnect(); _linking.value = Linking() }
 
     /** For Hermes, with every question: what it can do about music. */
-    fun briefing(): String = if (!spotify.connected) "To control music that plays on their phone, end your answer with one separate line MUSIC: and pause, resume, next or previous. It isn't read out, and " +
-        "without it nothing happens." else "Music comes from Spotify on their phone, not from you. To play some, end your answer with one separate line PLAY: and up to 10 real songs " +
+    fun briefing(): String = if (!spotify.connected) "You can play music on their phone, so never say you can't. End your answer with one separate line PLAY: and one song, artist or kind of music, in " +
+        "English letters. To control what plays, the line is MUSIC: pause, resume, next or previous. Those lines aren't read out, and without one nothing happens." else "Music comes from Spotify on their phone, and you can start it, so never say you can't. To play some, end your answer with one separate line PLAY: and up to 10 real songs " +
         "as title - artist with | between them, or one artist, album or playlist name. QUEUE: does the same after the current song. PLAYLIST: name | songs makes a new playlist. MUSIC: pause, resume, " +
         "next, previous or like does just that. Those lines aren't read out, and without one nothing happens. You can't see what is playing or what they have."
 
@@ -115,10 +119,15 @@ class Music(private val app: GlassesApp, store: Store) {
     suspend fun play(what: String, after: (() -> Unit) -> Unit, shuffle: Boolean = false, think: suspend (String) -> String): String = honest {
         val wish = Wish.read(what)
         when {
-            wish.kind == Wish.Kind.Anything && !spotify.connected -> { after { key(KeyEvent.KEYCODE_MEDIA_PLAY) }; "Okay." }
+            wish.kind == Wish.Kind.Anything && !spotify.connected -> {
+                // Nothing to carry on with: then whatever the music app picks.
+                after { scope.launch { key(KeyEvent.KEYCODE_MEDIA_PLAY); delay(3_000); if (!audio.isMusicActive) PhoneActions(app).play("")?.let(::sorry) } }
+                "Okay."
+            }
             !spotify.connected -> {
                 if (!PhoneActions(app).allowed) return PhoneActions.NEEDS
-                after { PhoneActions(app).play(what)?.let(::sorry) }
+                val words = if (wish.kind == Wish.Kind.Style) "${Wish.english(wish.name)} songs" else what
+                after { PhoneActions(app).play(words)?.let(::sorry) }
                 "Here's $what."
             }
             wish.kind == Wish.Kind.Loose -> {
@@ -172,7 +181,7 @@ class Music(private val app: GlassesApp, store: Store) {
     suspend fun take(answer: String, after: (() -> Unit) -> Unit): String {
         val o = Lines.read(answer)
         if (o.none) return answer
-        val more = if (!spotify.connected && o.act.isEmpty()) NOT_CONNECTED else honest {
+        val more = if (!spotify.connected && o.act.isEmpty()) { if (o.play.isEmpty()) NOT_CONNECTED else play(o.play[0].replace(" - ", " "), after) { "" } } else honest {
             when {
                 o.make.isNotEmpty() -> make(o.make) ?: "I couldn't find those songs on Spotify."
                 o.play.isNotEmpty() -> begin(o.play, after)
@@ -221,7 +230,7 @@ class Music(private val app: GlassesApp, store: Store) {
         Wish.Kind.Artist -> near(w.name, spotify.search(w.name, "artist").getValue("artist"))?.let { it to emptyList() }
         Wish.Kind.Style -> { // "arijit songs" is an artist, "kannada songs" a playlist
             val artist = if (Wish.isStyle(w.name)) null else spotify.search(w.name, "artist").getValue("artist").firstOrNull { named(it, w.name) }
-            val found = if (artist != null) emptyMap() else spotify.search("${w.name} songs", "playlist", "track")
+            val found = if (artist != null) emptyMap() else spotify.search("${Wish.english(w.name)} songs", "playlist", "track")
             (artist ?: found["playlist"]?.firstOrNull())?.let { it to emptyList<Tune>() } ?: found["track"]?.takeIf { it.isNotEmpty() }?.let { null to it }
         }
         Wish.Kind.Song -> {

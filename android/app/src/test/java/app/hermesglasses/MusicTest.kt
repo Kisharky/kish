@@ -75,6 +75,20 @@ class MusicTest {
         all(Skill.Play("arijit songs"), "arijit songs haaku"); all(Skill.Play("some music"), "Play some music"); all(null, "Can you play chess with me")
     }
 
+    /** The owner's own words, and the other ways to say it. Verbs and "any" move around freely in Kannada. */
+    @Test fun looseWordOrder() {
+        all(Skill.Play("ಕನ್ನಡ song"), "Spotify ಅಲ್ಲಿ ಕನ್ನಡ song ಹಾಕು ಯಾವ್ದಾದ್ರು", "Hey Kish, Spotify ಅಲ್ಲಿ ಕನ್ನಡ song ಹಾಕು", "ಯಾವ್ದಾದ್ರು ಕನ್ನಡ song ಹಾಕು", "ಕನ್ನಡ song ಹಾಕು Spotify ನಲ್ಲಿ", "Spotifyನಲ್ಲಿ ಒಂದು ಕನ್ನಡ song ಪ್ಲೇ ಮಾಡು", "ಸ್ಪಾಟಿಫೈನಲ್ಲಿ ಕನ್ನಡ song ಹಾಕು ಗುರು", "ಕನ್ನಡ song play ಮಾಡು", "ಹಾಕು ಗುರು ಒಂದು ಕನ್ನಡ song")
+        all(Skill.Play("ಕನ್ನಡ ಹಾಡು"), "ಚೆನ್ನಾಗಿರೋ ಕನ್ನಡ ಹಾಡು ಒಂದು ಹಾಕು", "ನಂಗೆ ಕನ್ನಡ ಹಾಡು ಕೇಳ್ಬೇಕು", "ಯಾವುದಾದರೂ ಕನ್ನಡ ಹಾಡನ್ನು ಹಾಕಿ", "ಕನ್ನಡ ಹಾಡು ಹಾಕ್ತೀಯಾ")
+        all(Skill.Play("kannada song"), "spotify alli kannada song haaku yaavdaadru", "yavudadru kannada song haaku", "Kannada song play maadu", "Spotify nalli kannada song haaki guru", "kannada song haaku", "koi bhi kannada song lagao", "Spotify pe kannada song chalao")
+        all(Skill.Play("kesariya"), "Spotify ಅಲ್ಲಿ Kesariya ಹಾಕು", "On Spotify, play Kesariya", "Kesariya ಪ್ಲೇ ಮಾಡು"); all(Skill.Play("any kannada song"), "Can you play any Kannada song on Spotify?")
+        all(Skill.Play("ಹಾಡು"), "ಹಾಡು ಹಾಕು", "ಒಂದು ಹಾಡು ಹಾಕು", "Spotify ಅಲ್ಲಿ ಯಾವ್ದಾದ್ರು ಹಾಡು ಹಾಕು"); all(Skill.Play("music"), "Spotify ಅಲ್ಲಿ ಯಾವ್ದಾದ್ರು ಹಾಕು"); all(Skill.Play("spotify"), "play on Spotify")
+        music(MusicAct.Next, "next song ಹಾಕು", "Spotify ಅಲ್ಲಿ next song ಹಾಕು", "ಮುಂದಿನ song ಹಾಕು"); music(MusicAct.Pause, "Spotify ಅಲ್ಲಿ ಹಾಡು ನಿಲ್ಲಿಸು", "pause the music on Spotify")
+        all(null, "ಈ ಹಾಡು ಯಾರು ಹಾಡಿದ್ದು", "ಕನ್ನಡ ಹಾಡು ಅಂದ್ರೆ ಇಷ್ಟ", "how do I play Kannada songs on Spotify", "Is Spotify free in Australia", "ಊಟ ಹಾಕು", "ಬಟ್ಟೆ ಹಾಕು ಬೇಗ", "ಯಾವ ಹಾಡು ಕೇಳ್ಬೇಕು", "what song should I play", "I like the song they play", "ಹಾಲು ಹಾಕು")
+        all(Skill.Play("some music"), "put some music on"); assertEquals(Wish(Style, "ತಮಿಳು"), Wish.read("ತಮಿಳು ಹಾಡು"))
+        all(Skill.Timer(300), "ಐದು ನಿಮಿಷ ಟೈಮರ್ ಹಾಕು")
+        assertEquals("kannada", Wish.english(Wish.read("ಕನ್ನಡ song").name)); assertEquals(Wish(Style, "ಕನ್ನಡ"), Wish.read("ಕನ್ನಡ song")); assertEquals(Wish(Style, "kannada"), Wish.read("any kannada song")); assertEquals(Wish(Anything), Wish.read("ಹಾಡು"))
+    }
+
     @Test fun wishes() {
         fun w(kind: Wish.Kind, name: String, by: String, vararg said: String) = said.forEach { assertEquals(it, Wish(kind, name, by), Wish.read(it)) }
         w(Anything, "", "", "some music", "music", "something", "songs"); w(Liked, "", "", "my liked songs", "my music", "my favourites", "all my favourite songs")

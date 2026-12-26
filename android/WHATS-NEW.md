@@ -1,3 +1,6 @@
+- Songs start however you ask: "Spotify ಅಲ್ಲಿ ಕನ್ನಡ song ಹಾಕು ಯಾವ್ದಾದ್ರು" was understood only if the words came in a fixed order. Now they can come in any order, in Kannada, English and Hindi
+- Without Spotify connected, Kish starts the song in the music app on your phone, where it used to say it can't
+- No more remarks about small noises, such as a tap on the watch
 - Spotify: connect it once in Devices, then "play Kesariya", "my gym playlist", "something calm for studying", "next song" or "like this song", in Kannada, English or Hindi. Needs Premium
 - Music stops while you talk and carries on afterwards. Pause, next and louder work with any music app
 - Calls, texts and timers asked for in Kannada letters, "how long is left on my timer?", and trailers and highlights on YouTube
