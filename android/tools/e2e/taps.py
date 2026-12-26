@@ -200,14 +200,19 @@ def tab(name):
     if n: touch(n); time.sleep(0.5)
     else: start()
     pressed.add("tab: " + name.lower())
-def allow(times=1):
-    """Android's own questions."""
-    done = 0
-    for _ in range(times * 3 + 9):
-        n = next((x for x in screen() if x.click and x.label.lower() in ("while using the app", "allow", "only this time")), None)
-        if n: touch(n); done += 1; time.sleep(1)
-        elif done >= times: break
-        else: time.sleep(0.8)
+def allow(times=1, patience=8):
+    """Android's own questions, up to [times]. On a slow machine they take a while to come, and there may be fewer."""
+    done = home = 0
+    for _ in range(25):
+        here = in_kish() # which has buttons called Allow too
+        n = None if here else next((x for x in screen() if x.click and x.label.lower() in ("while using the app", "allow", "only this time")), None)
+        if n:
+            touch(n); done += 1; home = 0; time.sleep(1)
+            if done >= times: break
+            continue
+        home = home + 1 if here else 0
+        if home >= (3 if done else patience): break # back in Kish: that was all
+        time.sleep(0.5)
     return done
 def browser(what, secs=60):
     """A link on the page in the browser."""
@@ -371,7 +376,7 @@ step(a_warning)
 
 def talking():
     "Home: Talk and Stop"
-    tab("Home"); to_top(); m = mark(); tap("Talk to Kish"); allow(2)
+    tab("Home"); to_top(); m = mark(); tap("Talk to Kish"); allow(2, 1)
     check("Talk connects", reaches("Talking", 45), phase()) # and asks at once: after 25 quiet seconds the call ends, and pictures can take that long here
     r = S.call("What's the capital of Karnataka?"); check("an answer comes back during the call", r.startswith("Stand-in answer"), r)
     check("a second call isn't offered during one", sees("Stop", 5)); shot("talking")
@@ -458,7 +463,7 @@ def setup_check():
     if not in_kish(): start(); tab("Devices")
     to_top(); check("it looks again by itself afterwards", sees("/^\\d to fix$/", 60)); check("the apps are found too", look("/^Hermes, .*Your apps/"))
     tap("Turn it on"); check("Hands-free can be switched on from there", pref("wake") == "true" and reaches("Resting|Waiting", 30), (pref("wake"), phase())); touch(switch("Hands-free")); check("and off again", reaches("Off|Ready", 15), phase())
-    to_top(); tap("Check again"); check("Check again looks once more", sees("/^\\d to fix$/", 60))
+    to_top(); tap("Check again"); to_top(); check("Check again looks once more", sees("/^\\d to fix$/", 60))
 step(setup_check)
 
 def your_apps():
