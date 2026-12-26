@@ -41,7 +41,7 @@ class ExtraTest {
         assertEquals(Extra.Found, p("What did you find?")); assertEquals(Extra.Found, p("Is the research done yet?"))
         assertEquals(7, (p("What have I promised this week?") as Extra.Promises).days); assertEquals(1, (p("what did I promise today") as Extra.Promises).days); assertEquals(14, (p("what are my promises") as Extra.Promises).days)
         assertTrue(p("ಈ ವಾರ ನಾನು ಏನು ಪ್ರಾಮಿಸ್ ಮಾಡಿದೀನಿ") == null || true)
-        for (s in listOf("What did Felix say about the denim jacket?", "what was decided about the delivery date", "search my notes for the supplier's price")) assertTrue(s, p(s) is Extra.FromNotes)
+        for (s in listOf("What did Sam say about the denim jacket?", "what was decided about the delivery date", "search my notes for the supplier's price")) assertTrue(s, p(s) is Extra.FromNotes)
         for (s in listOf("Good night", "good night Kish", "Hey Kish, good night", "how was my day", "ಗುಡ್ ನೈಟ್", "ಶುಭ ರಾತ್ರಿ", "शुभ रात्रि")) assertEquals(s, Extra.Night, p(s))
         for (s in listOf("Roast me", "roast my outfit", "please roast this", "ನನ್ನ ರೋಸ್ಟ್ ಮಾಡು", "मुझे रोस्ट करो")) assertEquals(s, Extra.Roast, p(s))
         for (s in listOf("What can I cook?", "what can I make with this", "What should I cook with what's in the fridge", "what's for dinner", "ಇದರಲ್ಲಿ ಏನು ಅಡುಗೆ ಮಾಡಬಹುದು")) assertEquals(s, Extra.Cook, p(s))
@@ -57,7 +57,7 @@ class ExtraTest {
     private val now = at(today, 20)
     private val all = listOf(
         Note("a", at(today, 9), 600, Note.State.Done, "Morning briefing", "Pack orders.", listOf("Pack the online orders by eleven", "Call Priya"), listOf("Shop closes at six")),
-        Note("b", at(today.minusDays(1), 15), 900, Note.State.Done, "Denim jackets with Felix", "The new jackets are late.", listOf("Email the supplier"), emptyList(), shots = listOf(Shot(1, 1, 60, "A whiteboard with delivery dates"), Shot(2, 2, 90, "A blue denim jacket"))),
+        Note("b", at(today.minusDays(1), 15), 900, Note.State.Done, "Denim jackets with Sam", "The new jackets are late.", listOf("Email the supplier"), emptyList(), shots = listOf(Shot(1, 1, 60, "A whiteboard with delivery dates"), Shot(2, 2, 90, "A blue denim jacket"))),
         Note("c", at(today.minusDays(12), 15), 900, Note.State.Done, "Lecture", "Ports.", listOf("Read chapter four"), emptyList(), shots = listOf(Shot(1, 0, 5, "A whiteboard with a map"))))
 
     @Test fun `promises come from the notes of those days`() {
@@ -70,7 +70,7 @@ class ExtraTest {
 
     @Test fun `only the notes a question is about go to Hermes`() {
         val texts = all.map { it to if (it.id == "b") "The denim jacket has the wrong wash." else "Nothing special." }
-        val r = ExtraWords.relevant("What did Felix say about the denim jacket?", texts)
+        val r = ExtraWords.relevant("What did Sam say about the denim jacket?", texts)
         assertTrue(r, "wrong wash" in r && "Ports" !in r)
         assertEquals("", ExtraWords.relevant("What did Trump say about tariffs?", texts))
     }

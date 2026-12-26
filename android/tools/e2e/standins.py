@@ -95,6 +95,7 @@ def answer(q):
     if "skip the song for me" in q: return "Sure.\nMUSIC: next"
     return f"Stand-in answer {len(asked)}."
 
+replying = set()
 async def slowly(q):
     if "to be done in the background" not in q: return answer(q)
     await asyncio.sleep(40); return "Two suppliers look good.\n\nTiruppur Knits: from 300 pieces, answers within a day.\nSource: their own site."
@@ -133,7 +134,11 @@ async def chat(request):
             text = p.get("api_text") or p["text"]; asked.append(text); elsewhere.append(text + str(p.get("voice_context"))); r = {"admission_id": f"a{len(asked)}"}
             note("asked", p["text"][:90].replace("\n", " "), json.dumps(p.get("model_override", {})))
         await ws.send_str(json.dumps({"jsonrpc": "2.0", "id": q["id"], "result": r}))
-        if "admission_id" in r: await ws.send_str(json.dumps({"jsonrpc": "2.0", "method": "event", "params": {"type": "message.complete", **r, "payload": {"text": await slowly(asked[-1])}}}))
+        if "admission_id" in r:
+            async def reply(r=r, q=asked[-1]): # on the side, so that the line stays alive meanwhile
+                try: await ws.send_str(json.dumps({"jsonrpc": "2.0", "method": "event", "params": {"type": "message.complete", **r, "payload": {"text": await slowly(q)}}}))
+                except Exception as e: note("the phone hung up first", repr(e))
+            replying.add(t := asyncio.create_task(reply())); t.add_done_callback(replying.discard)
     return ws
 
 async def session(request):

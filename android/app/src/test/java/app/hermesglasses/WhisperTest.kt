@@ -25,8 +25,8 @@ class WhisperTest {
     @Test fun `only a real hint is heard`() {
         val none = emptyList<String>()
         for (a in listOf("-", "–", " - ", "", "Nothing.", "No hint", "Sorry, that took too long.")) assertNull(a, WhisperWords.read(a, none))
-        assertEquals("You told Felix Thursday.", WhisperWords.read("\"You told Felix Thursday.\"\n", none))
-        assertNull(WhisperWords.read("you told felix thursday.", listOf("You told Felix Thursday.")))
+        assertEquals("You told Sam Thursday.", WhisperWords.read("\"You told Sam Thursday.\"\n", none))
+        assertNull(WhisperWords.read("you told sam thursday.", listOf("You told Sam Thursday.")))
         assertEquals(WhisperWords.STOPPED, WhisperWords.read("STOP.", none))
         assertTrue(WhisperWords.read(List(60) { "word" }.joinToString(" "), none)!!.length < 140)
         assertTrue(WhisperWords.worth("When can you deliver?")); assertFalse(WhisperWords.worth("Yeah, right, okay.")); assertTrue(WhisperWords.worth(List(40) { "word" }.joinToString(" ")))

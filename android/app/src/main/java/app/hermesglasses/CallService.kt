@@ -77,7 +77,7 @@ class CallService : Service() {
             }
         }
         // Notes that are still being written down keep Kish open. When they're done, it goes back to what it was doing.
-        app.notes.working.drop(1).onEach { keepAwake(Status.phase.value); if (!it && call == null && Status.phase.value == Phase.Ready) rest() }.launchIn(scope)
+        combine(app.notes.working, app.errands.working) { a, b -> a || b }.distinctUntilChanged().drop(1).onEach { keepAwake(Status.phase.value); if (!it && call == null && Status.phase.value == Phase.Ready) rest() }.launchIn(scope)
         app.notes.now.drop(1).onEach { getSystemService(NotificationManager::class.java).notify(ID, notification(Status.phase.value)) }.launchIn(scope)
         Status.phase.onEach { keepAwake(it); if (it != Phase.Off) getSystemService(NotificationManager::class.java).notify(ID, notification(it)) }.launchIn(scope)
     }
@@ -107,7 +107,7 @@ class CallService : Service() {
                 startForeground(ID, notification(Status.phase.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
                 if (call == null) { val before = waiting; waiting = scope.launch { before?.cancel(); before?.join(); stopEar(); rest() } }
             } catch (e: Exception) { off() }
-            OFF -> { app.settings.setWake(false); app.notes.finish(); if (app.notes.working.value && call == null) settled() else off() } // off means off: opening the app shouldn't switch it on again
+            OFF -> { app.settings.setWake(false); app.notes.finish(); if (busy && call == null) settled() else off() } // off means off: opening the app shouldn't switch it on again
             NOTES -> { app.notes.finish(); settled() }
             HANG_UP -> if (call != null) call?.hangUp() else off()
             else -> off()
@@ -179,7 +179,7 @@ class CallService : Service() {
 
     /** The processor may only be kept awake while there is something to hear, say or look for. */
     private fun keepAwake(phase: Phase) {
-        val needed = phase !in listOf(Phase.Off, Phase.Ready, Phase.Resting) || app.watcher.active || app.notes.working.value
+        val needed = phase !in listOf(Phase.Off, Phase.Ready, Phase.Resting) || app.watcher.active || busy
         awake?.let { if (needed && !it.isHeld) it.acquire() else if (!needed && it.isHeld) it.release() }
     }
 
@@ -233,11 +233,13 @@ class CallService : Service() {
         }
     }
 
+    private val busy get() = app.notes.working.value || app.errands.working.value
+
     /** Between calls: listen, just keep watching, stay ready for the watch, or close. */
     private fun rest(afterMs: Long = 0) = when {
         wanted -> listen(afterMs)
         app.watcher.active -> Status.phase(Phase.Watching)
-        app.desk.wanted || app.notes.working.value -> Status.phase(Phase.Ready)
+        app.desk.wanted || busy -> Status.phase(Phase.Ready)
         else -> off()
     }
 

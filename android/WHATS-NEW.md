@@ -1,5 +1,5 @@
 - Quality checks: look at the approved piece and say "save this as R26-003". Later, "compare this with R26-003" tells you what's different and what to measure by hand. "Make the quality report" makes a Word file with the photos for the supplier
-- Ask your notes: "what have I promised this week?", "what did Felix say about the denim jacket?", "show me the whiteboard from yesterday"
+- Ask your notes: "what have I promised this week?", "what did Sam say about the denim jacket?", "show me the whiteboard from yesterday"
 - Background jobs: "find the best polo suppliers and tell me later". Your watch buzzes when Hermes is done, and all of it is on the Memory page
 - Say "good night": what today was about, what's still open and what comes first tomorrow
 - Whisper: say "whisper" in a meeting, or "whisper about the supplier meeting". Kish makes notes and puts a short hint in your ear and on your watch when it has one. "Stop whispering" ends it. Good for practice talks too, but it stays quiet in real interviews and exams

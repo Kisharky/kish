@@ -138,7 +138,9 @@ class Errands(private val app: GlassesApp, private val store: Store) {
     private val _all = MutableStateFlow(load())
     /** Newest first. */
     val all: StateFlow<List<Errand>> = _all
-    val busy get() = _all.value.any { it.found.isEmpty() }
+    private val _working = MutableStateFlow(false)
+    /** Hermes is on it, so the phone mustn't fall asleep over it. */
+    val working: StateFlow<Boolean> = _working
     private var work: Job? = null
 
     fun add(what: String) {
@@ -150,7 +152,8 @@ class Errands(private val app: GlassesApp, private val store: Store) {
 
     /** Goes on with whatever isn't done, also after the phone was restarted. */
     fun go() {
-        if (work?.isActive == true || !app.hermes.signedIn) return
+        if (work?.isActive == true || !app.hermes.signedIn || _all.value.none { it.found.isEmpty() }) return
+        _working.value = true
         work = scope.launch {
             while (true) {
                 val e = _all.value.lastOrNull { it.found.isEmpty() } ?: break
@@ -165,7 +168,7 @@ class Errands(private val app: GlassesApp, private val store: Store) {
                 change(e.id) { it.copy(found = found.ifBlank { "Hermes came back with nothing." }, failed = failed) }
                 if (_all.value.any { it.id == e.id }) tell(e.what, found)
             }
-        }
+        }.also { it.invokeOnCompletion { _working.value = false; scope.launch { delay(500); go() } } } // one more look, for something asked at the very last moment
     }
 
     private suspend fun look(what: String): String {

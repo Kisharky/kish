@@ -116,10 +116,10 @@ def scroll(y1, y2, ms=450):
             time.sleep(0.4)
     return False
 def to_top():
-    for _ in range(4): swipe(700, 1900, 120)
+    for _ in range(4): swipe(700, 1900, 260) # any quicker, and a slow machine sends no way in between, which counts as a tap where it began
     still = 0
     for _ in range(30):
-        still = 0 if scroll(700, 1900, 120) else still + 1
+        still = 0 if scroll(700, 1900, 260) else still + 1
         if still == 2: break # one flick can get lost on a slow machine
 def look(label, nth=0):
     """Scrolls until it's in clear view."""
@@ -242,9 +242,11 @@ def check(name, ok, detail=""):
     if not ok: shot("fail " + name)
     return ok
 BEGAN = time.time()
+ONLY = (re.findall(r"taps: ([a-z_ ]+)", os.environ.get("STEPS", "")) or [""])[0].split() # "taps: notes quality" in a commit's message on "try": only the first run and those steps
 def step(run):
     """Whatever goes wrong in one step, the next ones still get their turn."""
     name = run.__doc__
+    if ONLY and run.__name__ not in ONLY and run.__name__ not in ("welcome", "hermes_signin", "glasses_step"): return
     print(f"-- {name} ({(time.time() - BEGAN) / 60:.1f} min)", flush=True)
     if time.time() - BEGAN > 62 * 60: check(name, False, "no time left"); return
     try: run()
@@ -538,7 +540,8 @@ step(ai)
 
 subprocess.run("ffmpeg -v error -y -f lavfi -i \"aevalsrc='0.4*sin(2*PI*220*t)*(0.6+0.4*sin(2*PI*3*t))':s=16000:d=12\" -ac 1 -f s16le /tmp/boss.raw", shell=True)
 subprocess.run("ffmpeg -v error -y -f lavfi -i \"aevalsrc='0.4*sin(2*PI*220*t)*(0.6+0.4*sin(2*PI*3*t))*lt(mod(t,5),3.6)':s=16000:d=75\" -ac 1 -f s16le /tmp/talk.raw", shell=True) # like someone who pauses now and then
-for f in ("music.ogg", "photo.png", "feed.mp4", "boss.raw", "talk.raw"): adb("push", f"/tmp/{f}", "/data/local/tmp/"); sh(f"run-as {PKG} cp /data/local/tmp/{f} files/")
+subprocess.run("espeak-ng -v en-gb -s 150 -w /tmp/k.wav 'hey kish'; ffmpeg -v error -y -i /tmp/k.wav -af adelay=600,apad=whole_dur=3 -ar 16000 -ac 1 -f s16le /tmp/wake.raw; cat /tmp/wake.raw /tmp/wake.raw /tmp/wake.raw /tmp/wake.raw /tmp/wake.raw > /tmp/five.raw", shell=True)
+for f in ("music.ogg", "photo.png", "feed.mp4", "boss.raw", "talk.raw", "wake.raw", "five.raw"): adb("push", f"/tmp/{f}", "/data/local/tmp/"); sh(f"run-as {PKG} cp /data/local/tmp/{f} files/")
 wrist = None
 def playing(what, since, secs=12): return logged(f"player: {what}", since, secs)
 def volume(): return int(re.findall(r"volume is (\d+)", sh("cmd media_session volume --stream 3 --get") + " volume is -1")[0])
@@ -885,6 +888,7 @@ crash = "\n".join(re.findall(rf"(?:Process: {PKG}|>>> {PKG})[\s\S]{{0,2500}}", a
 open(f"{out}/taps-crash.txt", "w").write(crash); check("no crashes", not crash, crash[:300])
 hung = [l for l in adb("logcat", "-b", "events", "-d").splitlines() if "am_anr" in l and PKG in l]; check("Kish never hung", not hung, hung)
 open(f"{out}/taps-app.log", "w").write("\n".join(logs()[-600:])); open(f"{out}/taps-standins.log", "w").write("\n".join(f"{t:.1f} {w}" for t, w in S.log))
+if ONLY and not all(results): print("\n".join(logs()[-260:]))
 line = f"{sum(results)} of {len(results)} checks passed. " + ("ALL PASSED" if all(results) else "SOMETHING FAILED")
 print(line); open(f"{out}/taps.txt", "a").write(line + "\n")
 os._exit(0 if all(results) else 1)

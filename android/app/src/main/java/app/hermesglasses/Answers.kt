@@ -55,7 +55,7 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         if (app.whatsapp.current != null && !app.apps.justUsed && WhatsAppWords.isAnswer(question) && (skill == null || skill == Skill.Apps)) skill = Skill.Message(question.trim())
         // "Tell her yes" right after an email was read is an answer to that email, not a text.
         if (skill is Skill.Message && app.apps.justUsed && Skills.followsUp(question)) skill = Skill.Apps
-        // The same for the notes: "what did Felix say about the jacket?" is a question for the rest of Kish if they say nothing about it.
+        // The same for the notes: "what did Sam say about the jacket?" is a question for the rest of Kish if they say nothing about it.
         var found = ""
         (skill as? Skill.More)?.what?.let { x ->
             if (x is Extra.FromNotes) found = notesAbout(question)

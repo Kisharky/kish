@@ -105,7 +105,7 @@ class Whisper(private val app: GlassesApp) {
                     Diag.log("whisper: ${e.message}")
                     chat?.close(); chat = null
                     val why = NoteWords.why(e.message.orEmpty())
-                    if (e is HermesError && e.status in 400..499 && e.status !in listOf(401, 408, 429) || ++fails >= 5) { _now.value = _now.value?.copy(problem = why); app.desk.alert("Whisper", "No hints for now. $why"); if (fails < 5) return }
+                    if (e is HermesError && e.status in 400..499 && e.status !in listOf(401, 408, 429) || ++fails >= 5) { _now.value = _now.value?.copy(problem = why); if (fails <= 5) app.desk.alert("Whisper", "No hints for now. $why"); if (fails < 5) return }
                     delay(5_000L * fails.coerceIn(1, 6))
                 }
             }
