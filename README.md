@@ -22,6 +22,10 @@ Galaxy Watch. Say "Hey Kish" and talk, in English, Kannada or Hindi. It sees wha
 **It runs on your Hermes, wherever that is:** free on your own computer or server, or on Hermes Cloud with a Nous Research subscription. Kish adds no server
 and no account of its own.
 
+**Try it:** [download Kish.apk](../../releases/latest/download/Kish.apk) on a phone with Android 14 or newer, then [follow the steps](#set-it-up). No glasses? Tap
+**Skip, use the phone for now** and everything except the photos works from the phone. What you say goes to your own accounts and never to me.
+Something broke, or you have an idea? [Tell me here](../../issues/new/choose).
+
 <p align="center"><img src="docs/pictures/look.svg" alt="The view through the glasses. Kish names a plate of bisi bele bath, finds a checkmate, reads a French no-parking sign and remembers where the keys hang." width="100%"></p>
 
 ## Ask Kish something
@@ -246,7 +250,7 @@ About 20 minutes, once. The pictures are Kish's real screens: the number is the 
 
 | You need | |
 |---|---|
-| **Ray-Ban Meta or Oakley Meta glasses** | Already paired with your phone in the Meta AI app |
+| **Ray-Ban Meta or Oakley Meta glasses** | Already paired with your phone in the Meta AI app. Or start with the phone alone and add them later |
 | **An Android phone** | Android 14 or newer |
 | **Hermes Agent** | Version 1.1.0 or newer. Free to run yourself, or hosted for you by Nous Research |
 | **A voice for it** | A ChatGPT sign-in, an OpenAI API key, or a paid Nous account |
@@ -331,6 +335,8 @@ are, so do that first. You need to be 18 or older.
 
 Meta explains it all in its [verification guide](https://wearables.developer.meta.com/docs/develop/verification/).
 </details>
+
+No glasses? Tap **Skip, use the phone for now**, and go on to the next step.
 
 In the **Meta AI** app open **Settings**, **App info** and tap the version number five times. Turn **Developer Mode** on. Then, in Kish:
 
@@ -527,7 +533,7 @@ Both apps have to come from the same place: a phone app from here and a watch ap
 <summary><b>Something else</b></summary>
 <br>
 
-[Write it down here](../../issues/new): what you said, what happened, and the version at the bottom of the **Devices** page. Leave out your Hermes
+[Write it down here](../../issues/new/choose): what you said, what happened, and the version at the bottom of the **Devices** page. Leave out your Hermes
 address and your name, because everyone can read it.
 </details>
 

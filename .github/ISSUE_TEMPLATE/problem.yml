@@ -1,0 +1,41 @@
+name: Something doesn't work
+description: Tell me what you said or tapped, and what Kish did.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Thanks for trying Kish. Everyone can read this page, so leave out your Hermes address, your name and phone numbers."
+  - type: textarea
+    id: did
+    attributes:
+      label: What did you say or tap?
+      placeholder: "\"Hey Kish, take me to the station\""
+    validations: { required: true }
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Kish version
+      description: It's at the bottom of the Devices page.
+      placeholder: 2.4.49
+    validations: { required: true }
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Galaxy S25, Android 16
+    validations: { required: true }
+  - type: checkboxes
+    id: with
+    attributes:
+      label: What were you using?
+      options:
+        - label: The phone alone
+        - label: Meta glasses
+        - label: A Galaxy Watch or another Wear OS watch
+        - label: Hermes Cloud
+        - label: Hermes on my own computer or server
