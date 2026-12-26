@@ -250,13 +250,19 @@ class HermesClient(private val store: Store, private val log: (String) -> Unit) 
     }
 
     /** Hands the phone's WebRTC offer to Hermes, which opens the GPT-Live call and returns the answer. */
-    suspend fun openVoiceCall(sdp: String, briefing: String = ""): JSONObject {
+    suspend fun openVoiceCall(sdp: String, briefing: String = "", earlier: String = ""): JSONObject {
         fun body(history: JSONArray) = JSONObject().put("engine", "gpt-live").put("sdp", sdp).put("history", history)
         if (briefing.isBlank()) return authed(VOICE, body(JSONArray()))
-        val note = JSONObject().put("type", "message").put("role", "developer")
-            .put("content", JSONArray().put(JSONObject().put("type", "input_text").put("text", briefing)))
+        fun note(text: String) = JSONArray().put(JSONObject().put("type", "message").put("role", "developer")
+            .put("content", JSONArray().put(JSONObject().put("type", "input_text").put("text", text))))
+        if (earlier.isNotBlank()) try {
+            return authed(VOICE, body(note("$briefing\n$earlier")))
+        } catch (e: HermesError) {
+            if (e.status !in listOf(400, 422, 502)) throw e
+            Diag.log("the voice didn't take the earlier conversation: ${e.status}")
+        }
         return try {
-            authed(VOICE, body(JSONArray().put(note)))
+            authed(VOICE, body(note(briefing)))
         } catch (e: HermesError) {
             if (e.status !in listOf(400, 422, 502)) throw e
             log("The voice didn't take this app's instructions; starting without them.")

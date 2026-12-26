@@ -38,7 +38,9 @@ sealed interface Skill {
     /** A trailer, highlights or anything asked for on YouTube: music apps don't have those. */
     data class Video(val what: String) : Skill
     data class Music(val act: MusicAct, val what: String = "") : Skill
-    data class Navigate(val place: String) : Skill
+    data class Navigate(val place: String, val how: Travel = Travel.Drive) : Skill
+    data object NextTurn : Skill
+    data object StopNavigating : Skill
     data class Tv(val action: TvAction, val what: String = "", val times: Int = 1) : Skill
     data class Message(val words: String) : Skill
     data class Call(val who: String) : Skill
@@ -92,7 +94,7 @@ object Skills {
         if (BOOK.containsMatchIn(t)) return Skill.Book
         call(t)?.let { return it }
         message(t, said)?.let { return it }
-        NAVIGATE.find(t)?.let { return Skill.Navigate(it.groupValues[1].trim()) }
+        navigate(t)?.let { return it }
         play(bare, onSpotify = bare != spotify)?.let { return it }
         if (LOOK.any { it.containsMatchIn(t) }) return Skill.Look
         return null
@@ -269,7 +271,22 @@ object Skills {
         }
     }
 
-    private val NAVIGATE = Regex("\\b(?:navigate to|directions to|take me to|give me directions to|start navigation to) (.{2,80})$")
+    private val NAVIGATE = Regex("\\b(?:navigate(?: me)?|directions?|navigation|take me|guide me|get me) (?:to (?!make |cook |use |do |build |install |assemble )(.{2,80})|(home))$|^(?:$NAMES |please |can you |could you )*(?:walk|drive|cycle|ride|route) (?:me )?(?:to (.{2,80})|(home))$")
+    private val HOW = Regex(" (?:by (?:car|foot|bike|bicycle|bus|train|tram|metro|public transport|walk)|on foot|driving|walking|cycling)\\b")
+    private val STOP_NAVIGATING = Regex("\\b(?:stop|end|cancel|exit|close|quit) (?:the |my )?(?:navigation|navigating|directions|route|google maps?|maps?)\\b|(?:ನ್ಯಾವಿಗೇ[ಷಶ]ನ್|ಮ್ಯಾಪ್ಸ?|navigation|google maps?) (?:ನಿಲ್ಲಿಸ|ಸ್ಟಾಪ್|ಆಫ್|ಬಂದ್|ಕ್ಯಾನ್ಸಲ್|nillis|stop|off|band)|नेविगेशन (?:बंद|रोक)")
+    private val NEXT_TURN = Regex("\\bnext (?:turn|step|direction)\\b|\\bwhere (?:do|should) i (?:turn|go) (?:now|next)\\b|\\bwhich way (?:now|next|do i (?:go|turn))\\b|\\bdo i turn (?:left|right|now|here)\\b|" +
+        "\\bhow (?:far|long|much longer|much further|many (?:minutes|kilomet\\w+|km))(?: is it| do i have| to go| left| till| until| more)* ?(?:to go|left|we (?:get there|arrive)|i (?:get there|arrive)|there|away)?$|" +
+        "\\bwhen (?:do|will|would) (?:i|we) (?:get there|arrive|reach)\\b|\\b(?:my|the) eta\\b|\\bare we there yet\\b")
+
+    private fun navigate(t: String): Skill? {
+        if (STOP_NAVIGATING.containsMatchIn(t)) return Skill.StopNavigating
+        NAVIGATE.find(t)?.let { m ->
+            val how = HOW.find(t)?.value ?: Regex("^(?:$NAMES |please |can you |could you )*(walk|cycle|ride)\\b").find(t)?.value.orEmpty()
+            val place = m.groupValues.drop(1).first { it.isNotEmpty() }.replace(HOW, "").replace(Regex("(?: (?:please|now|on google maps?|in google maps?|using google maps?))+$"), "").trim()
+            if (place.isNotEmpty()) return Skill.Navigate(place, Travel.of(how))
+        }
+        return if (NEXT_TURN.containsMatchIn(t)) Skill.NextTurn else null
+    }
     private val PLAY = Regex("^(?:(?:hey |hi |ok |okay )?$NAMES )?(?:please |can you |could you )*(play|put on|shuffle) (.{2,80})$")
     /** What music apps don't have. */
     private val VIDEO = Regex("\\b(?:trailers?|teaser|highlights?|videos?|vlogs?|movie|film|full match|episode|interview|tutorial)\\b|ಟ್ರೈಲರ್|ವಿಡಿಯೋ|ವೀಡಿಯೋ|ट्रेलर|वीडियो")

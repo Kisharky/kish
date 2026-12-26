@@ -379,10 +379,15 @@ private fun PhoneSection(screen: MainActivity, act: Actions) {
         }
         Spacer(Modifier.height(14.dp))
         Text("Music and directions", style = MaterialTheme.typography.titleLarge, color = Look.ink.onCard)
-        Text("Say \"play Kannada songs\" or \"take me to Lalbagh\". Android needs \"Appear on top\" switched on so Kish can open other apps.",
+        Text("Say \"play Kannada songs\", \"take me to Lalbagh\" or \"walk to the station\". Android needs \"Appear on top\" switched on so Kish can open other apps.",
             style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
         Spacer(Modifier.height(14.dp))
         GhostPill("Open the phone setting", act.allowOpening, Modifier.fillMaxWidth())
+        HorizontalDivider(color = Look.ink.line, modifier = Modifier.padding(vertical = 14.dp))
+        val reads = remember(screen.version) { Directions.canRead(screen) }
+        SettingRow(Icons.Outlined.TurnRight, if (reads) "Next turn: allowed" else "Next turn", if (reads) "While Google Maps guides you, ask \"what's the next turn?\", \"how long left?\" or say \"stop navigation\"."
+            else "Google Maps speaks the turns by itself. To also ask \"what's the next turn?\" or \"how long left?\", let Kish see notifications. It only reads the one from Google Maps. If the switch is grey, open Kish in the phone's app settings, tap the three dots and allow restricted settings.")
+        if (!reads) { Spacer(Modifier.height(10.dp)); GhostPill("Allow the next turn", act.allowReading, Modifier.fillMaxWidth()) }
     }
 }
 

@@ -39,10 +39,33 @@ class SkillsTest {
     @Test fun phoneAndTv() {
         all(Skill.Video("arijit songs"), "Play Arijit songs on YouTube")
         all(Skill.Tv(TvAction.OpenApp, "netflix"), "open Netflix on the TV", "Netflix on TV")
-        all(Skill.Navigate("lalbagh"), "Take me to Lalbagh")
+        all(Skill.Navigate("lalbagh"), "Take me to Lalbagh", "navigate to Lalbagh on Google Maps", "Give me directions to Lalbagh please"); all(Skill.Navigate("home"), "Take me home", "directions home", "drive me home")
+        all(Skill.Navigate("the station", Travel.Walk), "Walk me to the station", "directions to the station on foot"); all(Skill.Navigate("flinders street", Travel.Transit), "Take me to Flinders Street by train")
+        all(Skill.StopNavigating, "Stop navigation", "cancel the directions", "ನ್ಯಾವಿಗೇಶನ್ ನಿಲ್ಲಿಸು"); all(Skill.NextTurn, "What's my next turn?", "how far", "How long is it to go", "when will we get there", "how long left")
+        all(null, "What are the directions to make tea", "how long does rice take", "how far is the moon from the earth")
         all(Skill.Tv(TvAction.VolumeUp, times = 3), "Turn the TV volume up")
         all(Skill.Tv(TvAction.Off), "Turn off the TV", "switch the tv off")
         all(Skill.Tv(TvAction.Play, "kgf trailer"), "Play KGF trailer on the TV", "play kgf trailer on youtube on my tv")
+    }
+
+    @Test fun readsWhatGoogleMapsShows() {
+        assertEquals("In 200 m, turn left onto Chapel St. 12 min, 4.5 km, arriving 3:52 PM.", Guide.read("200 m", "Turn left onto Chapel St", "12 min · 4.5 km · 3:52 PM ETA")!!.spoken())
+        assertEquals(Guide("In 1.2 km, turn right", "3:52 PM"), Guide.read("Turn right", "1.2 km", "3:52 PM"))
+        assertEquals("In 80 m, head north. 5 min, 400 m, arriving 9:10 AM.", Guide.read("", "", "", listOf("80 m - Head north", "5 min · 400 m · 9:10 AM ETA"))!!.spoken())
+        assertEquals(null, Guide.read("", "", ""))
+        val o = Directions.read("ಸರಿ, ಹೋಗೋಣ.\n**GO: Luna Park, St Kilda | walk**")
+        assertEquals(Directions.Order("ಸರಿ, ಹೋಗೋಣ.", "Luna Park, St Kilda", Travel.Walk), o); assertTrue(Directions.read("Okay.\nGO: stop").stop); assertEquals("Go: now", Directions.read("Go: now").say)
+    }
+
+    @Test fun knowsWhenAReminderIsFromBefore() {
+        for (s in listOf("ನಾನು ಏನಾದ್ರು ರಿಮೈಂಡರ್ ಇಡೋಕೆ ಕೇಳಿದ್ನಾ", "ನಾನು ನಿನ್ಗೆ ರಿಮೈಂಡರ್ ಇಡು ಅಂತ ಹೇಳಿದ್ದೆ", "Did I ask you to set a reminder?", "I told you to remind me", "I had asked for an alarm")) assertTrue(s, Reminder.looksBack(s))
+        for (s in listOf("Remind me at five to call mum", "ಐದು ಗಂಟೆಗೆ ನೆನಪಿಸು", "Did it rain yesterday")) assertFalse(s, Reminder.looksBack(s))
+    }
+
+    @Test fun theNextCallCarriesOn() {
+        assertEquals("", Briefing.earlier(0L to ""))
+        val b = Briefing.earlier(1_000L to "User: my car is on level two\nAssistant: Noted.", now = 301_000L)
+        assertTrue(b, "5 minutes ago" in b && b.endsWith("Noted."))
     }
 
     @Test fun callsForHelpAreAnsweredAtOnce() = listOf("call an ambulance", "Call me an ambulance!", "call the police", "call triple zero", "I need an ambulance", "ಆಂಬುಲೆನ್ಸ್‌ಗೆ ಫೋನ್ ಮಾಡು").forEach {

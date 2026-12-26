@@ -29,11 +29,20 @@ class PhoneActions(private val context: Context) {
     /** Opens another app as if its icon was tapped. */
     fun open(app: String): Boolean = allowed && context.packageManager.getLaunchIntentForPackage(app)?.let(::open) == true
 
-    fun navigate(place: String): String? {
-        if (!allowed) return NEEDS
-        val go = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(place)))
-        val map = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(place)))
-        return if (open(go) || open(map)) null else "Sorry, I couldn't find a maps app on your phone."
+    /** Why directions can't be started, or null. */
+    fun cantNavigate(): String? = when {
+        !allowed -> NEEDS
+        installed(Directions.MAPS) || Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0")).resolveActivity(context.packageManager) != null -> null
+        else -> "Sorry, I couldn't find a maps app on your phone."
+    }
+
+    /** Starts guiding right away in Google Maps, which speaks the turns; another maps app only shows the place. */
+    fun navigate(place: String, how: Travel = Travel.Drive): String? {
+        cantNavigate()?.let { return it }
+        val go = if (how.code.isNotEmpty()) Uri.parse("google.navigation:q=${Uri.encode(place)}&mode=${how.code}")
+            else Uri.parse("https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=${Uri.encode(place)}")
+        return if (installed(Directions.MAPS) && open(Intent(Intent.ACTION_VIEW, go).setPackage(Directions.MAPS)) || open(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(place))))) null
+            else "Sorry, Google Maps didn't open."
     }
 
     private fun open(i: Intent) = runCatching { context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess

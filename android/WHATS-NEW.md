@@ -1,3 +1,6 @@
+- Turn by turn with Google Maps: say "take me to..." or "walk me to...", in English, Kannada or Hindi. Ask "what's the next turn?" or "how long left?", and say "stop navigation". Allow the next turn once, in Devices under Phone
+- One conversation: the next "Hey Kish" carries on where the last one stopped, without greeting you again
+- "Did I ask for a reminder?" is answered from your reminders, instead of asking you what and when
 - The voice no longer jumps between the glasses and the phone's earpiece in the middle of a sentence, which made half of it disappear
 - Talk straight after the beep: Kish records while it's still connecting and answers what you said, without greeting you first
 - Kish is ready sooner after you put the glasses on, and a slow connection to Hermes is replaced by a fresh one

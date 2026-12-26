@@ -44,6 +44,17 @@ For the kitchen: *"ಐದು ನಿಮಿಷ ಟೈಮರ್ ಹಾಕು"*, the
 </details>
 
 <details>
+<summary><b>"Take me to Luna Park."</b></summary>
+<br>
+
+Google Maps starts turn-by-turn directions on your phone and speaks them in your glasses. *"Walk me to the station"*, *"MG Road ge daari torsu"* and
+*"take me home"* work too.
+
+On the way, ask *"what's the next turn?"* or *"how long left?"*, and say *"stop navigation"* when you've had enough. For those, tap
+**Allow the next turn** once, in **Devices** under **Phone**.
+</details>
+
+<details>
 <summary><b>"Tell Ravi I'm running late."</b></summary>
 <br>
 

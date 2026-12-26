@@ -29,7 +29,9 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
     suspend fun confirm(said: String): String? = jobs.reply(said)?.also { app.did(said, it); app.desk.show(said, it) }
 
     /** [note]: for Hermes only, about how the question was heard. */
-    suspend fun reply(question: String, skill: Skill?, note: String = ""): String {
+    suspend fun reply(question: String, asked: Skill?, note: String = ""): String {
+        // "How long left?" is only about the way while there is one.
+        val skill = asked.takeIf { it != Skill.NextTurn || Directions.now.value != null }
         photo = null
         saying = question
         var facts = ""
@@ -42,12 +44,14 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
             is Skill.Play -> app.music.play(skill.what, endThen, skill.shuffle) { ask(it, null) }
             is Skill.Video -> video(skill.what)
             is Skill.Music -> app.music.run(skill, endThen) { ask(it, null) }
-            is Skill.Navigate -> PhoneActions(app).navigate(skill.place) ?: "Opening directions to ${skill.place}."
+            is Skill.Navigate -> go(skill.place, skill.how)
+            Skill.NextTurn -> Directions.now.value?.spoken() ?: "Google Maps has just stopped guiding you."
+            Skill.StopNavigating -> stopGoing()
             is Skill.Tv -> TvActions(app.tv, settings).run(skill)
             null -> {
-                val answer = ask(question + note, null, reminders = true)
+                val answer = ask(question + note + if (Reminder.looksBack(question)) LOOKS_BACK else "", null, reminders = true)
                 if (NEEDS_EYES.matches(answer.trim())) look(question) // "is this vegetarian?"
-                else app.reminders.take(app.music.take(jobs.spoken(insist(question, answer)), endThen)) { facts = it }
+                else directed(app.reminders.take(app.music.take(jobs.spoken(insist(question, answer)), endThen)) { facts = it })
             }
             Skill.Look -> look(question)
             else -> jobs.run(skill, question)
@@ -58,10 +62,33 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
             "I couldn't take a photo. ${e.message}"
         }
         // What Spotify has or plays stays between the phone and the user: Spotify doesn't allow it to be passed to an AI.
-        if (skill is Skill.Play || skill is Skill.Music) app.did(question, "The phone's music app dealt with it.")
-        if (skill is Skill.Timer || skill is Skill.Navigate || skill is Skill.Video || skill in listOf(Skill.CancelTimers, Skill.Song)) app.did(question, text)
+        if (skill is Skill.Play || skill is Skill.Music || skill == Skill.Song && app.music.spotify.connected) app.did(question, "The phone's music app dealt with it.")
+        else if (skill is Skill.Timer || skill is Skill.Navigate || skill is Skill.Video || skill in listOf(Skill.CancelTimers, Skill.Song, Skill.StopNavigating)) app.did(question, text)
         app.desk.show(question, listOf(text, facts).filter { it.isNotEmpty() }.joinToString("\n\n"), photo, jobs.takeLink())
         return text
+    }
+
+    /** Google Maps speaks the turns, so it only starts once nobody is talking any more. */
+    private fun go(place: String, how: Travel): String {
+        val phone = PhoneActions(app)
+        phone.cantNavigate()?.let { return it }
+        val locked = app.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
+        endThen { phone.navigate(place, how)?.let { Status.log(it); CallService.say(it); app.desk.tell(it) } }
+        return "Taking you to $place${how.said.ifEmpty { null }?.let { ", $it" }.orEmpty()}." + if (locked) " Unlock your phone once if it doesn't start." else ""
+    }
+
+    private fun stopGoing() = when {
+        Directions.stop() -> "Okay, the directions are off."
+        Directions.canRead(app) -> "Google Maps isn't guiding you right now."
+        else -> "I can't stop Google Maps yet. You can allow it in the app, under Devices, Phone."
+    }
+
+    /** Hermes starts or stops the directions with a GO: line, whatever language it was asked in. */
+    private fun directed(answer: String): String {
+        val o = Directions.read(answer)
+        val did = if (o.stop) stopGoing() else if (o.place.isNotEmpty()) go(o.place, o.how) else return o.say
+        val fine = o.stop && did.startsWith("Okay") || o.place.isNotEmpty() && did.startsWith("Taking")
+        return if (fine) o.say.ifEmpty { did } else did
     }
 
     /** The first video for some words, in YouTube on the phone. */
@@ -94,7 +121,7 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
     private suspend fun ask(question: String, photo: ByteArray?, reminders: Boolean): String {
         if (photo != null) this.photo = photo
         val doings = app.takeDoings().let { if (it.isEmpty()) "" else "\n\n[On the phone since your last answer: $it]" }
-        val more = if (reminders && settings.mode.value != Mode.Translator) listOf(app.reminders.briefing(), app.music.briefing(),
+        val more = if (reminders && settings.mode.value != Mode.Translator) listOf(app.reminders.briefing(), app.music.briefing(), Directions.briefing(app),
             if (GlassesCamera.registration.value == RegistrationState.REGISTERED) "You have no picture with this one. If you can't answer without seeing what is in front of them, reply with only the word PHOTO and you'll get one." else "") else emptyList()
         val text = Briefing.question(settings, question, photo != null, more.filter { it.isNotEmpty() }.joinToString(" ")) + doings
         val shown = saying.ifBlank { question.substringBefore("\n\n[") } + doings
@@ -115,7 +142,10 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         return "Sorry, I couldn't reach Hermes just now."
     }
 
-    private companion object { val NEEDS_EYES = Regex("\\W*PHOTO\\W*") }
+    private companion object {
+        val NEEDS_EYES = Regex("\\W*PHOTO\\W*")
+        const val LOOKS_BACK = "\n\n[This is about a reminder from before, not a new one. Say what is set or already went off, from the list above and from this chat, with its time. Only ask what and when if there really is none.]"
+    }
 
     /** A chat is never left open if the call ended while it was being opened. */
     private suspend fun openChat(): HermesChat {

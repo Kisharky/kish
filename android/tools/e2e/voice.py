@@ -104,6 +104,8 @@ async def first(ch, replies, notes):
 async def second(ch, replies, notes):
     try:
         check("call reopens in the new mode", "TOUR GUIDE MODE" in notes)
+        check("the next call carries on from the last one", "same conversation going on" in notes and "Switch to tour guide mode" in notes)
+        check("what's on Spotify isn't carried over", "Sipligunj" not in notes and "Kesariya" not in notes)
         check("first call was released", released == ["call-1"], str(released))
         r = await ask(ch, replies, 1, "Tell me when my bus shows up"); check("starts watching", "tell you" in r, r)
         for _ in range(60):

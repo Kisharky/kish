@@ -46,6 +46,11 @@ class GlassesApp : Application() {
     }
     fun takeDoings(): String = synchronized(doings) { doings.joinToString("; ").also { doings.clear() } }
 
+    /** The end of the last conversation and when it was, so that the next one carries on from it. Only on this phone, encrypted, and for half a day. */
+    var talk: Pair<Long, String>
+        get() = store["talk"].orEmpty().let { it.substringBefore("\n").toLongOrNull().let { at -> if (at == null || System.currentTimeMillis() - at !in 0..12 * 3_600_000L) 0L to "" else at to store["talk"].orEmpty().substringAfter("\n") } }
+        set(v) { store["talk"] = if (v.second.isBlank()) null else "${v.first}\n${v.second}" }
+
     /** Why hands-free is resting, for the screens. */
     val resting = MutableStateFlow<Rest?>(null)
 
@@ -92,6 +97,7 @@ class GlassesApp : Application() {
         _link.value = Link.Connecting
         _memories.value = null
         _ai.value = null
+        talk = 0L to ""
     }
 
     override fun onCreate() {

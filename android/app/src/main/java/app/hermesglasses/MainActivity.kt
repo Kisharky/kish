@@ -38,7 +38,7 @@ class Actions(
     val talk: () -> Unit, val hangUp: () -> Unit, val wake: (Boolean) -> Unit,
     val signIn: (String) -> Unit, val cancelSignIn: () -> Unit, val signOut: () -> Unit,
     val connectGlasses: () -> Unit, val allowCamera: () -> Unit, val updateGlasses: () -> Unit,
-    val allowPeople: () -> Unit, val allowOpening: () -> Unit, val allowBackground: () -> Unit, val relisten: () -> Unit, val watch: (Boolean) -> Unit, val allowUpdates: () -> Unit,
+    val allowPeople: () -> Unit, val allowOpening: () -> Unit, val allowReading: () -> Unit, val allowBackground: () -> Unit, val relisten: () -> Unit, val watch: (Boolean) -> Unit, val allowUpdates: () -> Unit,
     val journal: (Boolean) -> Unit,
 )
 
@@ -111,6 +111,10 @@ class MainActivity : ComponentActivity() {
                 safely { askPeople.launch(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.SEND_SMS)) }
             },
             allowOpening = { safely { startActivity(Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) } },
+            allowReading = {
+                val one = Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(AndroidSettings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, Directions.reader(this).flattenToString())
+                runCatching { startActivity(one) }.onFailure { safely { startActivity(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } }
+            },
             allowBackground = {
                 // One question with Allow; the long list of apps only where that doesn't open.
                 runCatching { startActivity(Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }

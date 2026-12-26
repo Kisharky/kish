@@ -77,6 +77,7 @@ class LiveCall(
     private var protocol = "live"
     private var greeting = ""
     private var greeted = false
+    private var spoke = false
     private var releaseId: String? = null
 
     private val utterance = StringBuilder() // what the user has said since the voice last spoke
@@ -117,6 +118,7 @@ class LiveCall(
         context.getSystemService(AudioManager::class.java).requestAudioFocus(hush)
         begunAt = now()
         scope.launch { recordEarly() }
+        app.talk.let { (at, said) -> if (said.isNotEmpty()) recent.append("[Earlier, ${java.time.Duration.ofMillis(System.currentTimeMillis() - at).toMinutes()} minutes ago]\n").append(said) }
         connecting = scope.launch {
             try {
                 connect()
@@ -232,7 +234,7 @@ class LiveCall(
 
         // Finished even if the user hangs up now: only the answer says which call to release.
         val answer = withContext(NonCancellable) {
-            hermes.openVoiceCall(pc.localDescription.description, Briefing.voice(settings, button)).also { a ->
+            hermes.openVoiceCall(pc.localDescription.description, Briefing.voice(settings, button), Briefing.earlier(app.talk)).also { a ->
                 releaseId = a.optString("release_id").takeIf { it.isNotEmpty() && it != "null" }
             }
         }
@@ -270,13 +272,14 @@ class LiveCall(
     private fun greet() {
         if (button || greeted || greeting.isEmpty() || protocol.isEmpty()) return
         greeted = true
-        if (mic.said) return // it has something to answer already
+        if (mic.said || System.currentTimeMillis() - app.talk.first < 30 * 60_000) return // it has something to answer already, or they only just talked
         say(null, greeting)
     }
 
     private fun handle(e: Wire.Event) {
         when (e) {
             is Wire.Event.UserSaid -> {
+                spoke = true
                 if (speaker != "User" && !held) utterance.clear()
                 utterance.append(e.text)
                 unasked.append(e.text)
@@ -481,6 +484,7 @@ class LiveCall(
 
     /** Two things only a call can do; everything else is the same wherever it was asked. */
     private suspend fun reply(question: String, skill: Skill?, note: String = ""): String = answers.reply(question, skill, note).also {
+        if (skill is Skill.Play || skill is Skill.Music || skill == Skill.Song) secret = true
         when (skill) {
             Skill.Goodbye -> scope.launch { delay(2_500); end() }
             is Skill.SwitchMode -> scope.launch { delay(3_000); end(End(again = !button)) }
@@ -501,11 +505,15 @@ class LiveCall(
         }
     }
 
+    /** What Spotify has or plays may not be passed to an AI, so it's left out of what is carried over. */
+    private var secret = false
+
     private fun note(who: String, text: String) {
-        if (who != speaker) {
-            recent.append(if (recent.isEmpty()) "" else "\n").append(who).append(": ")
-            speaker = who
-        }
+        if (who == "User") secret = false
+        val turn = who != speaker
+        speaker = who
+        if (secret) return
+        if (turn || recent.isEmpty()) recent.append(if (recent.isEmpty()) "" else "\n").append(who).append(": ")
         recent.append(text)
         if (recent.length > 8_000) recent.delete(0, recent.length - 6_000)
     }
@@ -526,6 +534,8 @@ class LiveCall(
         scope.launch {
             withContext(NonCancellable) {
                 connecting?.cancelAndJoin() // nothing may still be building the call while it's taken apart
+                val said = recent.toString().substringAfter("]\n").let { if (it.length > 3_000) it.takeLast(3_000).substringAfter("\n") else it }
+                if (spoke) app.talk = System.currentTimeMillis() to said
                 runCatching { send(Wire.close()) }
                 delay(200)
                 answers.close()
@@ -568,6 +578,11 @@ class LiveCall(
 
 /** What the voice and Hermes are told besides the user's words. */
 object Briefing {
+    /** For the voice: the end of the last conversation. Each call starts with an empty head otherwise. */
+    fun earlier(talk: Pair<Long, String>, now: Long = System.currentTimeMillis()): String = if (talk.second.isBlank()) "" else
+        "You already talked with the user ${((now - talk.first) / 60_000).let { if (it < 1) "a moment" else if (it < 90) "$it minutes" else "${it / 60} hours" }} ago, and this is the same conversation going on. Don't greet them again and don't ask " +
+            "for what you were already told. The end of it, as a record only, so don't answer it again. Anything older or not in here, hand over to Hermes:\n" + talk.second
+
     /** For the voice, once, when a call starts. */
     fun voice(settings: Settings, button: Boolean = false): String = listOf(
         "Your name is Kish. Call yourself Kish, never Hermes." +

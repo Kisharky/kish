@@ -66,6 +66,9 @@ data class Reminder(val id: Int, val at: Long, val what: String, val every: Stri
         /** Asking about reminders, rather than for one. */
         fun isQuestion(said: String) = "?" in said || Regex("^\\s*(?:what|which|when|did|do|have|is|are|any|list|how|show)\\b|ಇಟ್ಟಿದ್ದ|ಏನೇನು|ಯಾವ", RegexOption.IGNORE_CASE).containsMatchIn(said)
 
+        /** "Did I ask for a reminder?" and "I told you to remind me": about one from before. */
+        fun looksBack(said: String) = isAbout(said) && Regex("\\b(?:did (?:i|you)|had i|have i|i (?:had |have )?(?:told|asked|said|set|gave)|(?:he|ke)lidd?\\w*|ittidd?\\w*|(?:bola|kaha) tha)\\b|ಹೇಳಿದ್|ಕೇಳಿದ್|ಇಟ್ಟಿದ್|ಹಾಕಿದ್|कहा था|बोला था|लगाया था", RegexOption.IGNORE_CASE).containsMatchIn(said)
+
         /** Whether the words are about reminders, in any of the languages Kish speaks. */
         fun isAbout(said: String) = ASKS.containsMatchIn(said)
     }
