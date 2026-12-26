@@ -30,12 +30,21 @@ Something broke, or you have an idea? [Tell me here](../../issues/new/choose).
 
 Say any of these out loud. Kannada and Hindi work for all of them too.
 
+### "Hey Kish."
+
+<p align="center"><img src="docs/pictures/wake.svg" alt="Someone says Hey Krish and okay, cash is fine, and the glasses stay quiet. Then you say Hey Kish, and they light up: listening." width="100%"></p>
+
+It works with the phone in your pocket and the screen off. A small model on the phone listens for its name and nothing else, and what it hears stays there. Say it
+five times and it learns your voice, so other people wake it much less often. It still gets a similar name wrong now and then.
+
 ### "What am I looking at?"
 
 <p align="center"><img src="docs/pictures/look.svg" alt="The view through the glasses. Kish names a plate of bisi bele bath, finds a checkmate, reads a French no-parking sign and remembers where the keys hang." width="100%"></p>
 
 The glasses take a photo and Kish tells you: a dish, a sign in another language, a chess move, a plant. If a question needs eyes, like *"is this vegetarian?"*,
 it takes the photo by itself. Say *"remember where I put my keys"* while you look at them, and *"where are my keys?"* has an answer later.
+
+Open the fridge and ask *"what can I cook?"*. Stand in front of a mirror and say *"roast me"*, if you can take it.
 
 ### "Take me to Luna Park."
 
@@ -60,11 +69,37 @@ Your manager explains five things at once, and your hands are full. Kish listens
 what was said and sums it up: what you have to do, by when, and the numbers worth keeping. In between, say *"take this photo"* and the whiteboard or the label
 goes in exactly there, with what's written on it.
 
-Later, ask *"what did my boss say?"* or say *"put the notes in a Google Doc"*. On the **Memory** page, **Document** makes a Word file with the photos in their
+Later, ask *"what did my boss say?"*, *"what have I promised this week?"* or *"what did Sam say about the denim jacket?"*. *"Show me the whiteboard from
+yesterday"* brings the photo back, and *"put the notes in a Google Doc"* sends them there. On the **Memory** page, **Document** makes a Word file with the photos in their
 places. Every word is there too, and the sound stays for a week. With the phone on the table: *"make notes with my phone"*.
 
 **Tell people you're doing it.** The glasses light up for a photo, but not while they only listen. In many places the law wants everyone's okay before you
 record a conversation, and a workplace can have rules of its own.
+
+### "Whisper."
+
+<p align="center"><img src="docs/pictures/whisper.svg" alt="In a meeting someone asks when the jackets arrive, and a quiet hint in your ear says you told Sam Thursday. Then they ask how many were ordered, and the hint says three hundred, from Monday's notes." width="100%"></p>
+
+Say *"whisper"* before a meeting, or *"whisper about the supplier meeting"*. Kish makes notes as usual, and when it knows something you need right then, it says so
+quietly in your ear and on your watch: a date you promised, a number from Monday's notes, a good question to ask. It takes ten to thirty seconds, so it isn't
+instant, and most of the time it says nothing. *"Stop whispering"* ends it, and the notes follow.
+
+It's good for practising a salary talk or an interview. In a real interview or exam it stays quiet, for everyone.
+
+### "Compare this with R26-003."
+
+<p align="center"><img src="docs/pictures/compare.svg" alt="You look at a polo and say save this as R26-003. Later you look at another one and say compare this with R26-003. Kish rings the print that sits too low and a loose thread, and makes a report." width="100%"></p>
+
+Look at the approved piece and say *"save this as R26-003"*. When the next batch comes in, say *"compare this with R26-003"*, and Kish tells you what's different
+and what to measure by hand. *"Make the quality report"* puts the photos and the differences in a Word file for the supplier. It compares photos and never makes up
+a measurement, so read the report before you send it.
+
+### "Find the best polo suppliers and tell me later."
+
+<p align="center"><img src="docs/pictures/later.svg" alt="You ask Kish to find the best polo suppliers and tell you later. The sun crosses the sky while Hermes searches, reads and compares. Then the watch buzzes: three look good." width="100%"></p>
+
+Ask for something big, put it out of your mind, and your watch buzzes when it's done. Hermes gets up to fifteen minutes to search, read and compare. The short answer
+is spoken when you ask *"what did you find?"*, and all of it is on the **Memory** page.
 
 ### "Count these."
 
@@ -128,6 +163,12 @@ a Windows laptop and its second monitor through [Kish for PC](pc-helper). Presen
 
 Philips Hue, WiZ, LIFX and TP-Link Kasa are found on your own Wi-Fi, with no account to connect. Other brands work through Home Assistant.
 [Two taps to set up](#lights-and-plugs).
+
+### "Good night."
+
+<p align="center"><img src="docs/pictures/night.svg" alt="You say good night. Kish tells you what today was about, what's still open and what comes first tomorrow, while the lights in the houses go out one by one." width="100%"></p>
+
+What today was about, from your notes and your chat, what's still open, tomorrow's weather, and the first thing in your calendar.
 
 ### "Switch to cooking mode."
 
@@ -213,8 +254,9 @@ An assistant in your glasses has to work with the phone in your pocket and nobod
   microphone, takes the picture, and picks the conversation up again.
 - **A microphone that's on but silent.** Android reports the glasses' microphone as in use even when no sound comes from it, or when another app holds
   it. Kish checks the sound itself, opens the link again if it has to, and otherwise carries on with the phone's.
-- **"Hey Kish" in many accents.** It's heard on the phone, with nothing sent anywhere. Tried on 22 computer-made voices, clear and at Bluetooth quality, it woke
-  for all 72 tries in the three Indian voices and for 405 of 456 in the other 19. It never woke for 190 other greetings, like *"hey, kiss me"* or *"okay, case closed"*.
+- **Hearing its own name.** "Hey Kish" has a small model of its own, [taught here](android/tools/wake) on thousands of made-up voices, plus everything that sounds a bit like it. In 320 noisy
+  rooms that it had never heard, it woke on the first try 92 times out of 100, where the speech model before it managed 77. A second try right after gets through more easily. It all
+  happens on the phone, with nothing sent anywhere. The voices were computer-made, so your room and your television are the real test.
 - **No waiting for the line.** A voice call takes a few seconds to open. Kish records from the beep on and plays that to the voice first, so you
   can ask straight away.
 
@@ -329,6 +371,8 @@ In the **Meta AI** app open **Settings**, **App info** and tap the version numbe
 1. In **Devices**, turn on **Hands-free** and allow the microphone.
 2. Tap **Let Kish keep running**, then **Allow**. Otherwise Android closes it after a while.
 3. Tap **Open the phone setting** and allow Kish. Then maps, videos and Spotify can open when you ask.
+4. If you like, tap **Teach it your voice** and say "Hey Kish" five times, with the glasses on. Other people wake it much less often after that. It isn't a lock: a
+   voice like yours can still get through.
 
 <p>
 <a href="docs/pictures/setup/hands-free.webp"><img src="docs/pictures/setup/hands-free.webp" width="260" alt="1. The hands-free card in Devices, with a ring around the switch"></a>
@@ -505,6 +549,7 @@ Start with **Devices**, **Check everything**: it finds most of these by itself. 
 - Did you tap **Let Kish keep running**? Without it, Android closes Kish after a while.
 - Did the phone restart? Tap the notification **Tap once to wake Kish**, or open Kish once.
 - While music plays, the phone's own microphone listens for "Hey Kish", so that the music keeps its sound. Say it a little louder, or use the watch.
+- Did you teach it your voice, and have a cold or a mask on? Say it again right after: the second try gets through more easily. **Teach it again** starts over.
 </details>
 
 <details>
@@ -597,6 +642,9 @@ address and your name, because everyone can read it.
 |---|---|
 | The conversation and what Kish remembers | In your own Hermes |
 | Reminders, notes of what the glasses saw, and your stocktake | On the phone, encrypted |
+| Samples and quality checks | The photos and what Kish found, until you delete them: on the phone, encrypted. Your Hermes gets the photos to compare them |
+| What others say while Kish whispers | In short pieces to your Hermes, which passes the sound to the speech-to-text you chose there. It gets the short version of your notes with it, to find a hint |
+| Background jobs | The last twenty results, on the phone, encrypted |
 | Your email, calendar and files | In those apps. Your Hermes reads what a question needs, in a chat of its own called **Kish apps**. The voice gets the answer so it can say it, and it isn't carried into your next conversation |
 | Notes of conversations | The sound, for a week, and the notes and their photos, until you delete them: on the phone, encrypted. Your Hermes gets them to write them down, and passes the sound to the speech-to-text you chose there |
 | WhatsApp messages | In the phone's memory for reading, never saved. New ones are read out by the phone itself. When you ask for them in a conversation, the voice (GPT-Live) gets the words to say them. They never go into your Hermes chat |
@@ -606,7 +654,7 @@ address and your name, because everyone can read it.
 | The next turn, if you allow it | Read from Google Maps' notification on the phone. Hermes gets it with what you ask on the way. It's allowed apart from WhatsApp, and Kish drops every other notification unread |
 | Your voice in a conversation | Goes to GPT-Live (OpenAI), through the account in your Hermes |
 | What you have and play on Spotify | Between the phone and Spotify. Hermes suggests songs but isn't told what you have |
-| Photos | Sent to your Hermes to answer you. The app doesn't keep them |
+| Other photos | Sent to your Hermes to answer you. The app doesn't keep them |
 | Your sign-ins | On the phone, encrypted |
 | Listening for "Hey Kish" | On the phone itself, with nothing sent anywhere |
 | Answers on the watch | In the watch's memory until Kish closes |
@@ -672,6 +720,6 @@ What Kish adds is the glasses, an Android phone and a Galaxy Watch working toget
 
 Kish's screens, glasses camera and TV remote began as part of [Ronie Go](https://github.com/raunakpatil/smart-glasses-ai-agent) by Raunak Patil.
 The voice messages follow [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research. Sounds are named with YAMNet (Google,
-Apache 2.0), the wake phrase is heard with Vosk (Apache 2.0), and Kannada is set in Noto Sans (SIL OFL).
+Apache 2.0), the wake phrase is heard with openWakeWord's sound models (Apache 2.0) and Vosk (Apache 2.0), and Kannada is set in Noto Sans (SIL OFL).
 
 [MIT licence](LICENSE). Kish isn't connected to or endorsed by Meta, EssilorLuxottica, Samsung, Spotify, WhatsApp or Nous Research.

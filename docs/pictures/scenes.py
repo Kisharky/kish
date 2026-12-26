@@ -1,4 +1,4 @@
-"""Draws the scene for each thing you can ask (look, maps, text, reminder, hear, find, tv, morning, count, notes, lights, whatsapp, translate) and what a wrist can do (wrist).   python docs/pictures/scenes.py
+"""Draws the scene for each thing you can ask (look, maps, text, reminder, hear, find, tv, morning, count, notes, lights, whatsapp, translate, compare, whisper, later, night, wake) and what a wrist can do (wrist).   python docs/pictures/scenes.py
 Shares its lettering with banner.py. Everything moves with CSS inside the picture, because GitHub allows no scripts on a README."""
 import math, pathlib, random, runpy
 c = runpy.run_path(str(pathlib.Path(__file__).parent / "connects.py"))
@@ -456,3 +456,77 @@ save("translate", H, "Someone asks in Spanish where the station is, and you hear
      f'<g class="a0">{mid("\u201c\u00bfD\u00f3nde est\u00e1 la estaci\u00f3n?\u201d", 640, 92, 44, 300, "#FFB59C")}</g>{bars_("wa", 330, 168, CORAL)}<g class="a1">{mid("Where is the station?", 640, 262, 44, 300, LIME)}</g>{bars_("wb", 700, 168, LIME)}'
      f'<g class="b0">{mid("\u201cTwo streets down, on the left.\u201d", 640, 92, 44, 300)}</g>{bars_("wc", 700, 168, "#A8A8FF")}<g class="b1">{mid("Dos calles m\u00e1s abajo, a la izquierda.", 640, 262, 40, 300, "#9CC9FF")}</g>{arcs("wd", 700, 400, ICE)}{arcs("wd", 580, 400, ICE, -1)}'
      f'<g class="a2">{mid("in your ear", 640, 304, 25, 400, SOFT)}</g><g class="b2">{mid("out loud, from the phone", 640, 304, 25, 400, SOFT)}</g>', GLOWS)
+
+# ---------- compare: a sample, the next piece, and what's different ----------
+H, L = 620, 14
+def polo(cls, x, y, shirt, collar, print_y, extra=""):
+    """A polo shirt, 300 wide."""
+    return (f'<g class="{cls}" transform="translate({x} {y})"><path d="M92 22 14 62-18 158l56 20 14-34v196q98 22 196 0V144l14 34 56-20-32-96-78-40q-20 34-58 34T92 22Z" fill="{shirt}"/><path d="M92 22q22 48 58 48t58-48l-16-10q-14 32-42 32t-42-32Z" fill="{collar}"/>'
+            f'<path d="M150 70v72" stroke="{INK}" stroke-opacity=".35" stroke-width="16"/>' + "".join(f'<circle cx="150" cy="{88 + i * 22}" r="4" fill="{PAPER}"/>' for i in range(3)) + f'<g transform="translate(196 {print_y})"><circle r="19" fill="{CORAL}"/><path d="M-10 7 0-10 10 7Z" fill="{PAPER}"/></g>{extra}</g>')
+tag = lambda cls, x, y, t, w: f'<g class="{cls}"><rect x="{x}" y="{y}" width="{w}" height="54" rx="27" fill="{LIME}"/>{mid(t, x + w / 2, y + 37, 28, 500, INK)}</g>'
+ring = lambda cls, x, y, r: f'<circle class="{cls}" cx="{x}" cy="{y}" r="{r}" fill="none" stroke="{LIME}" stroke-width="6" stroke-dasharray="{2 * math.pi * r:.0f}" transform="rotate(-90 {x} {y})"/>'
+draw = lambda cls, r, a: frames(cls, L, [(0, f"stroke-dashoffset:{2 * math.pi * r:.0f}"), (a, f"stroke-dashoffset:{2 * math.pi * r:.0f}"), (a + .7, "stroke-dashoffset:0"), (13.4, "stroke-dashoffset:0;opacity:1"), (13.8, "stroke-dashoffset:0;opacity:0"), (L, f"stroke-dashoffset:{2 * math.pi * r:.0f};opacity:0")])
+css = [show("s0", L, (.2, 13.6)), show("q0", L, (.3, 3.4)), show("t0", L, (1.6, 13.6)), show("q1", L, (4.0, 7.2)), show("s1", L, (3.8, 13.6)), draw("r1", 44, 5.6), draw("r2", 40, 6.4), show("a0", L, (7.2, 10.4)), show("q2", L, (10.6, 13.6)),
+       frames("doc", L, [(0, "opacity:0;transform:translateY(60px)"), (11.2, "opacity:0;transform:translateY(60px);animation-timing-function:cubic-bezier(.2,.9,.2,1)"), (11.8, "opacity:1;transform:none"), (13.5, "opacity:1;transform:none"), (13.8, "opacity:0;transform:none"), (L, "opacity:0;transform:translateY(60px)")]),
+       still("s0", "s1", "t0", "r1", "r2", "a0")]
+PX1, PX2, PY1 = 470, 880, 130
+page_ = (f'<g class="doc"><rect x="690" y="210" width="260" height="336" rx="14" fill="#F5F5F7"/>{text("Quality check", 716, 256, 27, 500, "#17171F")}<g transform="translate(716 274) scale(.3)">{polo("", 20, 0, "#23346B", "#F5F5F7", 150)}{polo("", 400, 0, "#23346B", "#F5F5F7", 236)}</g>'
+         + "".join(f'<path d="M716 {410 + i * 26}h{w}" stroke="#B9B9C6" stroke-width="8" stroke-linecap="round"/>' for i, w in enumerate((200, 168, 188, 120))) + "</g>")
+save("compare", H, "You look at a polo and say save this as R26-003. Later you look at another one and say compare this with R26-003. Kish rings the print that sits too low and a loose thread, and makes a report.", css,
+     f'<ellipse cx="860" cy="640" rx="700" ry="330" fill="url(#v)" opacity=".75"/>{polo("s0", PX1, PY1, "#23346B", "#F5F5F7", 150)}{tag("t0", PX1 + 58, 520, "R26-003", 184)}{polo("s1", PX2, PY1, "#23346B", "#F5F5F7", 236, f"""<path d="M240 338q14 18 4 34t12 28" fill="none" stroke="{PAPER}" stroke-width="4" stroke-linecap="round"/>""")}'
+     f'{ring("r1", PX2 + 196, PY1 + 236, 44)}{ring("r2", PX2 + 246, PY1 + 368, 40)}'
+     f'<g class="q0">{text("\u201cSave this", 64, 120, 58, 300)}{text("as R26-003\u201d", 64, 186, 58, 300)}</g><g class="q1">{text("\u201cCompare this", 64, 120, 58, 300)}{text("with R26-003\u201d", 64, 186, 58, 300)}</g>'
+     f'<g class="a0">{text("The print sits", 64, 300, 42, 300, LIME)}{text("lower, and a thread", 64, 352, 42, 300, LIME)}{text("is loose at the hem.", 64, 404, 42, 300, LIME)}{text("Measure the chest by hand.", 64, 470, 30, 400, PAPER)}</g>'
+     f'<g class="q2">{text("\u201cMake the", 64, 120, 58, 300)}{text("quality report\u201d", 64, 186, 58, 300)}</g>{page_}', GLOWS)
+
+# ---------- whisper: they talk, and a hint comes in your ear ----------
+H, L = 560, 14
+FY = 262
+boss = head(980, "#3A3A48", "#D9A27C", f'<path d="M892 {FY - 2}q-4-96 88-98 92 2 88 98-8-34-34-44-54 14-108 0-26 10-34 44Z" fill="#6A4A35"/>', eyes_(980) + f'<path class="talk" d="M958 {FY + 42}q22 14 44 0" fill="none" stroke="{INK}" stroke-width="7" stroke-linecap="round"/>')
+ear_ = (f'<g><path d="M228 {FY - 58}q74-60 132 6 40 54 2 118-26 36-30 74-10 62-70 54-46-8-44-56" fill="#A9693F" stroke="{INK}" stroke-opacity=".25" stroke-width="6"/><path d="M262 {FY - 14}q36-44 70-8 24 36-4 70-24 22-22 50" fill="none" stroke="{INK}" stroke-opacity=".4" stroke-width="9" stroke-linecap="round"/>'
+        f'<path d="M-10 {FY - 40}H236q34 0 50 26" fill="none" stroke="#17171C" stroke-width="30" stroke-linecap="round"/><path d="M-10 {FY - 40}H236q34 0 50 26" fill="none" stroke="#33333C" stroke-width="6" stroke-linecap="round"/></g>')
+hint = lambda cls, a, b: f'<g class="{cls}">{text(a, 446, 356, 46, 300, LIME)}{text(b, 446, 414, 46, 300, LIME)}</g>'
+css = [ARC, show("b0", L, (.4, 5.4)), show("h0", L, (3.0, 6.6)), show("b1", L, (7.2, 12.4)), show("h1", L, (9.8, 13.6)), show("w", L, (2.8, 6.4), (9.6, 13.4)), f".talk{{transform-box:fill-box;transform-origin:center}}",
+       frames("talk", L, [p for s in (.4, 7.2) for t in range(0, 22) for p in ((s + t * .2, "transform:scaleY(.6)"), (s + t * .2 + .1, "transform:scaleY(2)"))] + [(12.6, "transform:none"), (L, "transform:none")]), still("b0", "h0", "w")]
+save("whisper", H, "In a meeting someone asks when the jackets arrive, and a quiet hint in your ear says you told Sam Thursday. Then they ask how many were ordered, and the hint says three hundred, from Monday's notes.", css,
+     f'<ellipse cx="240" cy="600" rx="620" ry="330" fill="url(#m)" opacity=".7"/>{boss}{ear_}<g class="b0">{text("\u201cWhen do the", 446, 118, 54, 300)}{text("jackets arrive?\u201d", 446, 180, 54, 300)}</g><g class="b1">{text("\u201cHow many did", 446, 118, 54, 300)}{text("we order?\u201d", 446, 180, 54, 300)}</g>'
+     f'<g class="w">{arcs("", 352, 330, LIME)}</g>{hint("h0", "You told Sam", "Thursday.")}{hint("h1", "300, from Monday\u2019s", "notes.")}{text("Only you hear it.", 446, 500, 30, 400, SOFT)}', GLOWS)
+
+# ---------- later: asked in passing, done while you live your day ----------
+H, L = 560, 13
+sun = frames("sun", L, [(0, "transform:translate(0,0);opacity:0"), (2.6, "transform:translate(0,0);opacity:1"), (4.2, "transform:translate(230px,-150px)"), (5.8, "transform:translate(470px,-190px)"), (7.4, "transform:translate(700px,-140px)"), (8.6, "transform:translate(860px,10px);opacity:1"), (8.9, "transform:translate(880px,60px);opacity:0"), (L, "transform:translate(880px,60px);opacity:0")])
+steps_ = [("Searching suppliers", 3.0), ("Reading 14 websites", 4.4), ("Comparing prices", 5.8), ("Checking reviews", 7.2)]
+css = [show("q0", L, (.3, 2.8)), sun, *(show(f"p{i}", L, (t, 8.8)) for i, (_, t) in enumerate(steps_)), show("done", L, (9.2, 12.6)), show("sky", L, (2.4, 9.0)),
+       frames("buzz", L, [(0, "transform:none"), (9.0, "transform:none")] + [p for i in range(6) for p in ((9.05 + i * .12, "transform:rotate(-4deg)"), (9.11 + i * .12, "transform:rotate(4deg)"))] + [(9.9, "transform:none"), (L, "transform:none")], origin="1010px 300px"), still("q0", "done")]
+face_ = f'<g class="done">{mid("Three look", 1010, 270, 32, 300)}{mid("good. Tap", 1010, 310, 32, 300)}{mid("to read.", 1010, 350, 32, 300)}</g><g class="sky">{mid("Working", 1010, 312, 30, 300, SOFT)}</g>'
+save("later", H, "You ask Kish to find the best polo suppliers and tell you later. The sun crosses the sky while Hermes searches, reads and compares. Then the watch buzzes: three look good.", css,
+     f'<ellipse cx="640" cy="640" rx="820" ry="300" fill="url(#o)" opacity=".7"/><g class="sun"><circle cx="150" cy="440" r="60" fill="url(#l)"/><circle cx="150" cy="440" r="30" fill="{LIME}"/></g>'
+     f'<g class="q0">{text("\u201cFind the best polo", 64, 130, 60, 300)}{text("suppliers and tell", 64, 200, 60, 300)}{text("me later.\u201d", 64, 270, 60, 300)}</g>' + "".join(f'<g class="p{i}">{text(t, 104, 300 + i * 56, 36, 300)}<circle cx="78" cy="{288 + i * 56}" r="7" fill="{MINT}"/></g>' for i, (t, _) in enumerate(steps_)) +
+     f'<g class="done">{text("A while later,", 64, 130, 60, 300)}{text("your watch buzzes.", 64, 200, 60, 300)}</g><g class="buzz">{watch(1010, 300, 128, face_)}</g>', GLOWS)
+
+# ---------- night: the day in five sentences ----------
+H, L = 560, 13
+random.seed(11)
+stars = "".join(f'<circle class="arc" style="animation-delay:{random.random():.2f}s;animation-duration:{2 + random.random() * 3:.1f}s" cx="{random.randint(560, 1260)}" cy="{random.randint(24, 380)}" r="{random.choice((2, 2.5, 3.5))}" fill="{PAPER}"/>' for _ in range(46))
+hill = '<path d="M0 560V500q180-90 380-40t420-10 480-10V560Z" fill="#111118"/>' + "".join(f'<path d="M{x} {y}h{w}v120h-{w}Z" fill="#1B1B25"/>' + "".join(f'<rect class="lamp{(i + j) % 4}" x="{x + 14 + j * 28}" y="{y + 16 + i * 30}" width="14" height="16" fill="{LIME}"/>' for i in range(2) for j in range(int(w // 30))) for x, y, w in ((700, 420, 96), (830, 392, 126), (980, 430, 90), (1100, 404, 124)))
+says_ = [("a0", 2.0, 5.0, ("The jackets came in, and", "you packed 14 orders.")), ("a1", 5.2, 8.0, ("Still open: email the", "supplier, by Thursday.")), ("a2", 8.2, 11.0, ("Tomorrow starts with", "the dentist, at nine.")), ("a3", 11.2, 12.8, ("Sleep well!",))]
+css = [ARC, "@keyframes tw{0%,100%{opacity:.2}50%{opacity:1}}.arc{animation:tw 3s ease-in-out infinite}", show("q0", L, (.2, 12.8)), *(show(k, L, (a, z)) for k, a, z, _ in says_), *(frames(f"lamp{i}", L, [(0, "opacity:.9"), (4 + i * 2, "opacity:.9"), (4.2 + i * 2, "opacity:.08"), (12.6, "opacity:.08"), (L, "opacity:.9")]) for i in range(4)), still("q0", "a1")]
+save("night", H, "You say good night. Kish tells you what today was about, what's still open and what comes first tomorrow, while the lights in the houses go out one by one.", css,
+     f'<ellipse cx="980" cy="150" rx="520" ry="330" fill="url(#v)" opacity=".8"/>{stars}<path d="M1090 84a78 78 0 1 0 66 118 62 62 0 0 1-66-118Z" fill="{PAPER}"/>{hill}<g class="q0">{text("\u201cGood night.\u201d", 64, 130, 72, 300)}</g>' + "".join(f'<g class="{k}">' + "".join(text(t, 64, 250 + i * 58, 46, 300, LIME) for i, t in enumerate(ts)) + "</g>" for k, _, _, ts in says_), GLOWS)
+
+# ---------- wake: what it lets pass, and what it answers to ----------
+H, L = 520, 12
+random.seed(21)
+def talk_(cls, y, color, n=46, x0=64, seed=1):
+    r = random.Random(seed); hs = [max(5, 46 * abs(math.sin(i * .55 + seed)) * (.45 + .55 * r.random()) * math.sin(math.pi * (i + 1) / (n + 1))) for i in range(n)]
+    return f'<g class="{cls}" stroke="{color}" stroke-width="8" stroke-linecap="round">' + "".join(f'<path d="M{x0 + i * 15} {y - h:.0f}v{2 * h:.0f}"/>' for i, h in enumerate(hs)) + "</g>"
+turns = [("n0", .2, 2.6, "\u201cHey Krish!\u201d", 3), ("n1", 2.9, 5.3, "\u201cOkay, cash is fine.\u201d", 7), ("n2", 5.6, 11.6, "\u201cHey Kish\u201d", 5)]
+wipe = lambda cls, a: frames(cls, L, [(0, "clip-path:inset(-20% 100% -20% 0)"), (a, "clip-path:inset(-20% 100% -20% 0)"), (a + 1.1, "clip-path:inset(-20% -2% -20% 0)"), (L, "clip-path:inset(-20% -2% -20% 0)")])
+css = [*(show(c, L, (a, z)) for c, a, z, _, _ in turns), *(wipe("w" + c, a) for c, a, _, _, _ in turns), show("no0", L, (1.5, 2.6)), show("no1", L, (4.2, 5.3)), show("yes", L, (6.9, 11.6)), show("idle", L, (0, 6.9), (11.7, 12)),
+       "@keyframes pulse{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.55);opacity:0}}.pulse{animation:pulse 1.4s ease-out infinite;transform-origin:1040px 250px}", show("p", L, (6.9, 11.6)), still("n2", "yes", "wn2")]
+lens_ = lambda c: f'<g fill="none" stroke="{c}" stroke-width="12" stroke-linecap="round"><rect x="926" y="206" width="98" height="80" rx="32"/><rect x="1056" y="206" width="98" height="80" rx="32"/><path d="M1024 236q16-14 32 0M926 230l-22-12M1154 230l22-12"/></g>'
+save("wake", H, "Someone says Hey Krish and okay, cash is fine, and the glasses stay quiet. Then you say Hey Kish, and they light up: listening.", css,
+     f'<ellipse class="p" cx="1040" cy="250" rx="420" ry="300" fill="url(#l)" opacity=".5"/><ellipse cx="300" cy="560" rx="640" ry="260" fill="url(#v)" opacity=".6"/>'
+     + "".join(f'<g class="{c}">{text(t, 64, 130, 70, 300)}<g class="w{c}">{talk_("", 262, LIME if c == "n2" else "#6B6B76", seed=s)}</g></g>' for c, _, _, t, s in turns)
+     + f'<g class="no0">{text("Not its name. It stays quiet.", 64, 420, 40, 300, SOFT)}</g><g class="no1">{text("Not its name either.", 64, 420, 40, 300, SOFT)}</g><g class="yes">{text("Yes?", 64, 424, 56, 300, LIME)}</g>'
+     f'<g class="idle">{lens_("#4A4A55")}</g><g class="yes">{lens_(LIME)}</g><g class="p"><circle class="pulse" cx="1040" cy="250" r="170" fill="none" stroke="{LIME}" stroke-width="4"/></g>', GLOWS)
