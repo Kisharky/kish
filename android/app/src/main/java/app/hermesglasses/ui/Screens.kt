@@ -579,7 +579,6 @@ fun HomeScreen(
     val status = phase.voice
     val lines by Status.lines.collectAsState()
     val phrase by app.settings.phrase.collectAsState()
-    val wake by app.settings.wake.collectAsState()
     val link by app.link.collectAsState()
     val resting by app.resting.collectAsState()
     val onTalk = { if (phase.inCall) act.hangUp() else act.talk() }
@@ -604,7 +603,7 @@ fun HomeScreen(
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             MonoLabel(when (status) {
-                VoiceStatus.Off -> "Standby"
+                VoiceStatus.Off -> if (phase == Phase.Ending) "Ending" else "Not listening"
                 VoiceStatus.Starting -> "Starting"
                 VoiceStatus.Waiting -> if (phase == Phase.Resting) "Hands-free" else "Waiting for its name"
                 VoiceStatus.Listening -> "Listening"
@@ -631,9 +630,14 @@ fun HomeScreen(
                 Text(it, style = MaterialTheme.typography.displaySmall, color = ink.onCard)
             }
             Spacer(Modifier.height(4.dp))
-            Text(
+            // Not waiting for its name: the switch belongs right here, not on another page.
+            val deaf = status == VoiceStatus.Off && phase != Phase.Ending
+            if (deaf) {
+                Spacer(Modifier.height(4.dp))
+                Chip("Turn on \"${phrase.label}\"", false, { act.wake(true) })
+            } else Text(
                 text = when (status) {
-                    VoiceStatus.Off -> if (phase == Phase.Ending) "Ending the call" else if (wake) "Tap to talk, or say \"${phrase.label}\"" else "Tap to talk. Turn on hands-free in Devices."
+                    VoiceStatus.Off -> "Ending the call"
                     VoiceStatus.Starting -> if (phase == Phase.Connecting) "Connecting the voice. If Hermes was asleep, give it a minute" else "Turning the microphone on"
                     VoiceStatus.Waiting -> resting?.label?.takeIf { phase == Phase.Resting } ?: "Kish wakes when you say its name"
                     VoiceStatus.Listening -> when {
@@ -646,10 +650,14 @@ fun HomeScreen(
                 },
                 style = MaterialTheme.typography.bodyMedium, color = ink.onCard.copy(alpha = 0.66f), maxLines = 2,
             )
-            Spacer(Modifier.height(16.dp))
+            if (phase == Phase.Resting && resting == Rest.NoGlasses) {
+                Spacer(Modifier.height(8.dp))
+                Chip("Use the phone's mic", false, { app.settings.setEar(Ear.Phone); act.relisten() })
+            }
+            Spacer(Modifier.height(if (deaf) 12.dp else 16.dp))
             KishKnows(app, onOpenMemory, Modifier.weight(1f, fill = false).orNothing(76.dp))
         }
-        VoiceLine(status, Modifier.fillMaxWidth().height(56.dp))
+        VoiceLine(status, Modifier.fillMaxWidth().height(if (status == VoiceStatus.Off) 44.dp else 56.dp))
         Spacer(Modifier.height(4.dp))
         AnimatedContent(talking, transitionSpec = {
             (fadeIn(tween(300, 80)) + scaleIn(tween(360, easing = EaseOutSoft), initialScale = 0.85f)).togetherWith(fadeOut(tween(150)))
@@ -1190,6 +1198,11 @@ fun greeting(name: String): String {
 /** "my dog's name is max" → "Your dog's name is max": memories are saved in the user's words; Home speaks to them. */
 fun toSecondPerson(fact: String): String {
     var t = " " + fact.trim().removeSuffix(".") + " "
+    // In those, "you" is Kish and "their" the user: "User talks to you from their glasses" → "You talk to me from your glasses".
+    if (Regex("""(?i)^ (?:the )?user """).containsMatchIn(t)) {
+        t = Regex("""(?i) (from|with|on|in|at|for|of|using|through|wearing) their """).replace(t, " $1 your ")
+        t = Regex("""(?i) you (?=as |from |through |by |in |on |and |about |for |to |$)""").replace(t, " \u0001 ")
+    }
     // Facts the brain picked up itself say "The user …": "The user lives in Pune" → "You live in Pune".
     t = Regex("""(?i) (?:the )?user's """).replace(t, " your ")
     t = Regex("""(?i) (?:the )?user (is|was|has) """).replace(t) { m ->
@@ -1210,7 +1223,7 @@ fun toSecondPerson(fact: String): String {
         " i am " to " you are ", " i'm " to " you're ", " i've " to " you've ", " i'll " to " you'll ", " i was " to " you were ",
         " i " to " you ", " my " to " your ", " me " to " you ", " mine " to " yours ", " myself " to " yourself ",
     ).forEach { (a, b) -> t = t.replace(a, b, ignoreCase = true) }
-    return t.trim().replaceFirstChar { it.uppercase() }
+    return t.replace("\u0001", "me").trim().replaceFirstChar { it.uppercase() }
 }
 
 /** Only there if it gets at least [least] of height: better gone than squashed. */
