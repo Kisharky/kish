@@ -274,7 +274,7 @@ object Skills {
     private val NAVIGATE = Regex("\\b(?:navigate(?: me)?|directions?|navigation|take me|guide me|get me) (?:to (?!make |cook |use |do |build |install |assemble )(.{2,80})|(home))$|^(?:$NAMES |please |can you |could you )*(?:walk|drive|cycle|ride|route) (?:me )?(?:to (.{2,80})|(home))$")
     private val HOW = Regex(" (?:by (?:car|foot|bike|bicycle|bus|train|tram|metro|public transport|walk)|on foot|driving|walking|cycling)\\b")
     private val STOP_NAVIGATING = Regex("\\b(?:stop|end|cancel|exit|close|quit) (?:the |my )?(?:navigation|navigating|directions|route|google maps?|maps?)\\b|(?:ನ್ಯಾವಿಗೇ[ಷಶ]ನ್|ಮ್ಯಾಪ್ಸ?|navigation|google maps?) (?:ನಿಲ್ಲಿಸ|ಸ್ಟಾಪ್|ಆಫ್|ಬಂದ್|ಕ್ಯಾನ್ಸಲ್|nillis|stop|off|band)|नेविगेशन (?:बंद|रोक)")
-    private val NEXT_TURN = Regex("\\bnext (?:turn|step|direction)\\b|\\bwhere (?:do|should) i (?:turn|go) (?:now|next)\\b|\\bwhich way (?:now|next|do i (?:go|turn))\\b|\\bdo i turn (?:left|right|now|here)\\b|" +
+    private val NEXT_TURN = Regex("\\bnext (?:turn|direction)\\b|\\bwhere (?:do|should) i (?:turn|go) (?:now|next)\\b|\\bwhich way (?:now|next|do i (?:go|turn))\\b|\\bdo i turn (?:left|right|now|here)\\b|" +
         "\\bhow (?:far|long|much longer|much further|many (?:minutes|kilomet\\w+|km))(?: is it| do i have| to go| left| till| until| more)* ?(?:to go|left|we (?:get there|arrive)|i (?:get there|arrive)|there|away)?$|" +
         "\\bwhen (?:do|will|would) (?:i|we) (?:get there|arrive|reach)\\b|\\b(?:my|the) eta\\b|\\bare we there yet\\b")
 
