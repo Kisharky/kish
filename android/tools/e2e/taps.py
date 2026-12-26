@@ -177,7 +177,11 @@ def field(label, text):
     else: silent.append(label)
     now = typing_in()
     if not now or not 100 < now.cy < (keyboard() or 2300): hidden.append(f"{label}: {now and now.cy} of {keyboard()}"); shot("hidden " + label)
-    sh("input keyevent KEYCODE_MOVE_END; input keyevent " + " ".join(["KEYCODE_DEL"] * (len(e.text) + 3)))
+    time.sleep(0.4) # the tap still has to put the cursor somewhere, or it jumps there after the move to the end
+    for _ in range(3):
+        sh("input keyevent KEYCODE_MOVE_END; input keyevent " + " ".join(["KEYCODE_DEL"] * (len(e.text) + 3)))
+        time.sleep(0.3); left = typing_in()
+        if not left or not left.text or left.text == label: break
     if text.strip(): sh(f"input text '{text.replace(' ', '%s')}'")
     time.sleep(0.8); now = typing_in()
     if now and text.strip() and set(now.text) != {"\u2022"} and now.text.lower() != text.lower(): wrong.append(f"{text} became {now.text}")
@@ -358,8 +362,9 @@ step(a_warning)
 def talking():
     "Home: Talk and Stop"
     tab("Home"); to_top(); m = mark(); tap("Talk to Kish"); allow(2)
-    check("Talk connects", reaches("Talking", 45), phase()); shot("talking"); check("a second call isn't offered during one", sees("Stop", 5))
+    check("Talk connects", reaches("Talking", 45), phase()) # and asks at once: after 25 quiet seconds the call ends, and pictures can take that long here
     r = S.call("What's the capital of Karnataka?"); check("an answer comes back during the call", r.startswith("Stand-in answer"), r)
+    check("a second call isn't offered during one", sees("Stop", 5)); shot("talking")
     tap("Stop"); check("Stop ends the call", logged("phase: Ending", m) and reaches("Off|Ready", 20), phase())
     S.refuse_calls = True; tap("Talk to Kish"); n = sees("/couldn't|didn't|right now|problem/", 30); check("a call that fails says why, in sight", n and n.y1 < 800, n and n.label)
     shot("call failed"); S.refuse_calls = False
