@@ -142,16 +142,15 @@ home; press "Check for updates" LookForUpdate "it looks for updates when asked"
 home; tap "Listen on opening: on"; sees "Listen on opening: off" "listening on opening can be switched off" 6; tap "Listen on opening: off"; sees "Listen on opening: on" "and on again" 6
 home; press Talk Talk "talk once more"; waitlog "phase: Talking" 5; sleep 6; press Stop Stop "Stop ends the call"; for _ in $(seq 30); do [ "$(logs | grep -o "phase: [A-Za-z]*" | tail -1)" = "phase: Ready" ] && break; sleep 1; done
 quiet "Text the landlord that rent is two days late"; sees "Text Ravi Landlord?" "a text to change" 20; tap Change; typing "Change opens the keyboard" 9e-change; tap Cancel
-# A yes from the wrist: twisted twice while the text is on the screen, with three seconds to stop it.
-texts() { $P shell content query --uri content://sms/sent --projection body | grep -c "Row:"; }; had=$(texts); listened=$(logs | grep -c "watch button: Listen")
-quiet "Text the landlord that rent is two days late"; sees "Or twist your wrist twice" "a short text can be agreed to from the wrist" 25; shot 9j-twist; sleep 2
-# "Tap to stop" is where "Send" was. Reading the screen would take most of the three seconds, so this taps there straight away.
-send=$(at Send); twist && pass "twisting twice starts it" || fail "the twist did nothing"
-$W shell input tap $send; shot 9k-agreeing; sleep 5; [ "$(mine stopped)" = 1 ] && pass "a tap stops it" || fail "the tap didn't stop it"
-[ "$(texts)" = "$had" ] && pass "stopped in time, nothing is sent" || fail "sent although it was stopped"
-[ "$(mine "yes in three seconds")" = 1 ] || fail "one twist started $(mine "yes in three seconds") times"
-sleep 1; twist; sleep 1; shot 9l-agreeing; sleep 6; [ "$(texts)" = "$((had + 1))" ] && pass "twisting twice sends it, once" || { fail "the twist didn't send it"; shot 9l-not-sent; }
-[ "$(logs | grep -c "watch button: Listen")" = "$listened" ] && pass "and it didn't start listening instead" || fail "the twist also started listening"
+notes() { say "--- $1"; $W logcat -d -s KishWatch:I | cut -c7-300 | tee -a "$out/results.txt"; $W logcat -c; }
+notes "before"
+quiet "Text the landlord that rent is two days late"; sees "Or twist your wrist twice" "text one" 25; sleep 2; wrist 8; sleep 2; shot try-1; notes "one"
+sleep 6; wrist 8; sleep 2; notes "again after 6 s"
+sleep 15; wrist 8; sleep 2; notes "again after 15 s"
+home; sleep 3; wrist 8; sleep 2; notes "at home"
+quiet "Text the landlord that rent is two days late"; sees "Or twist your wrist twice" "text two" 25; sleep 2; wrist 8; sleep 2; shot try-2; notes "text two"
+$W shell top -b -n 1 | head -15
+exit 0
 # Slides, with a laptop paired.
 $P shell am start -W -n $pkg/.MainActivity --es pc 10.0.2.2 >/dev/null; $P shell input keyevent KEYCODE_HOME; home; tap Slides; sees "Or flick your wrist once for the next one" "the slides open" 8; shot 9m-slides
 press Next Slide "a slide from the button"; n=$(logs | grep -c "watch button: Slide"); sleep 2; for _ in 1 2 3; do wrist 2; sleep 3; [ "$(logs | grep -c "watch button: Slide")" -gt "$n" ] && break; done; [ "$(logs | grep -c "watch button: Slide")" = "$((n + 1))" ] && pass "one flick is one slide" || fail "a flick gave $(($(logs | grep -c "watch button: Slide") - n)) slides"

@@ -126,10 +126,11 @@ class MainActivity : ComponentActivity() {
     // ---------- shaking the wrist twice ----------
 
     private val shakes = Shakes()
+    private var lastX = 0f; private var events = 0
     private val flicks = Flicks()
 
     /** Called by the page that shows the whole of what waits for a yes, and with "" when it's left. */
-    fun showing(id: String) { if (id != shown.first) { shown = id to SystemClock.elapsedRealtime(); stopAgreeing() } }
+    fun showing(id: String) { Log.i("KishWatch", "showing '$id', was ${shown.first}"); if (id != shown.first) { shown = id to SystemClock.elapsedRealtime(); stopAgreeing() } }
 
     /** Three seconds in which a mistake can still be stopped, by a tap or by twisting again. */
     private fun startAgreeing(id: String) {
@@ -151,7 +152,10 @@ class MainActivity : ComponentActivity() {
             // When it was measured, not when it arrived: a busy moment on the watch would otherwise turn one shake into two.
             val now = SystemClock.elapsedRealtime().let { t -> (e.timestamp / 1_000_000).takeIf { it in t - 5_000..t } ?: t }
             if (page == Page.Slides) { if (flicks.turn(now, e.values[0], e.values[1], e.values[2])) slide("Next"); return }
-            if (holding || !shakes.turn(now, e.values[0], e.values[1], e.values[2])) return
+            val did = !holding && shakes.turn(now, e.values[0], e.values[1], e.values[2])
+            events++
+            if (e.values[0] != lastX || did) { Log.i("KishWatch", "gyro $lastX -> ${e.values[0]} at $now after $events events, late ${SystemClock.elapsedRealtime() - e.timestamp / 1_000_000} shake=$did holding=$holding page=$page shown=${shown.first.take(4)} for ${now - shown.second}"); events = 0; lastX = e.values[0] }
+            if (!did) return
             Alerts.buzz(this@MainActivity, strong = false)
             if (agreeing != null) return stopAgreeing()
             val (id, since) = shown
@@ -164,7 +168,7 @@ class MainActivity : ComponentActivity() {
     /** The gyroscope only runs while Kish is on the screen, so it costs nothing the rest of the day. */
     private fun feel(on: Boolean) {
         val sensors = getSystemService(SensorManager::class.java)
-        sensors.unregisterListener(gyro)
+        sensors.unregisterListener(gyro); Log.i("KishWatch", "feel $on")
         if (!on) return
         shakes.rest(SystemClock.elapsedRealtime(), 2_000)
         sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)?.let { sensors.registerListener(gyro, it, SensorManager.SENSOR_DELAY_GAME) }
