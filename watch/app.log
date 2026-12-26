@@ -1,0 +1,210 @@
+12-26 11:31:02.846  5968  6007 I HermesGlasses: phase: Speaking
+12-26 11:31:02.846  5968  6007 I HermesGlasses: phase: Talking
+12-26 11:31:03.294  5968  6007 I HermesGlasses: phase: Thinking
+12-26 11:31:03.558  5968  6007 I HermesGlasses: answered in 11 ms
+12-26 11:31:03.560  5968  6007 I HermesGlasses: phase: Talking
+12-26 11:31:07.128  5968  5968 I HermesGlasses: watch button: Stop
+12-26 11:31:07.129  5968  5968 I HermesGlasses: phase: Ending
+12-26 11:31:07.636  5968  5968 I HermesGlasses: phase: Ready
+12-26 11:31:14.951  5968  5968 I HermesGlasses: test sound: words.raw
+12-26 11:31:16.862  5968  5968 I HermesGlasses: watch button: Hold
+12-26 11:31:16.871  5968  5968 I HermesGlasses: phase: Connecting
+12-26 11:31:17.177  5968  6352 I HermesGlasses: phase: Hearing
+12-26 11:31:17.303  5968  6004 I HermesGlasses: Hermes is awake after 431 ms
+12-26 11:31:17.345  5968  6004 I HermesGlasses: connected after 473 ms, nothing said yet
+12-26 11:31:25.225  5968  5968 I HermesGlasses: watch button: Release
+12-26 11:31:25.227  5968  6004 I HermesGlasses: phase: Thinking
+12-26 11:31:25.630  5968  6004 I HermesGlasses: held: 30 letters, 9 s, sounds 
+12-26 11:31:25.641  5968  6004 I HermesGlasses: reminders: 0 set, 0 removed, 0 too late
+12-26 11:31:25.642  5968  6004 I HermesGlasses: phase: Speaking
+12-26 11:31:26.853  5968  6004 I HermesGlasses: phase: Talking
+12-26 11:31:45.525  5968  5968 I HermesGlasses: watch button: Hello
+12-26 11:31:51.870  5968  6004 I HermesGlasses: phase: Ending
+12-26 11:31:52.353  5968  5968 I HermesGlasses: phase: Ready
+12-26 11:31:53.676  5968  5968 I HermesGlasses: test sound: siren.raw
+12-26 11:31:56.523  5968  5968 I HermesGlasses: watch button: Listen
+12-26 11:31:56.525  5968  5968 I HermesGlasses: phase: Connecting
+12-26 11:31:56.844  5968  6004 I HermesGlasses: phase: Hearing
+12-26 11:31:56.954  5968  6004 I HermesGlasses: Hermes is awake after 425 ms
+12-26 11:31:56.996  5968  6004 I HermesGlasses: connected after 467 ms, nothing said yet
+12-26 11:32:04.822  5968  6008 I HermesGlasses: phase: Thinking
+12-26 11:32:06.674  5968  6008 I HermesGlasses: held: 0 letters, 9 s, sounds Sine wave 95, Chirp tone 58, Whistling 33, Beep, bleep 33
+12-26 11:32:06.683  5968  6008 I HermesGlasses: reminders: 0 set, 0 removed, 0 too late
+12-26 11:32:06.684  5968  6008 I HermesGlasses: phase: Speaking
+12-26 11:32:08.004  5968  6008 I HermesGlasses: phase: Talking
+12-26 11:32:08.837  5968  5968 I HermesGlasses: watch button: Bye
+12-26 11:32:33.027  5968  6004 I HermesGlasses: phase: Ending
+12-26 11:32:33.518  5968  5968 I HermesGlasses: phase: Ready
+12-26 11:32:38.477  5968  5968 I HermesGlasses: watch button: Hello
+12-26 11:32:38.508  5968  5968 I HermesGlasses: watch button: Listen
+12-26 11:32:38.512  5968  5968 I HermesGlasses: phase: Connecting
+12-26 11:32:38.837  5968  6004 I HermesGlasses: phase: Hearing
+12-26 11:32:38.991  5968  6004 I HermesGlasses: Hermes is awake after 473 ms
+12-26 11:32:39.061  5968  6003 I HermesGlasses: connected after 543 ms, nothing said yet
+12-26 11:32:46.819  5968  6004 I HermesGlasses: phase: Thinking
+12-26 11:32:48.715  5968  6007 I HermesGlasses: held: 0 letters, 9 s, sounds 
+12-26 11:32:48.717  5968  6007 I HermesGlasses: phase: Ending
+12-26 11:32:49.157  5968  5968 I HermesGlasses: phase: Ready
+12-26 11:32:57.086  5968  5968 I HermesGlasses: watch button: Ask
+12-26 11:32:57.626  5968  5968 I HermesGlasses: reminders: 0 set, 0 removed, 0 too late
+12-26 11:32:58.463  5968  5968 I HermesGlasses: watch button: Ask
+12-26 11:33:01.459  5968  5968 I HermesGlasses: watch button: No
+12-26 11:33:20.315  5968  5968 I HermesGlasses: watch button: Bye
+12-26 11:33:22.044  5968  5968 I HermesGlasses: watch button: Hello
+12-26 11:33:26.852  5968  5968 I HermesGlasses: watch button: Look
+12-26 11:33:26.874  5968  5968 I HermesGlasses: camera: glasses' microphone link: off
+12-26 11:33:26.875  5968  5968 I HermesGlasses: camera: try 1
+12-26 11:33:26.875  5968  5968 I HermesGlasses: camera: glasses link CONNECTED
+12-26 11:33:26.881  5968  5968 I HermesGlasses: camera: session open
+12-26 11:33:26.932  5968  5968 I HermesGlasses: camera: camera is on
+12-26 11:33:26.965  5968  5968 I HermesGlasses: camera: photo arrived
+12-26 11:33:26.992  5968  5968 I HermesGlasses: camera: session closed
+12-26 11:33:27.022  5968  5968 I HermesGlasses: camera: done, 17 KB
+12-26 11:33:29.362  5968  5968 I HermesGlasses: watch button: Bye
+12-26 11:33:32.178  5968  5968 I HermesGlasses: watch button: Hello
+12-26 11:33:44.628  5968  5968 I HermesGlasses: watch button: Bye
+12-26 11:33:47.535  5968  5968 I HermesGlasses: watch button: Hello
+12-26 11:34:05.636  5968  5968 I HermesGlasses: watch button: Mode
+12-26 11:34:19.018  5968  5968 I HermesGlasses: watch button: Mode
+12-26 11:34:19.132  5968  5968 I HermesGlasses: watch button: Ask
+12-26 11:34:33.306  5968  5968 I HermesGlasses: watch button: CancelTimers
+12-26 11:34:33.457  5968  5968 I HermesGlasses: watch button: Ask
+12-26 11:34:33.478  5968  6756 I HermesGlasses: camera: glasses' microphone link: off
+12-26 11:34:33.478  5968  6756 I HermesGlasses: camera: try 1
+12-26 11:34:33.479  5968  6756 I HermesGlasses: camera: glasses link CONNECTED
+12-26 11:34:33.486  5968  6796 I HermesGlasses: camera: session open
+12-26 11:34:33.535  5968  6800 I HermesGlasses: camera: camera is on
+12-26 11:34:33.557  5968  6800 I HermesGlasses: camera: photo arrived
+12-26 11:34:33.575  5968  6800 I HermesGlasses: camera: session closed
+12-26 11:34:33.595  5968  6800 I HermesGlasses: camera: done, 9 KB
+12-26 11:34:34.120  5968  6803 I HermesGlasses: watch: not yet
+12-26 11:34:47.534  5968  5968 I HermesGlasses: watch button: Hello
+12-26 11:34:49.122  5968  6803 I HermesGlasses: camera: glasses' microphone link: off
+12-26 11:34:49.122  5968  6803 I HermesGlasses: camera: try 1
+12-26 11:34:49.122  5968  6803 I HermesGlasses: camera: glasses link CONNECTED
+12-26 11:34:49.127  5968  6756 I HermesGlasses: camera: session open
+12-26 11:34:49.158  5968  6803 I HermesGlasses: camera: camera is on
+12-26 11:34:49.170  5968  6756 I HermesGlasses: camera: photo arrived
+12-26 11:34:49.176  5968  6756 I HermesGlasses: camera: session closed
+12-26 11:34:49.197  5968  6756 I HermesGlasses: camera: done, 9 KB
+12-26 11:34:49.205  5968  6756 I HermesGlasses: watch: not yet
+12-26 11:34:49.354  5968  5968 I HermesGlasses: watch button: StopWatching
+12-26 11:35:05.425  5968  5968 I HermesGlasses: watch button: LookForUpdate
+12-26 11:35:06.682  5968  5968 I HermesGlasses: updates: newest 2049, here 2062
+12-26 11:35:09.300  5968  5968 I HermesGlasses: watch button: Bye
+12-26 11:35:11.058  5968  5968 I HermesGlasses: watch button: Hello
+12-26 11:35:29.679  5968  5968 I HermesGlasses: watch button: Bye
+12-26 11:35:31.432  5968  5968 I HermesGlasses: watch button: Hello
+12-26 11:35:36.151  5968  5968 I HermesGlasses: watch button: Talk
+12-26 11:35:36.156  5968  5968 I HermesGlasses: phase: Connecting
+12-26 11:35:36.590  5968  6795 I HermesGlasses: Hermes is awake after 428 ms
+12-26 11:35:36.634  5968  6801 I HermesGlasses: connected after 472 ms, nothing said yet
+12-26 11:35:36.634  5968  6801 I HermesGlasses: phase: Talking
+12-26 11:35:42.529  5968  5968 I HermesGlasses: watch button: Stop
+12-26 11:35:42.530  5968  5968 I HermesGlasses: phase: Ending
+12-26 11:35:43.014  5968  5968 I HermesGlasses: phase: Ready
+12-26 11:35:43.807  5968  5968 I HermesGlasses: watch button: Ask
+12-26 11:35:47.095  5968  5968 I HermesGlasses: watch button: Bye
+12-26 11:35:49.966  5968  5968 I HermesGlasses: watch button: Hello
+12-26 11:35:53.477  5968  5968 I HermesGlasses: watch button: No
+12-26 11:35:54.517  5968  5968 I HermesGlasses: watch button: Ask
+12-26 11:36:19.338  5968  5968 I HermesGlasses: watch button: Yes
+12-26 11:36:19.346  5968  5968 I HermesGlasses: text sent
+12-26 11:36:44.315  5968  5968 I HermesGlasses: watch button: Slide
+12-26 11:36:48.186  5968  5968 I HermesGlasses: watch button: Slide
+12-26 11:36:49.965  5968  5968 I HermesGlasses: watch button: Hello
+12-26 11:36:51.579  5968  5968 I HermesGlasses: watch button: Slide
+12-26 11:36:53.181  5968  5968 I HermesGlasses: watch button: Bye
+12-26 11:36:54.798  5968  5968 I HermesGlasses: watch button: Talk
+12-26 11:36:54.802  5968  5968 I HermesGlasses: watch button: Hello
+12-26 11:36:54.804  5968  5968 I HermesGlasses: phase: Connecting
+12-26 11:36:55.261  5968  7140 I HermesGlasses: Hermes is awake after 453 ms
+12-26 11:36:55.333  5968  6795 I HermesGlasses: connected after 525 ms, nothing said yet
+12-26 11:36:55.333  5968  6795 I HermesGlasses: phase: Talking
+12-26 11:37:01.030  5968  5968 I HermesGlasses: watch button: Stop
+12-26 11:37:01.031  5968  5968 I HermesGlasses: phase: Ending
+12-26 11:37:01.542  5968  5968 I HermesGlasses: phase: Ready
+12-26 11:37:02.745  5968  5968 I HermesGlasses: watch button: Bye
+12-26 11:37:04.351  5968  5968 I HermesGlasses: watch button: Ask
+12-26 11:37:13.273  5968  5968 I HermesGlasses: watch button: No
+12-26 11:37:15.413  5968  5968 I HermesGlasses: watch button: Hello
+12-26 11:37:25.533  5968  5968 I HermesGlasses: watch button: Ask
+12-26 11:37:29.037  5968  5968 I HermesGlasses: watch button: Bye
+12-26 11:37:50.854  5968  5968 I HermesGlasses: watch button: Hello
+12-26 11:37:52.850  5968  5968 I HermesGlasses: watch button: Ask
+12-26 11:37:52.885  5968  5968 I HermesGlasses: reminders: 1 set, 0 removed, 0 too late
+12-26 11:37:55.019  5968  5968 I HermesGlasses: watch button: Bye
+12-26 11:39:00.020  5968  5968 I HermesGlasses: reminder rings
+12-26 11:39:17.171  5968  5968 I HermesGlasses: watch button: Hello
+12-26 11:39:25.187  5968  5968 I HermesGlasses: updates: newest 2063, here 2062
+12-26 11:39:32.773  5968  5968 I HermesGlasses: watch button: Update
+12-26 11:39:33.739  5968  5968 I HermesGlasses: watch update: 2062 to 2063, 98 pieces
+12-26 11:39:38.322  5968  5968 I HermesGlasses: watch button: Hello
+12-26 11:40:15.700  7936  7936 I HermesGlasses: updated to 3.0.63
+12-26 11:40:15.703  7936  7936 I HermesGlasses: install: 0 INSTALL_SUCCEEDED: Session installed
+12-26 11:40:19.550  7936  7936 I HermesGlasses: screen opened
+12-26 11:40:22.477  7936  7936 I HermesGlasses: phase: Ready
+12-26 11:40:22.480  7936  7936 I HermesGlasses: updates: newest 2049, here 2063
+12-26 11:40:34.507  7936  7936 I HermesGlasses: watch button: Hello
+12-26 11:40:42.755  7936  7936 I HermesGlasses: watch button: Ask
+12-26 11:40:47.173  7936  7936 I HermesGlasses: watch button: No
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{cefb84 com.google.android.wearable.watchface.rwf/10068} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{4db7f6d com.google.android.wearable.healthservices/10066} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{d96a7a2 com.google.android.apps.wearable.retailattractloop/10064} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{984ec33 com.google.android.clockwork.font.sandbox.impl/10070} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{24bf0 com.google.android.healthconnect.controller/10108} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{fbda569 com.android.internal.emulation.pixel_2_xl/10029} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{45b9bee com.android.internal.emulation.pixel_3_xl/10005} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{c98188f com.android.internal.emulation.pixel_4_xl/10018} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{1d8371c com.android.internal.emulation.pixel_fold/10008} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{5822f25 com.android.systemui.emulation.pixel_3a/10013} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{e6988fa com.android.systemui.emulation.pixel_4a/10020} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{607aeab com.android.systemui.emulation.pixel_6a/10002} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{bbfa908 com.android.systemui.emulation.pixel_7a/10030} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{a4b98a1 com.google.android.uwb.resources/10105} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{3a68d5b com.android.cts.ctsshim/10113} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{8373ac6 com.google.android.wifi.resources/10097} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{e908a87 com.google.android.wearable.sysui.overlay.emulator.all/10040} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{92a4db4 com.google.android.wifi.dialog/10099} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{7e81ddd com.android.connectivity.resources.goldfish.overlay/10045} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{cdc3d52 com.google.android.cellbroadcastreceiver/10094} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{3e14823 com.google.wear.watchface.runtime/10057} BLOCKED
+12-26 11:40:29.587   506  1872 I AppsFilter: interaction: PackageSetting{9064b80 app.hermesglasses/10115} -> PackageSetting{8f89120 com.google.android.inputmethod.latin/10052} BLOCKED
+12-26 11:40:29.633  6168  6168 D nativeloader: Configuring clns-8 for other apk /data/app/~~E5PR-tiOdalwX3fib5BSuw==/app.hermesglasses-vSOszK-0aG77UXWbNcxc-A==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~E5PR-tiOdalwX3fib5BSuw==/app.hermesglasses-vSOszK-0aG77UXWbNcxc-A==/lib/x86_64:/data/app/~~E5PR-tiOdalwX3fib5BSuw==/app.hermesglasses-vSOszK-0aG77UXWbNcxc-A==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/app.hermesglasses
+12-26 11:40:30.174   811   824 W .gms.persistent: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~E5PR-tiOdalwX3fib5BSuw==/app.hermesglasses-vSOszK-0aG77UXWbNcxc-A==/base.apk' with 1 weak references
+12-26 11:40:31.746   506  1872 V SplashScreenExceptionList: SplashScreen checking exception for package app.hermesglasses (target sdk:34) -> false
+12-26 11:40:31.747   506  1872 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.hermesglasses/.watch.TestPhoneActivity} with LAUNCH_MULTIPLE from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-26 11:40:31.751   896   977 V WindowManagerShell: Transition requested (#62): android.os.BinderProxy@adbc08b TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=22 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=app.hermesglasses/.watch.TestPhoneActivity } baseActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.TestPhoneActivity} topActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.TestPhoneActivity} origActivity=null realActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.TestPhoneActivity} numActivities=1 lastActiveTime=736592 supportsMultiWindow=false resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@abd8568} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{7c7ad81 app.hermesglasses.watch.TestPhoneActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=true appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=432 topActivityLetterboxHeight=432 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatControlState=hidden}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 62 }
+12-26 11:40:31.753   737   737 D SysUI   : [TaskStackChangeHelperV19]onTaskMovedToFront: topActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.TestPhoneActivity}
+12-26 11:40:31.868   506   535 V WindowManager: Sent Transition (#62) createdAt=12-26 11:40:31.740 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=22 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=app.hermesglasses/.watch.TestPhoneActivity } baseActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.TestPhoneActivity} topActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.TestPhoneActivity} origActivity=null realActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.TestPhoneActivity} numActivities=1 lastActiveTime=736592 supportsMultiWindow=false resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{9755a2f Task{9403b37 #22 type=standard A=10115:app.hermesglasses}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{5e98036 app.hermesglasses.watch.TestPhoneActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=true appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=432 topActivityLetterboxHeight=432 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatControlState=hidden}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 62 }
+12-26 11:40:31.872   737   812 W SysUI   : [RecentTasksLauncherRepo]getRecentApps matched with a Launcher Activity in the task TaskInfo{userId=0 taskId=21 displayId=-1 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=app.hermesglasses/.watch.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.MainActivity} numActivities=0 lastActiveTime=682679 supportsMultiWindow=false resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@2b0f5b1} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatControlState=hidden}} == ActivityLauncherApp(label=Kish, info=android.content.pm.LauncherActivityInfo@5cb4a16, iconSupplier=dig@b256f97)
+12-26 11:40:31.966   737   812 W SysUI   : [RecentTasksLauncherRepo]getRecentApps matched with a Launcher Activity in the task TaskInfo{userId=0 taskId=21 displayId=-1 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=app.hermesglasses/.watch.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.MainActivity} numActivities=0 lastActiveTime=682679 supportsMultiWindow=false resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@da63bff} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatControlState=hidden}} == ActivityLauncherApp(label=Kish, info=android.content.pm.LauncherActivityInfo@5cb4a16, iconSupplier=dig@b256f97)
+12-26 11:40:32.187  6168  6175 I p.hermesglasses: JIT allocated 53KB for compiled code of void android.view.View.<init>(android.content.Context, android.util.AttributeSet, int, int)
+12-26 11:40:33.864   506   595 V SplashScreenExceptionList: SplashScreen checking exception for package app.hermesglasses (target sdk:34) -> false
+12-26 11:40:33.865   506   595 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.hermesglasses/.watch.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-26 11:40:33.868   737   737 D SysUI   : [TaskStackChangeHelperV19]onTaskMovedToFront: topActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.MainActivity}
+12-26 11:40:33.870   896   977 V WindowManagerShell: Transition requested (#63): android.os.BinderProxy@a2c36b2 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=23 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=app.hermesglasses/.watch.MainActivity } baseActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.MainActivity} topActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.MainActivity} origActivity=null realActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.MainActivity} numActivities=1 lastActiveTime=738711 supportsMultiWindow=false resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@d29b603} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{9899980 app.hermesglasses.watch.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=432 topActivityLetterboxHeight=432 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatControlState=hidden}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 63 }
+12-26 11:40:33.985   737   812 W SysUI   : [RecentTasksLauncherRepo]getRecentApps matched with a Launcher Activity in the task TaskInfo{userId=0 taskId=23 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=app.hermesglasses/.watch.MainActivity } baseActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.MainActivity} topActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.MainActivity} origActivity=null realActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.MainActivity} numActivities=1 lastActiveTime=738723 supportsMultiWindow=false resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@3694483} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{7044600 app.hermesglasses.watch.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=false isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=432 topActivityLetterboxHeight=432 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatControlState=hidden}} == ActivityLauncherApp(label=Kish, info=android.content.pm.LauncherActivityInfo@5cb4a16, iconSupplier=dig@b256f97)
+12-26 11:40:34.021   506   535 V WindowManager: Sent Transition (#63) createdAt=12-26 11:40:33.859 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=23 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=app.hermesglasses/.watch.MainActivity } baseActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.MainActivity} topActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.MainActivity} origActivity=null realActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.MainActivity} numActivities=1 lastActiveTime=738711 supportsMultiWindow=false resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{65b4c46 Task{fc00f58 #23 type=standard}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{7eb7c3b app.hermesglasses.watch.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=432 topActivityLetterboxHeight=432 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatControlState=hidden}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 63 }
+12-26 11:40:34.269  6168  6176 I p.hermesglasses: Background concurrent mark compact GC freed 1217KB AllocSpace bytes, 4(80KB) LOS objects, 49% free, 3541KB/7082KB, paused 506us,7.844ms total 118.377ms
+12-26 11:40:34.577   506  1457 D CoreBackPreview: Window{8e573a3 u0 app.hermesglasses/app.hermesglasses.watch.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4bf76f7, mPriority=0, mIsAnimationCallback=false}
+12-26 11:40:35.064  6168  6176 I p.hermesglasses: Background concurrent mark compact GC freed 1061KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 5779KB/11MB, paused 850us,5.025ms total 70.586ms
+12-26 11:40:35.189   506   535 W ziparchive: Unable to open '/data/app/~~E5PR-tiOdalwX3fib5BSuw==/app.hermesglasses-vSOszK-0aG77UXWbNcxc-A==/base.dm': No such file or directory
+12-26 11:40:35.204   506   535 I ActivityTaskManager: Displayed app.hermesglasses/.watch.MainActivity for user 0: +1s334ms
+12-26 11:40:35.402  6168  6242 D ProfileInstaller: Installing profile for app.hermesglasses
+12-26 11:40:36.131   506  1872 W InputManager-JNI: Input channel object 'c4f122 Splash Screen app.hermesglasses (client)' was disposed without first being removed with the input manager!
+12-26 11:40:36.328   506   866 I ImeTracker: app.hermesglasses:438e861a: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-26 11:40:36.334   506   866 I ImeTracker: app.hermesglasses:438e861a: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-26 11:40:41.466   506  1895 W ProcessStats: Tracking association SourceState{5d1b592 app.hermesglasses/10115 BTop #6818} whose proc state 2 is better than process ProcessState{3c6e513 com.google.android.gms.persistent/10087 pkg=com.google.android.gms} proc state 14 (474 skipped)
+12-26 11:40:42.279   506  1895 V SplashScreenExceptionList: SplashScreen checking exception for package app.hermesglasses (target sdk:34) -> false
+12-26 11:40:42.284   506  1895 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.hermesglasses/.watch.TestPhoneActivity (has extras)} with LAUNCH_MULTIPLE from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-26 11:40:42.286   896   977 V WindowManagerShell: Transition requested (#64): android.os.BinderProxy@455356a TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=24 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=app.hermesglasses/.watch.TestPhoneActivity } baseActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.TestPhoneActivity} topActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.TestPhoneActivity} origActivity=null realActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.TestPhoneActivity} numActivities=1 lastActiveTime=747127 supportsMultiWindow=false resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@88a3a5b} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{e04c2f8 app.hermesglasses.watch.TestPhoneActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=true appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=432 topActivityLetterboxHeight=432 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatControlState=hidden}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 64 }
+12-26 11:40:42.286   737   737 D SysUI   : [TaskStackChangeHelperV19]onTaskMovedToFront: topActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.TestPhoneActivity}
+12-26 11:40:42.304   737   737 D SysUI   : [TaskStackChangeHelperV19]onTaskMovedToFront: topActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.MainActivity}
+12-26 11:40:42.313   506   535 V WindowManager: Sent Transition (#64) createdAt=12-26 11:40:42.261 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=24 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=app.hermesglasses/.watch.TestPhoneActivity } baseActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.TestPhoneActivity} topActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.TestPhoneActivity} origActivity=null realActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.TestPhoneActivity} numActivities=1 lastActiveTime=747127 supportsMultiWindow=false resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{fc072b7 Task{33873db #24 type=standard A=10115:app.hermesglasses}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{75a64ea app.hermesglasses.watch.TestPhoneActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=true appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=432 topActivityLetterboxHeight=432 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatControlState=hidden}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 64 }
+12-26 11:40:42.343   506   866 I ImeTracker: app.hermesglasses:8fe215df: onRequestHide at ORIGIN_SERVER reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR fromUser false
+12-26 11:40:42.344   506   866 I ImeTracker: app.hermesglasses:8fe215df: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-26 11:40:42.376  3551  6279 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@84ca; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(182, 0 - 250, 8); boundsInWindow: Rect(182, 0 - 250, 8); packageName: app.hermesglasses; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: 11:40; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-26 11:40:42.413   737   812 W SysUI   : [RecentTasksLauncherRepo]getRecentApps matched with a Launcher Activity in the task TaskInfo{userId=0 taskId=23 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=app.hermesglasses/.watch.MainActivity } baseActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.MainActivity} topActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.MainActivity} origActivity=null realActivity=ComponentInfo{app.hermesglasses/app.hermesglasses.watch.MainActivity} numActivities=1 lastActiveTime=747155 supportsMultiWindow=false resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@75efe8e} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{4d5d6af app.hermesglasses.watch.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=432 topActivityLetterboxHeight=432 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatControlState=hidden}} == ActivityLauncherApp(label=Kish, info=android.content.pm.LauncherActivityInfo@5cb4a16, iconSupplier=dig@b256f97)
+12-26 11:40:45.297  3551  6313 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8ca9; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(182, 0 - 250, 8); boundsInWindow: Rect(182, 0 - 250, 8); packageName: app.hermesglasses; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: 11:40; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-26 11:40:46.695  3551  6319 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8ca9; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(182, 0 - 250, 8); boundsInWindow: Rect(182, 0 - 250, 8); packageName: app.hermesglasses; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: 11:40; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
