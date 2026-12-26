@@ -266,3 +266,47 @@ inside = (f'<ellipse cx="180" cy="540" rx="640" ry="340" fill="url(#v)"/>{glow("
           f'{lines("q0", ["\u201cPlay the trailer", "on the TV\u201d"], 128, 54)}{lines("q1", ["\u201cVolume kammi", "maadi\u201d"], 128, 54)}{lines("q2", ["\u201cTurn off the TV\u201d"], 128, 54)}' + text("Your Wi-Fi, your TV, your voice.", 64, 430, 34, 400))
 defs = GLOWS + f'<clipPath id="sc"><rect x="{TX}" y="{TY}" width="{TW}" height="{TH}" rx="6"/></clipPath><linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#150B3A"/><stop offset=".65" stop-color="#8A2F7E"/><stop offset="1" stop-color="#FF8A5C"/></linearGradient>'
 save("tv", H, "You say play the trailer on the TV, turn it down in Kannada, and turn the TV off.", css, inside, defs)
+
+# ---------- morning: the day in one breath, and an answer that waits for your yes ----------
+H, L = 540, 16
+CX, CW = 700, 516
+def card(cls, y, h, inner, stroke="#33333C"): return f'<g class="{cls}"><rect x="{CX}" y="{y}" width="{CW}" height="{h}" rx="30" fill="#17171C" stroke="{stroke}" stroke-width="3"/>{inner}</g>'
+def drop(cls, a, z): return frames(cls, L, [(0, "opacity:0;transform:translateY(-40px)"), (a, "opacity:0;transform:translateY(-40px);animation-timing-function:cubic-bezier(.2,.8,.2,1)"), (a + .6, "opacity:1;transform:none"), (z, "opacity:1;transform:none"), (z + .4, "opacity:0;transform:translateY(30px)"), (L, "opacity:0;transform:translateY(-40px)")])
+rays = "".join(f'<path d="M{CX + 82} 58v-18" transform="rotate({i * 45} {CX + 82} 104)" stroke="#FFD45C" stroke-width="9" stroke-linecap="round"/>' for i in range(8))
+weather = f'<g class="rays">{rays}</g><circle cx="{CX + 82}" cy="104" r="28" fill="#FFD45C"/>{text("24° and sunny", CX + 164, 100, 38, 300)}{text("Leave the umbrella", CX + 164, 138, 25, 400, SOFT)}'
+hours = "".join(f'<path d="M{CX + 36 + i * 56} 282v26" stroke="#44444E" stroke-width="4" stroke-linecap="round"/>' for i in range(9))
+diary = f'{text("Dentist", CX + 36, 246, 38, 300)}{text("3:00 pm", CX + CW - 36, 246, 30, 400, SOFT, end=True)}{hours}<rect class="slot" x="{CX + 36 + 5 * 56}" y="276" width="96" height="38" rx="12" fill="{MAGENTA}"/><path class="nowline" d="M{CX + 36} 268v54" stroke="{LIME}" stroke-width="6" stroke-linecap="round"/>'
+EX, EY = CX + 36, 392
+post = f'<rect x="{EX}" y="{EY}" width="96" height="70" rx="10" fill="{PAPER}"/><path class="flap" d="M{EX} {EY + 6}l48 38 48-38" fill="{PAPER}" stroke="#9A9AA4" stroke-width="5" stroke-linejoin="round"/>{text("Dana", CX + 164, 420, 38, 300)}{text("Does Friday work for you?", CX + 164, 458, 25, 400, SOFT)}'
+reply = (f'{text("Email to Dana?", CX + 36, 212, 40, 300)}{text("“Friday works for me.”", CX + 36, 264, 32, 400, SOFT)}<rect class="press" x="{CX + 36}" y="298" width="{CW - 72}" height="70" rx="35" fill="{PAPER}"/><g class="send">{mid("Send", CX + CW / 2, 344, 32, 500, INK)}</g><g class="sent">{mid("Sent, after your yes", CX + CW / 2, 344, 32, 500, "#0F3B2C")}</g>')
+css = [ARC, drop("w0", 1.4, 8.6), drop("w1", 2.6, 8.7), drop("w2", 3.8, 8.8), drop("w3", 10.0, 15.2), show("q0", L, (.2, 8.6)), show("a0", L, (1.4, 8.6)), show("a1", L, (2.6, 8.6)), show("a2", L, (3.8, 8.6)), show("q1", L, (9.0, 11.6)), show("q2", L, (11.8, 15.4)), show("send", L, (9.8, 12.9)), show("sent", L, (13.0, 15.6)),
+       show("ear", L, (1.4, 6.4), (10.2, 11.6)), "@keyframes rays{to{transform:rotate(360deg)}}.rays{animation:rays 14s linear infinite;transform-origin:" + f"{CX + 82}px 104px" + "}",
+       frames("nowline", L, [(0, "transform:none"), (3.0, "transform:none;animation-timing-function:ease-in-out"), (5.2, "transform:translateX(250px)"), (L, "transform:translateX(250px)")]),
+       frames("slot", L, [(0, "opacity:.45"), (4.9, "opacity:.45"), (5.3, "opacity:1"), (L, "opacity:1")]),
+       frames("press", L, [(0, f"fill:{PAPER}"), (12.9, f"fill:{PAPER}"), (13.1, f"fill:{MINT}"), (L, f"fill:{MINT}")]), still("q0", "a0", "a1", "a2", "w0", "w1", "w2")]
+said = (f'<g class="q0">{text("“Good morning”", 64, 118, 58, 300)}</g><g class="a0">{text("24 degrees and sunny.", 64, 270, 38, 300, LIME)}</g><g class="a1">{text("The dentist is at three.", 64, 326, 38, 300, LIME)}</g><g class="a2">{text("Dana asks if Friday works.", 64, 382, 38, 300, LIME)}</g>'
+        f'<g class="q1">{text("“Tell her yes”", 64, 118, 58, 300)}</g><g class="q2">{text("“Yes, send it”", 64, 118, 58, 300)}</g>')
+wave = f'<g class="ear" stroke="{LIME}" stroke-width="7" stroke-linecap="round">' + "".join(f'<path class="arc" style="animation-delay:{(i * 37 % 10) / 10:.1f}s" d="M{68 + i * 17} {186 - h}v{2 * h}"/>' for i, h in enumerate((6, 13, 22, 10, 26, 15, 8, 20, 28, 12, 7, 18, 10, 5))) + "</g>"
+save("morning", H, "You say good morning. Kish tells you the weather, the dentist at three and that Dana wrote. You say tell her yes, see the email, and it goes only after your yes.", css,
+     f'<ellipse cx="180" cy="560" rx="640" ry="380" fill="url(#o)"/>{card("w0", 36, 136, weather)}{card("w1", 192, 150, diary)}{card("w2", 362, 130, post)}{card("w3", 150, 246, reply, MINT)}{said}{wave}{text("It asks before anything goes out.", 64, 486, 32, 400, PAPER)}', GLOWS)
+
+# ---------- count: a shelf, counted by looking ----------
+H, L = 560, 14
+SX, BW, BH, GX, GY = 700, 104, 92, 22, 46
+spots = [(SX + 24 + i * (BW + GX), 62 + j * (BH + GY)) for j in range(3) for i in range(4)]
+BOX = ("#C98B52", "#B87A43", "#D29A63")
+shelf = "".join(f'<path d="M{SX - 10} {62 + j * (BH + GY) + BH + 8}h552" stroke="#5B5B66" stroke-width="14" stroke-linecap="round"/>' for j in range(3)) + f'<path d="M{SX - 2} 34v412M{SX + 534} 34v412" stroke="#44444E" stroke-width="12" stroke-linecap="round"/>'
+boxes = "".join(f'<rect x="{x}" y="{y}" width="{BW}" height="{BH}" rx="8" fill="{BOX[(i * 7) % 3]}"/><path d="M{x + BW / 2} {y}v{BH}" stroke="#8F5C31" stroke-width="10" opacity=".55"/><rect x="{x + 12}" y="{y + BH - 34}" width="44" height="24" rx="3" fill="{PAPER}"/><path d="M{x + 18} {y + BH - 28}v12M{x + 25} {y + BH - 28}v12M{x + 30} {y + BH - 28}v12M{x + 38} {y + BH - 28}v12M{x + 43} {y + BH - 28}v12M{x + 49} {y + BH - 28}v12" stroke="{INK}" stroke-width="2.6"/>' for i, (x, y) in enumerate(spots))
+T = lambda i: 2.0 + i * .22
+marks = "".join(f'<g class="n{i}"><circle cx="{x + BW / 2}" cy="{y + 36}" r="29" fill="{LIME}"/>{mid(str(i + 1), x + BW / 2, y + 47, 31, 500, INK)}</g>' for i, (x, y) in enumerate(spots))
+css = [ARC, show("q0", L, (.2, 5.4)), show("a0", L, (T(12) + .2, 5.4 + 1.6)), show("q1", L, (7.4, 13.6)), show("a1", L, (8.8, 13.6)), show("ear", L, (T(12) + .2, 7.0), (8.8, 10.4)), show("twelve", L, (5.4, 8.9)), show("fourteen", L, (8.9, 13.6)), frames("flash", L, [(0, "opacity:0"), (1.55, "opacity:0"), (1.62, "opacity:.55"), (1.95, "opacity:0"), (L, "opacity:0")]),
+       frames("row", L, [(0, "opacity:0;transform:translate(420px,-250px) scale(.7)"), (5.0, "opacity:0;transform:translate(420px,-250px) scale(.7);animation-timing-function:cubic-bezier(.2,.8,.2,1)"), (5.8, "opacity:1;transform:none"), (13.6, "opacity:1;transform:none"), (L, "opacity:0;transform:translate(420px,-250px) scale(.7)")], origin="300px 420px"),
+       frames("scan", L, [(0, "opacity:0;transform:none"), (1.7, "opacity:0;transform:none"), (1.9, "opacity:.9;transform:none"), (T(12), "opacity:.9;transform:translateY(400px)"), (T(12) + .2, "opacity:0;transform:translateY(400px)"), (L, "opacity:0;transform:none")]), still("q0", "a0", "row", "twelve")]
+for i in range(12): css.append(frames(f"n{i}", L, [(0, "opacity:0;transform:scale(.2)"), (T(i), "opacity:0;transform:scale(.2);animation-timing-function:cubic-bezier(.2,1.6,.4,1)"), (T(i) + .25, "opacity:1;transform:none"), (13.4, "opacity:1;transform:none"), (13.8, "opacity:0;transform:scale(.6)"), (L, "opacity:0;transform:scale(.2)")], origin=f"{spots[i][0] + BW / 2:.0f}px {spots[i][1] + 36:.0f}px")); css.append(f".n{i}{{opacity:0}}")
+RY = 372
+sheet = (f'<rect x="64" y="{RY}" width="560" height="132" rx="16" fill="#101B16" stroke="#2E7D5B" stroke-width="3"/><path d="M64 {RY + 50}h560M334 {RY}v132M452 {RY}v132" stroke="#2E7D5B" stroke-width="3"/>{text("Item", 88, RY + 35, 25, 500, MINT)}{text("Count", 356, RY + 35, 25, 500, MINT)}{text("Code", 476, RY + 35, 25, 500, MINT)}'
+         f'<g class="row">{text("Cable ties", 88, RY + 104, 33, 400)}<g class="twelve">{text("12", 356, RY + 104, 33, 400)}</g><g class="fourteen">{text("14", 356, RY + 104, 33, 500, LIME)}</g>{text("CT-200", 476, RY + 104, 33, 400)}</g>')
+said = f'<g class="q0">{text("“Count these”", 64, 118, 58, 300)}</g><g class="a0">{text("Twelve boxes of cable ties.", 64, 288, 40, 300, LIME)}</g><g class="q1">{text("“Make it fourteen”", 64, 118, 58, 300)}</g><g class="a1">{text("Okay, fourteen.", 64, 288, 40, 300, LIME)}</g>'
+wave = f'<g class="ear" stroke="{LIME}" stroke-width="7" stroke-linecap="round">' + "".join(f'<path class="arc" style="animation-delay:{(i * 37 % 10) / 10:.1f}s" d="M{68 + i * 17} {196 - h}v{2 * h}"/>' for i, h in enumerate((6, 13, 22, 10, 26, 15, 8, 20, 28, 12, 7, 18, 10, 5))) + "</g>"
+save("count", H, "You look at a shelf and say count these. Every box gets its number, the row lands in a sheet, and make it fourteen corrects it.", css,
+     f'<ellipse cx="960" cy="600" rx="640" ry="330" fill="url(#n)"/>{shelf}{boxes}<path class="scan" d="M{SX - 6} 48h546" stroke="{LIME}" stroke-width="7" stroke-linecap="round" opacity="0"/>{marks}<rect class="flash" x="{SX - 10}" y="24" width="556" height="430" rx="20" fill="#fff" opacity="0"/>{said}{wave}{sheet}', GLOWS)

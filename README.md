@@ -46,6 +46,31 @@ On the way, ask *"what's the next turn?"* or *"how long left?"*, and say *"stop 
 </details>
 
 <details name="ask">
+<summary><b>"Good morning."</b></summary>
+<br>
+
+<p align="center"><img src="docs/pictures/morning.svg" alt="You say good morning. Kish tells you the weather, the dentist at three and that Dana wrote. You say tell her yes, see the email, and it goes only after your yes." width="100%"></p>
+
+The weather, today's reminders, what's in your calendar and the emails that need an answer, in a few sentences. *"ಶುಭೋದಯ"* and *"suprabhat"* work too.
+
+Any time of day: *"what's on tomorrow?"*, *"any reply from the recruiter?"*, *"move my 3 pm to 4"*, *"reply that Friday works"*. Kish uses the apps
+[connected to your Hermes](#email-and-calendar). Before it sends or changes anything, you see the exact words and it waits for your yes.
+</details>
+
+<details name="ask">
+<summary><b>"Count these."</b></summary>
+<br>
+
+<p align="center"><img src="docs/pictures/count.svg" alt="You look at a shelf and say count these. Every box gets its number, the row lands in a sheet, and make it fourteen corrects it." width="100%"></p>
+
+Look at a shelf and say *"count these"*, or at a label and say *"log this"*. Kish tells you what it counted and writes it down. *"Make it fourteen"*
+corrects it, *"undo"* takes it back.
+
+At the end, *"put the stocktake in my Google Sheet"*, or share the list as a file from the **Memory** page. It counts what the glasses' camera
+sees, so stand close, and check anything that matters.
+</details>
+
+<details name="ask">
 <summary><b>"What am I looking at?"</b></summary>
 <br>
 
@@ -112,6 +137,17 @@ Android TV and Google TV over your own Wi-Fi, and with a Windows laptop and its 
 
 Trailers and highlights open on YouTube, on the phone too: *"play the KGF trailer"*. Rather tap? The **TV** card in **Devices** has power,
 home, pause and volume buttons.
+
+Presenting? *"Next slide"*, *"go back a slide"* and *"start the slides"* work in PowerPoint, Google Slides and PDFs on that laptop. Or
+[flick your wrist](#on-your-wrist).
+</details>
+
+<details name="ask">
+<summary><b>"Turn off the bedroom light."</b></summary>
+<br>
+
+*"Dim the lamp to 30 percent"*, *"bedroom light aarsu"*, *"batti band karo"*. Philips Hue, WiZ, LIFX and TP-Link Kasa are found on your own Wi-Fi, with
+no account to connect. Other brands work through Home Assistant. [Two taps to set up](#lights-and-plugs).
 </details>
 
 ### Nine modes, switched by voice
@@ -190,6 +226,21 @@ On the watch open **Settings**, **Buttons and gestures** (older software: **Adva
 </details>
 
 <details>
+<summary><b>Say yes with your wrist</b></summary>
+<br>
+
+A text or an email is waiting on the watch? Twist your wrist twice and it goes. You have three seconds to tap **Tap to stop**. Long ones have to be
+read first, so those need a tap on **Send**.
+</details>
+
+<details>
+<summary><b>Flick to the next slide</b></summary>
+<br>
+
+With a [laptop paired](#windows-laptop), open **Slides** on the watch. One flick of the wrist is the next slide, and there are buttons for next and back.
+</details>
+
+<details>
 <summary><b>Ask without speaking</b></summary>
 <br>
 
@@ -217,8 +268,11 @@ Hermes on your computer and scroll through. When it grows long, Hermes sums up t
 | Search and read the web | Run commands or open files |
 | Use and update its memory | Message or call anyone |
 | Look things up in your earlier chats | Pay for or confirm a booking |
+| Read your connected email, calendar and files | Send or change anything there without your yes |
 
 Calls and texts are made by the phone, after your yes to the exact person and words. Kish can't make emergency calls.
+
+For connected apps, Kish sets a rule in your Hermes: sending, changing and deleting always stop and ask. The rule holds in your other Hermes chats too.
 </details>
 
 <details>
@@ -242,7 +296,7 @@ An assistant in your glasses has to work with the phone in your pocket and nobod
 - **No waiting for the line.** A voice call takes a few seconds to open. Kish records from the beep on and plays that to the voice first, so you
   can ask straight away.
 - **Updates without an app store.** A new version installs from inside Kish, and the phone hands the watch its own.
-- **A robot that presses everything.** Before a release, it makes more than 230 checks on a simulated phone, and the watch app gets a run of its own.
+- **A robot that presses everything.** Before a release, it makes more than CHECKS checks on a simulated phone, and the watch app gets a run of its own.
 
 ## Set it up
 
@@ -255,8 +309,8 @@ About 20 minutes, once. The pictures are Kish's real screens: the number is the 
 | **Hermes Agent** | Version 1.1.0 or newer. Free to run yourself, or hosted for you by Nous Research |
 | **A voice for it** | A ChatGPT sign-in, an OpenAI API key, or a paid Nous account |
 
-Also have one of these? Each is one more step, now or any time later: [Galaxy Watch](#galaxy-watch), [Spotify](#spotify),
-[Windows laptop](#windows-laptop), [Android or Google TV](#android-or-google-tv).
+Also have one of these? Each is one more step, now or any time later: [email and calendar](#email-and-calendar), [Galaxy Watch](#galaxy-watch),
+[Spotify](#spotify), [Windows laptop](#windows-laptop), [Android or Google TV](#android-or-google-tv), [lights and plugs](#lights-and-plugs).
 
 ### Step 1. Get Hermes ready to talk
 
@@ -372,7 +426,26 @@ Put the glasses on and try these, in any mix of your languages:
 2. *"Hey Kish, ಐದು ನಿಮಿಷ ಟೈಮರ್ ಹಾಕು"*
 3. *"Hey Kish, remember that I parked on level three"*, and later, *"where did I park?"*
 
-After restarting the phone, open Kish once. Android doesn't let an app start the microphone by itself. Reminders and timers come back without that.
+Not sure that everything's right? In **Devices**, tap **Check everything**, or say *"check yourself"*. Kish tries the microphone, the glasses, Hermes and the
+voice, and gives you a button for whatever needs fixing.
+
+After the phone restarts you get a notification: **Tap once to wake Kish**. Android doesn't let an app start the microphone by itself. Reminders and
+timers come back without that.
+
+### Email and calendar
+
+*"What's on tomorrow?"* Kish has no sign-in of its own for this: it uses the apps connected to your Hermes.
+
+<details>
+<summary><b>Show me the steps</b></summary>
+<br>
+
+1. With Hermes Cloud, open [Connectors](https://portal.nousresearch.com/connectors) and press **Connect** next to Gmail, Google Calendar, or whatever else you use.
+   Google asks you to agree.
+2. In Kish open **Devices**, **Your apps**, and tap **Find my apps**. They show up by name.
+
+That's it. Google Sheets there is what *"put the stocktake in my Google Sheet"* uses.
+</details>
 
 ### Galaxy Watch
 
@@ -450,13 +523,29 @@ It can only open https pages and press play, pause and volume. [More about Kish 
 Now ask out loud, or use the buttons. A game console? Tap the HDMI port it's on, and say *"turn on the PlayStation"*.
 </details>
 
+### Lights and plugs
+
+*"Bedroom light off."* The phone and the lights need to be on the same Wi-Fi.
+
+<details>
+<summary><b>Show me the steps</b></summary>
+<br>
+
+1. In Kish open **Devices**, **Lights and plugs**, and tap **Find my lights**.
+2. Philips Hue? Press the round button on the bridge first, then tap **Find my lights** within half a minute.
+3. Tap **Rename** and give each light the name you'd say out loud.
+
+LIFX, WiZ and Kasa need local control to be allowed in their own app. For any other brand, tap **Use Home Assistant** on the same card and
+give it your [Home Assistant](https://www.home-assistant.io) address and an access token.
+</details>
+
 ### New versions
 
 They pop up in Kish by themselves, on the phone and on the watch. Tap **Update** and it installs itself. No downloading again, no cable.
 
 ## If something's off
 
-Open what you see.
+Start with **Devices**, **Check everything**: it finds most of these by itself. Otherwise, open what you see.
 
 <details>
 <summary><b>"Hey Kish" doesn't wake it</b></summary>
@@ -466,7 +555,7 @@ Open what you see.
 - Look at **Mic in use** on the same card. If it says that another app is using the microphone, close or uninstall that one. Another assistant for
   the glasses often keeps it.
 - Did you tap **Let Kish keep running**? Without it, Android closes Kish after a while.
-- Did the phone restart? Open Kish once.
+- Did the phone restart? Tap the notification **Tap once to wake Kish**, or open Kish once.
 - While music plays, the phone's own microphone listens for "Hey Kish", so that the music keeps its sound. Say it a little louder, or use the watch.
 </details>
 
@@ -521,12 +610,21 @@ Both apps have to come from the same place: a phone app from here and a watch ap
 </details>
 
 <details>
+<summary><b>It can't reach my email or calendar</b></summary>
+<br>
+
+- In **Devices**, **Your apps**, tap **Find my apps**. If one says *Signed out*, connect it again under **Connectors**.
+- Google sign-ins there can run out after a while. Connecting again takes a minute.
+</details>
+
+<details>
 <summary><b>The TV or laptop doesn't answer</b></summary>
 <br>
 
 - Both have to be on the same Wi-Fi as the phone. Guest networks often keep devices apart.
 - Only Android TV and Google TV work, not Samsung's or LG's own TV software.
-- On the laptop, **Kish for PC** has to be running.
+- On the laptop, **Kish for PC** has to be running. For slides it has to be the [newest one](../../releases/latest/download/Kish-for-PC.zip): replace the
+  folder, and the code stays the same.
 </details>
 
 <details>
@@ -542,7 +640,9 @@ address and your name, because everyone can read it.
 | | Where |
 |---|---|
 | The conversation and what Kish remembers | In your own Hermes |
-| Reminders, and notes of what the glasses saw | On the phone, encrypted |
+| Reminders, notes of what the glasses saw, and your stocktake | On the phone, encrypted |
+| Your email, calendar and files | In those apps. Your Hermes reads what a question needs, in a chat of its own called **Kish apps**. The voice gets the answer so it can say it, and it isn't carried into your next conversation |
+| Your lights | The phone talks to them over your own Wi-Fi |
 | The end of your last conversation, so the next one carries on | On the phone, encrypted, for half a day. The voice and your Hermes get it with the next call |
 | The next turn, if you allow it | Read from Google Maps' notification on the phone. Hermes gets it with what you ask on the way. Kish drops every other notification unread |
 | Your voice in a conversation | Goes to GPT-Live (OpenAI), through the account in your Hermes |

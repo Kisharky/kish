@@ -17,7 +17,8 @@ class Shakes {
     /** Takes one reading, in radians a second. True when this completes a double shake. */
     fun turn(now: Long, x: Float, y: Float, z: Float): Boolean {
         val speed = sqrt(x * x + y * y + z * z)
-        if (now < restUntil || speed < FAST) return false
+        if (speed < FAST) return false
+        if (now < restUntil) { restUntil = maxOf(restUntil, now + 500); return false } // going on for longer is still the same shake
         val back = turns.isEmpty() || x * this.x + y * this.y + z * this.z < 0
         while (turns.isNotEmpty() && now - turns.first() > WITHIN) turns.removeFirst()
         if (!back && turns.isNotEmpty()) return false // still the same turn

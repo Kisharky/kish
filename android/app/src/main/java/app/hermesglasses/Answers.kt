@@ -44,6 +44,8 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         // "Make it 14" is only about the stocktake right after something was counted.
         if (skill is Skill.Stocktake && skill.act in listOf(StockAct.Undo, StockAct.Fix) && !app.stock.recent) skill = null
         if (skill == null && settings.mode.value != Mode.Translator) skill = app.lights.heard(question) ?: Skill.Apps.takeIf { app.apps.justUsed && Skills.followsUp(question) }
+        // "Tell her yes" right after an email was read is an answer to that email, not a text.
+        if (skill is Skill.Message && app.apps.justUsed && Skills.followsUp(question)) skill = Skill.Apps
         apart = false
         photo = null
         saying = question

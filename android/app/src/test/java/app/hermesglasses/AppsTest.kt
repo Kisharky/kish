@@ -26,8 +26,8 @@ class AppsTest {
     }
 
     @Test fun `follow-ups right after the apps answered`() {
-        for (s in listOf("Reply to her that I'm free", "Okay, delete it", "Move it to Friday", "Who else was that?", "what time was it", "ಅವರಿಗೆ ರಿಪ್ಲೈ ಮಾಡು")) assertTrue(s, Skills.followsUp(s))
-        for (s in listOf("What's the weather?", "Play some music", "What am I looking at?", "Who won the match?")) assertFalse(s, Skills.followsUp(s))
+        for (s in listOf("Reply to her that I'm free", "Tell her yes", "Okay, tell them I'll be there", "ಅವಳಿಗೆ ಹೌದು ಅಂತ ಹೇಳು", "उसको हाँ बोल दो", "Okay, delete it", "Move it to Friday", "Who else was that?", "what time was it", "ಅವರಿಗೆ ರಿಪ್ಲೈ ಮಾಡು")) assertTrue(s, Skills.followsUp(s))
+        for (s in listOf("What's the weather?", "Play some music", "What am I looking at?", "Who won the match?", "Tell Ravi I'm late", "ಅಮ್ಮಂಗೆ ಬರ್ತೀನಿ ಅಂತ ಹೇಳು")) assertFalse(s, Skills.followsUp(s))
     }
 
     @Test fun `good morning, but only when that's all it is`() {
@@ -46,7 +46,7 @@ class AppsTest {
     @Test fun `a stocktake by voice`() {
         all(Skill.Stocktake(StockAct.Count), "Count these", "Count the boxes on this shelf", "How many bottles are on this shelf?", "ಇದನ್ನ ಎಣಿಸು", "ಎಣಿಸು", "इन्हें गिनो", "count maadu")
         all(Skill.Stocktake(StockAct.Log), "Log this", "Log these please", "Add this to the stocktake", "ಇದನ್ನ ಲಾಗ್ ಮಾಡು", "इसे लॉग करो")
-        all(Skill.Stocktake(StockAct.Fix, 14), "Make it 14", "No, it's 14", "Change it to 14"); all(Skill.Stocktake(StockAct.Fix, 5), "Make it five")
+        all(Skill.Stocktake(StockAct.Fix, 14), "Make it 14", "No, it's 14", "Change it to 14"); all(Skill.Stocktake(StockAct.Fix, 5), "Make it five"); all(Skill.Stocktake(StockAct.Fix, 14), "Make it fourteen", "ಹದಿನಾಲ್ಕು ಮಾಡು", "14 ಮಾಡಿ", "14 कर दो", "चौदह करो", "hadinaalku maadu"); all(Skill.Stocktake(StockAct.Fix, 24), "Actually, it's twenty-four", "make it twenty four"); all(Skill.Stocktake(StockAct.Fix, 100), "make it a hundred")
         all(Skill.Stocktake(StockAct.Undo), "Undo", "Remove the last one", "Undo that")
         all(Skill.Stocktake(StockAct.Sheet), "Put the stocktake in my Google Sheet", "Send the stocktake to Google Sheets")
         all(Skill.Stocktake(StockAct.Share), "Share the stocktake", "Export the stocktake"); all(Skill.Stocktake(StockAct.Total), "Read me the stocktake", "What's in the stocktake?"); all(Skill.Stocktake(StockAct.Clear), "Start a new stocktake")
@@ -55,7 +55,7 @@ class AppsTest {
 
     @Test fun `lights and plugs by voice`() {
         all(Skill.Light("the bedroom light", false), "Turn off the bedroom light", "Switch the bedroom light off"); all(Skill.Light("the lights", true), "Turn on the lights", "Turn the lights on please")
-        all(Skill.Light("lights", false), "Lights off", "lights off maadu"); all(Skill.Light("ಲೈಟ್", false), "ಲೈಟ್ ಆಫ್ ಮಾಡು", "ಲೈಟ್ ಆರಿಸು"); all(Skill.Light("ಬೆಡ್ರೂಮ್ ಲೈಟ್", true), "ಬೆಡ್ರೂಮ್ ಲೈಟ್ ಆನ್ ಮಾಡು", "ಬೆಡ್ರೂಮ್ ಲೈಟ್ ಹಾಕು")
+        all(Skill.Light("lights", false), "Lights off", "lights off maadu"); all(Skill.Light("bedroom light", false), "bedroom light aarsu", "bedroom light band karo"); all(Skill.Light("batti", false), "batti band karo"); all(Skill.Light("batti", true), "batti jalao"); all(Skill.Light("ಲೈಟ್", false), "ಲೈಟ್ ಆಫ್ ಮಾಡು", "ಲೈಟ್ ಆರಿಸು"); all(Skill.Light("ಬೆಡ್ರೂಮ್ ಲೈಟ್", true), "ಬೆಡ್ರೂಮ್ ಲೈಟ್ ಆನ್ ಮಾಡು", "ಬೆಡ್ರೂಮ್ ಲೈಟ್ ಹಾಕು")
         all(Skill.Light("लाइट", false), "लाइट बंद करो"); all(Skill.Light("पंखा", true), "पंखा चालू करो")
         all(Skill.Light("the lamp", null, 30), "Dim the lamp to 30 percent", "Set the lamp to 30%"); all(Skill.Light("the bedroom lights", null, 25), "Dim the bedroom lights")
         for (s in listOf("Is the traffic light green?", "Turn off the TV", "Turn on the music", "What's a good reading light?", "Turn on the flashlight")) assertTrue(s, Skills.parse(s) !is Skill.Light)

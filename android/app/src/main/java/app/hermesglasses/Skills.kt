@@ -143,22 +143,41 @@ object Skills {
             "(?:(?:idanna|ivanna|idu|ivu|these|this) )?(?:count|enisu|enisi|lekka) ?(?:maadu|maadi|madu|madi|haaku|haaki|karo)?|(?:.{0,20} )?(?:ಎಣಿಸು|ಎಣಿಸಿ|ಎಣಿಸೋ|ಕೌಂಟ್ ಮಾಡು|ಕೌಂಟ್ ಮಾಡಿ|ಲೆಕ್ಕ ಹಾಕು|ಲೆಕ್ಕ ಹಾಕಿ)|(?:.{0,20} )?(?:गिनो|गिन दो|गिनकर बताओ|काउंट करो)",
         StockAct.Log to "log (?:this|these|it|them|that)(?: .{2,40})?|(?:add|put) (?:this|these|it|them|that) (?:to|in|on|into) (?:the |my )?(?:stock ?take|stock(?: ?list)?|inventory|sheet|spreadsheet|count)|(?:(?:idanna|ivanna|idu|ivu) )?log (?:maadu|maadi|madu|madi|karo)|(?:.{0,20} )?(?:ಲಾಗ್ ಮಾಡು|ಲಾಗ್ ಮಾಡಿ|ಸ್ಟಾಕ್ ?ಗೆ (?:ಸೇರಿಸು|ಹಾಕು))|(?:.{0,20} )?(?:लॉग करो|लॉग कर दो|स्टॉक में (?:डालो|जोड़ो))",
         StockAct.Undo to "(?:undo|remove|delete|scrap|scratch) (?:the |that )?(?:last(?: one| row| item| count| entry)?|that(?: one| row| item)?)|undo|ಕೊನೇದು ತೆಗಿ|ಕೊನೆಯದು ತೆಗೆ|konedu tegi|आखिरी (?:वाला )?हटाओ",
-        StockAct.Fix to "(?:no |nope |actually |sorry |wrong )*(?:(?:make|change|correct|fix|set) (?:it|that|the count)(?: to)?|(?:it's|it is|that's|there are|there's)) (?:actually |only )?(\\d{1,5}|[a-z]+(?: [a-z]+)?)",
+        StockAct.Fix to "(?:no |nope |actually |sorry |wrong )*(?:(?:make|change|correct|fix|set) (?:it|that|the count)(?: to)?|(?:it's|it is|that's|there are|there's)) (?:actually |only )?(\\d{1,5}|[a-z]+(?: [a-z]+)?)|" +
+            "(?:(?:ಇಲ್ಲ|ಅಲ್ಲ|ಅದನ್ನ|ಅದನ್ನು|ಅದು|illa|alla|adanna|नहीं|इसे|उसे|nahi) )*(\\d{1,5}|[\\p{L}\\p{M}]+) (?:ಮಾಡು|ಮಾಡಿ|ಮಾಡೋ|ಅಂತ ಹಾಕು|ಅಂತ ಹಾಕಿ|maadu|maadi|madu|madi|करो|कर दो|karo|kar do)",
     ).map { (act, r) -> act to Regex("^(?:$r)$") }
 
     private fun stock(t: String): Skill? = STOCKTAKE.firstNotNullOfOrNull { (act, r) ->
         val m = r.find(t) ?: return@firstNotNullOfOrNull null
         if (act != StockAct.Fix) Skill.Stocktake(act)
-        else m.groupValues[1].let { it.toIntOrNull() ?: WORDS[it]?.takeIf { _ -> it !in listOf("a", "an") }?.toInt() }?.let { Skill.Stocktake(act, it) }
+        else count(m.groupValues[1].ifEmpty { m.groupValues[2] })?.let { Skill.Stocktake(act, it) }
     }
 
-    private const val LAMP = "(?:lights?|lamps?|bulbs?|plugs?|sockets?|power ?points?|fans?|heaters?|tube ?lights?|led strips?|light strips?|ಲೈಟ್ಸ್|ಲೈಟ್|ಲೈಟು|ದೀಪ|ಫ್ಯಾನ್|ಪ್ಲಗ್|ಬಲ್ಬ್|लाइट|लाइट्स|बत्ती|बल्ब|पंखा|प्लग|लैंप)"
-    private const val ON = "(?:on|ಆನ್|ऑन|चालू)"
-    private const val OFF = "(?:off|ಆಫ್|ऑफ|बंद|बन्द)"
+    private val UP_TO_20 = listOf(
+        "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty",
+        "ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು ಆರು ಏಳು ಎಂಟು ಒಂಬತ್ತು ಹತ್ತು ಹನ್ನೊಂದು ಹನ್ನೆರಡು ಹದಿಮೂರು ಹದಿನಾಲ್ಕು ಹದಿನೈದು ಹದಿನಾರು ಹದಿನೇಳು ಹದಿನೆಂಟು ಹತ್ತೊಂಬತ್ತು ಇಪ್ಪತ್ತು",
+        "ondu eradu mooru naalku aidu aaru elu entu ombattu hattu hannondu hanneradu hadimooru hadinaalku hadinaidu hadinaaru hadinelu hadinentu hattombattu ippattu",
+        "एक दो तीन चार पांच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस",
+    ).map { it.split(" ") }
+    private val TENS = listOf("twenty thirty forty fifty sixty seventy eighty ninety", "ಇಪ್ಪತ್ತು ಮೂವತ್ತು ನಲವತ್ತು ಐವತ್ತು ಅರವತ್ತು ಎಪ್ಪತ್ತು ಎಂಬತ್ತು ತೊಂಬತ್ತು", "बीस तीस चालीस पचास साठ सत्तर अस्सी नब्बे").map { it.split(" ") }
+
+    /** "14", "fourteen", "twenty four", "ಹದಿನಾಲ್ಕು", "चौदह". */
+    internal fun count(said: String): Int? {
+        said.toIntOrNull()?.let { return it }
+        if (said in listOf("a hundred", "one hundred", "hundred", "ನೂರು", "सौ")) return 100
+        UP_TO_20.forEach { l -> l.indexOf(said).takeIf { it >= 0 }?.let { return it + 1 } }
+        TENS.forEach { l -> l.indexOf(said).takeIf { it >= 0 }?.let { return (it + 2) * 10 } }
+        val (ten, one) = said.split(" ").takeIf { it.size == 2 }?.let { TENS[0].indexOf(it[0]) to UP_TO_20[0].indexOf(it[1]) } ?: return null
+        return if (ten >= 0 && one in 0..8) (ten + 2) * 10 + one + 1 else null
+    }
+
+    private const val LAMP = "(?:lights?|lamps?|bulbs?|plugs?|sockets?|power ?points?|fans?|heaters?|tube ?lights?|led strips?|light strips?|batti|deepa|pankha|ಲೈಟ್ಸ್|ಲೈಟ್|ಲೈಟು|ದೀಪ|ಫ್ಯಾನ್|ಪ್ಲಗ್|ಬಲ್ಬ್|लाइट|लाइट्स|बत्ती|बल्ब|पंखा|प्लग|लैंप)"
+    private const val ON = "(?:on|chaa?lu|ಆನ್|ऑन|चालू)"
+    private const val OFF = "(?:off|aaf|band|ಆಫ್|ऑफ|बंद|बन्द)"
     private const val DOING = "(?: (?:maadu|maadi|madu|madi|maado|karo|kar do|ಮಾಡು|ಮಾಡಿ|ಮಾಡೋ|करो|कर दो))?"
     private val LIGHTS = listOf(
-        true to "(?:turn|switch|put) on (.*\\b$LAMP.*)|(?:turn|switch|put) (.*\\b$LAMP.*) on|((?:.* )?$LAMP) $ON$DOING|((?:.* )?$LAMP) (?:haaku|haaki|ಹಾಕು|ಹಾಕಿ|जलाओ|जला दो)",
-        false to "(?:turn|switch|put) (?:off|out) (.*\\b$LAMP.*)|(?:turn|switch) (.*\\b$LAMP.*) off|((?:.* )?$LAMP) $OFF$DOING|((?:.* )?$LAMP) (?:aarisu|arisu|ಆರಿಸು|ಆರಿಸಿ|ಆಫ್|बुझाओ|बुझा दो)",
+        true to "(?:turn|switch|put) on (.*\\b$LAMP.*)|(?:turn|switch|put) (.*\\b$LAMP.*) on|((?:.* )?$LAMP) $ON$DOING|((?:.* )?$LAMP) (?:haaku|haaki|jalao|jala do|ಹಾಕು|ಹಾಕಿ|जलाओ|जला दो)",
+        false to "(?:turn|switch|put) (?:off|out) (.*\\b$LAMP.*)|(?:turn|switch) (.*\\b$LAMP.*) off|((?:.* )?$LAMP) $OFF$DOING|((?:.* )?$LAMP) (?:aa?ri?s[ui]|bujhao|bujha do|ಆರಿಸು|ಆರಿಸಿ|ಆರ್ಸು|ಆಫ್|बुझाओ|बुझा दो)",
     ).map { (on, r) -> on to Regex("^(?:$r)$") }
     private val DIM = Regex("^(?:dim|brighten|set|turn|make|change|put) (.*\\b(?:lights?|lamps?|bulbs?).*?)(?: (?:down|up))?(?: (?:to|at) (\\d{1,3})(?: ?percent| per cent)?)?(?: brightness)?$|^((?:.* )?(?:ಲೈಟ್|लाइट|light)) (\\d{1,3}) ?(?:percent|ಪರ್ಸೆಂಟ್|परसेंट|per cent)(?: .*)?$")
 
@@ -183,9 +202,9 @@ object Skills {
     private val NOT_APPS = Regex("\\bremind|\\breminder|\\balarm|ನೆನಪಿ|ರಿಮೈಂ|याद दिला|रिमाइ|\\b(?:read|translate|look at|scan) (?:this|these)\\b|^(?:what(?:'s| is| are)|who (?:invented|made)|how (?:do|does|can|to)|why) (?:an? |the best |good )?(?:e ?mails?|calendars?|spreadsheets?|meetings?|gmail|notion|you )\\b|\\bhow (?:do|can|should) (?:i|you|we)\\b")
     private fun apps(t: String) = !NOT_APPS.containsMatchIn(t) && APPS.any { it.containsMatchIn(t) }
 
-    /** Said right after the apps answered: "reply to her that I'm free", "delete it", "what time was that?". */
-    fun followsUp(said: String) = Regex("^(?:$NAMES |ok |okay |and |then |yes |please |can you |could you )*(?:reply|answer|respond|write back|forward|move|push|cancel|delete|archive|reschedule|accept|decline|open|read) (?:it|that|them|to|her|him|the|this|back|all)\\b|^(?:and )?(?:who|what|when|where)(?:'s| is| was| did| does)? (?:it|that|they|he|she|else|time|the (?:first|second|last|next) one)\\b|" +
-        "(?:ಅದಕ್ಕೆ|ಅವರಿಗೆ|ಅವಳಿಗೆ|ಅವನಿಗೆ) (?:ರಿಪ್ಲೈ|ಉತ್ತರ)|(?:ಅದನ್ನ|ಅದನ್ನು) (?:ಡಿಲೀಟ್|ಮೂವ್|ಕ್ಯಾನ್ಸಲ್|ಓದು)|(?:उसको|उनको|उसे) (?:जवाब|रिप्लाई)").containsMatchIn(said.lowercase().replace(Regex("[^\\p{L}\\p{M}\\p{N}']+"), " ").trim())
+    /** Said right after the apps answered: "reply to her that I'm free", "tell her yes", "delete it", "what time was that?". */
+    fun followsUp(said: String) = Regex("^(?:$NAMES |ok |okay |and |then |yes |please |can you |could you )*(?:reply|answer|respond|write back|forward|move|push|cancel|delete|archive|reschedule|accept|decline|open|read) (?:it|that|them|to|her|him|the|this|back|all)\\b|^(?:$NAMES |ok |okay |and |then |yes |please |can you |could you )*(?:tell|let) (?:him|her|them)\\b|^(?:and )?(?:who|what|when|where)(?:'s| is| was| did| does)? (?:it|that|they|he|she|else|time|the (?:first|second|last|next) one)\\b|" +
+        "(?:ಅದಕ್ಕೆ|ಅವರಿಗೆ|ಅವಳಿಗೆ|ಅವನಿಗೆ) (?:ರಿಪ್ಲೈ|ಉತ್ತರ|.*ಹೇಳ[ುಿ])|(?:ಅದನ್ನ|ಅದನ್ನು) (?:ಡಿಲೀಟ್|ಮೂವ್|ಕ್ಯಾನ್ಸಲ್|ಓದು)|(?:उसको|उनको|उसे|उन्हें) (?:जवाब|रिप्लाई|.*(?:बोलो|बोल दो|बता दो|कह दो|लिख दो))").containsMatchIn(said.lowercase().replace(Regex("[^\\p{L}\\p{M}\\p{N}']+"), " ").trim())
 
     private const val NAMES = "(?:hermes|kish|keesh|quiche|kesh)" // how the voice tends to spell it
     private const val NAME = "(?: $NAMES)?"

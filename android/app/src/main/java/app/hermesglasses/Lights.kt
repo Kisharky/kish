@@ -129,7 +129,7 @@ class Lights(private val context: Context, private val store: Store) {
 }
 
 object LightWords {
-    private val FILLER = Regex("\\b(?:the|my|all|of|in|a|please|every|lights?|lamps?|bulbs?|plugs?|sockets?|switch|power|points?|down|up|lait|laitu|laits|dipa|batti|phyan|plag|balb)\\b")
+    private val FILLER = Regex("\\b(?:the|my|all|of|in|a|please|every|lights?|lamps?|bulbs?|plugs?|sockets?|switch|power|points?|down|up|lait|laitu|laits|dipa|deepa|batti|phyan|plag|balb)\\b")
     private fun plain(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{M}\\p{N} ]"), " ").replace(Regex("\\s+"), " ").trim()
 
     /** Which of [all] is meant by [said]. No name at all means every light. [strict]: every word has to be in the name. */

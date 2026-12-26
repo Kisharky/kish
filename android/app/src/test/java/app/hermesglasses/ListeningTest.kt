@@ -107,6 +107,13 @@ class ListeningTest {
         assertFalse((0..90).any { i -> s.turn(i * 20L, (sin(i * 0.4) * 12).toFloat(), 0f, 0f) })
     }
 
+    @Test fun `one long shake is one shake, and the next one counts again`() {
+        val s = Shakes()
+        fun shake(from: Long, ms: Int) = (0..ms / 20).count { i -> s.turn(from + i * 20L, (sin(2 * PI * 2.5 * i / 50) * 12).toFloat(), 0f, 0f) }
+        assertEquals(1, shake(0, 4_000)) // the second one would stop what the first one started
+        assertEquals(1, shake(5_000, 1_000))
+    }
+
     @Test fun `one flick of the wrist is one slide`() {
         val f = Flicks()
         assertEquals("raising the arm to look", false, (0..20).any { f.turn(it * 20L, 3f, 1f, 0f) })

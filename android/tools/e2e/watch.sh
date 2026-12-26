@@ -127,9 +127,12 @@ home; press Talk Talk "talk once more"; waitlog "phase: Talking" 5; sleep 6; pre
 quiet "Text the landlord that rent is two days late"; sees "Text Ravi Landlord?" "a text to change" 20; tap Change; typing "Change opens the keyboard" 9e-change; tap Cancel
 # A yes from the wrist: twisted twice while the text is on the screen, with three seconds to stop it.
 texts() { $P shell content query --uri content://sms/sent --projection body | grep -c "Row:"; }; had=$(texts); listened=$(logs | grep -c "watch button: Listen")
-quiet "Text the landlord that rent is two days late"; sees "Or twist your wrist twice" "a short text can be agreed to from the wrist" 25; shot 9j-twist; sleep 2; wrist 8; sees "Tap to stop" "twisting twice starts it, with time to stop" 3; shot 9k-agreeing; tap "Tap to stop"; sleep 5
+quiet "Text the landlord that rent is two days late"; sees "Or twist your wrist twice" "a short text can be agreed to from the wrist" 25; shot 9j-twist; sleep 2
+# "Tap to stop" is where "Send" was. Reading the screen would take most of the three seconds, so this taps there straight away.
+send=$(at Send); mine() { $W logcat -d -s KishWatch:I | grep -c "$1"; }; wrist 8; [ "$(mine "yes in three seconds")" = 1 ] && pass "twisting twice starts it" || fail "the twist started $(mine "yes in three seconds") times"
+$W shell input tap $send; shot 9k-agreeing; sleep 5; [ "$(mine stopped)" = 1 ] && pass "a tap stops it" || fail "the tap didn't stop it"
 [ "$(texts)" = "$had" ] && pass "stopped in time, nothing is sent" || fail "sent although it was stopped"
-wrist 8; sleep 8; [ "$(texts)" = "$((had + 1))" ] && pass "twisting twice sends it, once" || { fail "the twist didn't send it"; shot 9l-not-sent; }
+sleep 1; wrist 8; sleep 1; shot 9l-agreeing; sleep 6; [ "$(texts)" = "$((had + 1))" ] && pass "twisting twice sends it, once" || { fail "the twist didn't send it"; shot 9l-not-sent; }
 [ "$(logs | grep -c "watch button: Listen")" = "$listened" ] && pass "and it didn't start listening instead" || fail "the twist also started listening"
 # Slides, with a laptop paired.
 $P shell am start -W -n $pkg/.MainActivity --es pc 10.0.2.2 >/dev/null; $P shell input keyevent KEYCODE_HOME; home; tap Slides; sees "Or flick your wrist once for the next one" "the slides open" 8; shot 9m-slides

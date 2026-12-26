@@ -11,6 +11,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -134,19 +135,21 @@ class MainActivity : ComponentActivity() {
     private fun startAgreeing(id: String) {
         agree?.cancel()
         agreeing = id
+        Log.i("KishWatch", "twisted: yes in three seconds")
         agree = lifecycleScope.launch {
             repeat(3) { delay(1_000); Alerts.buzz(this@MainActivity, strong = false) }
             agreeing = null
             press(Act.Yes, id)
         }
     }
-    fun stopAgreeing() { agree?.cancel(); agree = null; agreeing = null }
+    fun stopAgreeing() { if (agreeing != null) Log.i("KishWatch", "stopped"); agree?.cancel(); agree = null; agreeing = null }
 
     fun slide(to: String) { Alerts.buzz(this, strong = false); press(Act.Slide, text = to) }
     private val gyro = object : SensorEventListener {
         override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
         override fun onSensorChanged(e: SensorEvent) {
-            val now = SystemClock.elapsedRealtime()
+            // When it was measured, not when it arrived: a busy moment on the watch would otherwise turn one shake into two.
+            val now = SystemClock.elapsedRealtime().let { t -> (e.timestamp / 1_000_000).takeIf { it in t - 5_000..t } ?: t }
             if (page == Page.Slides) { if (flicks.turn(now, e.values[0], e.values[1], e.values[2])) slide("Next"); return }
             if (holding || !shakes.turn(now, e.values[0], e.values[1], e.values[2])) return
             Alerts.buzz(this@MainActivity, strong = false)
