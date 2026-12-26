@@ -112,9 +112,10 @@ turn(0); print("turned at", took)
 P
 }
 mine() { $W logcat -d -s KishWatch:I | grep -c "$1"; }
-# Twists twice, and again if the busy emulator missed it: it can sit on one value for a second. What arrives is what a real watch would feel.
-twist() { local n; n=$(mine "yes in three seconds"); for _ in 1 2 3 4; do wrist 8; for _ in 1 2 3 4; do [ "$(mine "yes in three seconds")" -gt "$n" ] && return 0; sleep 0.5; done; sleep 2; done; return 1; }
-wrist 8; { waitlog "watch button: Listen" 6 || { wrist 8; waitlog "watch button: Listen" 8; }; } && pass "two shakes start listening" || fail "shaking does nothing"
+# Twists twice, and again if the simulated wrist didn't move: while the picture stands still, the emulator passes its sensors on only once
+# a second, so eight turns arrive as one. (Measured: whenever the turns arrived, Kish felt them.)
+twist() { local n; n=$(mine "yes in three seconds"); for _ in $(seq 14); do wrist 8; for _ in 1 2 3 4; do [ "$(mine "yes in three seconds")" -gt "$n" ] && return 0; sleep 0.5; done; sleep 2; done; return 1; }
+wrist 8; { waitlog "watch button: Listen" 6 || { wrist 8; waitlog "watch button: Listen" 6; } || { wrist 8; waitlog "watch button: Listen" 8; }; } && pass "two shakes start listening" || fail "shaking does nothing"
 sleep 3; shot 17-listening
 for _ in $(seq 45); do grep -q "names a sound" "$out/results.txt" && break; sleep 1; done; shot 18-sound
 sees "WHAT WAS THAT SOUND?" "the sound is named on the wrist" 10
@@ -154,7 +155,7 @@ sleep 1; twist; sleep 1; shot 9l-agreeing; sleep 6; [ "$(texts)" = "$((had + 1))
 [ "$(logs | grep -c "watch button: Listen")" = "$listened" ] && pass "and it didn't start listening instead" || fail "the twist also started listening"
 # Slides, with a laptop paired.
 $P shell am start -W -n $pkg/.MainActivity --es pc 10.0.2.2 >/dev/null; $P shell input keyevent KEYCODE_HOME; home; tap Slides; sees "Or flick your wrist once for the next one" "the slides open" 8; shot 9m-slides
-press Next Slide "a slide from the button"; n=$(logs | grep -c "watch button: Slide"); sleep 2; for _ in 1 2 3; do wrist 2; sleep 3; [ "$(logs | grep -c "watch button: Slide")" -gt "$n" ] && break; done; [ "$(logs | grep -c "watch button: Slide")" = "$((n + 1))" ] && pass "one flick is one slide" || fail "a flick gave $(($(logs | grep -c "watch button: Slide") - n)) slides"
+press Next Slide "a slide from the button"; n=$(logs | grep -c "watch button: Slide"); sleep 2; for _ in $(seq 8); do wrist 2; sleep 3; [ "$(logs | grep -c "watch button: Slide")" -gt "$n" ] && break; done; [ "$(logs | grep -c "watch button: Slide")" = "$((n + 1))" ] && pass "one flick is one slide" || fail "a flick gave $(($(logs | grep -c "watch button: Slide") - n)) slides"
 press Back Slide "and back"; $W shell input keyevent KEYCODE_BACK; sleep 1
 # The tile, and the buttons in a notification while Kish is closed.
 $W shell input keyevent KEYCODE_HOME; sleep 2; n=$(logs | grep -c "watch button: Talk"); $W shell am start -n $pkg/$pkg.watch.MainActivity --ez talk true >/dev/null; sleep 6
