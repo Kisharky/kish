@@ -19,7 +19,8 @@ import kotlin.concurrent.thread
  * tools/wake_check.py measures how reliably each phrase is heard.
  */
 class WakeWord(private val context: Context, private val phrase: WakePhrase, private val onGlasses: Boolean, private val source: Int,
-    private val onReady: () -> Unit, private val onWake: () -> Unit, private val onError: (String) -> Unit) {
+    private val onReady: () -> Unit, private val onWake: () -> Unit, private val onError: (String) -> Unit,
+    /** Everything the microphone hears, for the notes the user asked for. */ private val onSound: (ByteArray, Int) -> Unit = { _, _ -> }) {
     private val stopped = AtomicBoolean(false)
     private var worker: Thread? = null
 
@@ -67,6 +68,7 @@ class WakeWord(private val context: Context, private val phrase: WakePhrase, pri
                 if (n < 0) throw IllegalStateException("The microphone stopped ($n).")
                 if (n == 0) continue
                 Mic.hears(SoundGate.level(buffer, n))
+                onSound(buffer, n)
                 dead = if (onGlasses && !Mic.taken.value && Mic.isDead(buffer, n)) dead + 1 else 0
                 check(dead < DEAD) { "No sound from the glasses' microphone." }
                 val step = gate.next(buffer, n)

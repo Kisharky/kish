@@ -58,6 +58,7 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -165,6 +166,14 @@ private fun Home(watch: MainActivity, s: WristState, found: Boolean, lost: Boole
                 Words(if (s.updating >= 0) "Getting it: ${s.updating}%" else "Kish ${s.update}", 12.sp, Modifier.fillMaxWidth(), color = Ink.text2)
             }
         }
+        if (s.notes > 0) item {
+            Card(glow = Glow.Mint) {
+                Words("Making notes", 10.sp, weight = Weight.Mono, color = Ink.text2, align = TextAlign.Start)
+                Words("Since ${android.text.format.DateFormat.getTimeFormat(LocalContext.current).format(java.util.Date(s.notes))}", 15.sp, align = TextAlign.Start)
+                Spacer(Modifier.height(10.dp))
+                Pill("Finish the notes", { watch.press(Act.Notes) })
+            }
+        }
         if (s.timers.isNotEmpty()) item { Timers(watch, s) }
         if (s.watching.isNotEmpty()) item {
             Card(glow = Glow.Mint) {
@@ -177,6 +186,7 @@ private fun Home(watch: MainActivity, s: WristState, found: Boolean, lost: Boole
         // The newest answers only, so that Mode and the settings below stay close.
         items(if (earlier) answers else answers.take(NEWEST), key = { it.id }) { CardRow(watch, it) }
         if (!earlier && answers.size > NEWEST) item { Pill("Earlier answers", { earlier = true }) }
+        if (found && s.notes == 0L) item { Pill("Make notes", { watch.press(Act.Notes) }, enabled = !lost && s.canTalk) }
         if (found && s.laptop) item { Pill("Slides", { watch.page = Page.Slides }, icon = Icons.Outlined.Slideshow) }
         if (found) item { Pill("Mode: ${s.mode}", { watch.page = Page.Modes }) }
         item {
@@ -218,6 +228,7 @@ private fun Front(watch: MainActivity, s: WristState, found: Boolean, lost: Bool
         s.phase == "Thinking" -> "Thinking"
         s.phase == "Speaking" -> s.caption.ifEmpty { "Speaking" }.takeLast(70)
         !s.canTalk -> "Open Kish on your phone once to talk"
+        s.notes > 0 && !s.inCall -> "Making notes"
         s.phase == "Waiting" -> "Hold, tap, or say \"${s.phrase}\""
         else -> "Hold to listen, tap to talk"
     }, 13.sp, Modifier.fillMaxWidth(0.72f), color = if (lost) Ink.bad else Ink.text2, lines = 2)

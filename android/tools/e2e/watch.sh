@@ -139,6 +139,7 @@ home; tap "Mode: Assistant"; sees "Translator" "the modes open" 8; press Cooking
 home; tap "Mode: Cooking"; press Assistant Mode "and changed back"
 quiet "Set a timer for five minutes"; sees "Timer set for 5 minutes" "a longer timer" 15; home; press Cancel CancelTimers "a timer can be cancelled"
 quiet "Tell me when my taxi shows up"; sleep 3; home; press "Stop watching" StopWatching "watching can be stopped"
+home; press "Make notes" Notes "notes can be started from the watch"; home; sees "Making notes" "and it says so" 8; shot 9n-notes; press "Finish the notes" Notes "and finished"
 home; press "Check for updates" LookForUpdate "it looks for updates when asked"
 home; tap "Listen on opening: on"; sees "Listen on opening: off" "listening on opening can be switched off" 6; tap "Listen on opening: off"; sees "Listen on opening: on" "and on again" 6
 home; press Talk Talk "talk once more"; waitlog "phase: Talking" 5; sleep 6; press Stop Stop "Stop ends the call"; for _ in $(seq 30); do [ "$(logs | grep -o "phase: [A-Za-z]*" | tail -1)" = "phase: Ready" ] && break; sleep 1; done

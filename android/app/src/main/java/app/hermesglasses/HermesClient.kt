@@ -240,8 +240,8 @@ class HermesClient(private val store: Store, private val log: (String) -> Unit) 
             thinking?.optString("model").orEmpty().substringAfterLast('/').ifBlank { "Not set" }, thinking?.optString("provider").orEmpty().ifBlank { null })
     }
 
-    private suspend fun authed(path: String, body: JSONObject?, method: String = "POST"): JSONObject = withContext(Dispatchers.IO) {
-        fun call(token: String) = send(request(path).header("Authorization", "Bearer $token").method(method, body?.body()).build())
+    private suspend fun authed(path: String, body: JSONObject?, method: String = "POST", client: OkHttpClient = http): JSONObject = withContext(Dispatchers.IO) {
+        fun call(token: String) = send(request(path).header("Authorization", "Bearer $token").method(method, body?.body()).build(), client)
         var r = call(accessToken())
         if (r.code == 401) {
             r.close()
@@ -269,6 +269,12 @@ class HermesClient(private val store: Store, private val log: (String) -> Unit) 
             log("The voice didn't take this app's instructions; starting without them.")
             authed(VOICE, body(JSONArray()))
         }
+    }
+
+    /** What is said in a recording, by the speech-to-text of the user's own Hermes. Empty when there are no words in it. */
+    suspend fun transcribe(sound: ByteArray, type: String): String = withContext(Dispatchers.IO) {
+        val slow = http.newBuilder().readTimeout(5, TimeUnit.MINUTES).writeTimeout(3, TimeUnit.MINUTES).build()
+        authed("/api/audio/transcribe", JSONObject().put("data_url", "data:$type;base64,${Base64.getEncoder().encodeToString(sound)}").put("mime_type", type), client = slow).optString("transcript").trim()
     }
 
     suspend fun releaseVoiceCall(id: String) {
@@ -314,7 +320,7 @@ class HermesClient(private val store: Store, private val log: (String) -> Unit) 
 
     private fun request(path: String) = Request.Builder().url(address + path).header("Accept", "application/json")
 
-    private fun send(r: Request): Response = try { http.newCall(r).execute() } catch (e: IOException) {
+    private fun send(r: Request, client: OkHttpClient = http): Response = try { client.newCall(r).execute() } catch (e: IOException) {
         throw HermesError("Can't reach Hermes: ${e.message ?: e.javaClass.simpleName}")
     }
 

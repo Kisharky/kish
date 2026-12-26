@@ -41,12 +41,13 @@ class GlassesApp : Application() {
     val stock by lazy { Stock(this, store) }
     val lights by lazy { Lights(this, store) }
     val check by lazy { Check(this) }
+    val notes by lazy { Notes(this, store) }
 
     /** What the phone did by itself since Hermes last heard from the user, so that its one long chat has no gaps. */
     private val doings = ArrayDeque<String>()
-    fun did(asked: String, said: String) = synchronized(doings) {
+    fun did(asked: String, said: String, most: Int = 200) = synchronized(doings) {
         val time = LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
-        doings.addLast("$time${if (asked.isBlank()) "" else " \"${asked.trim().take(160)}\""}: ${said.trim().take(200)}")
+        doings.addLast("$time${if (asked.isBlank()) "" else " \"${asked.trim().take(160)}\""}: ${said.trim().take(most)}")
         while (doings.size > 8) doings.removeFirst()
     }
     fun takeDoings(): String = synchronized(doings) { doings.joinToString("; ").also { doings.clear() } }
@@ -83,6 +84,7 @@ class GlassesApp : Application() {
                 hermes.wake()
                 loadMemories()
                 refreshedAt = SystemClock.elapsedRealtime()
+                notes.write()
                 Link.Online
             } catch (e: CancellationException) {
                 throw e

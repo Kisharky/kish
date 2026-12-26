@@ -1,4 +1,5 @@
-"""A pretend Gmail behind Hermes's own connectors, for the tests: which apps are connected, what they can do, and what was really sent."""
+"""A pretend Gmail behind Hermes's own connectors, for the tests: which apps are connected, what they can do, and what was really sent. It also
+plays the speech-to-text that comes with a Nous account."""
 import http.server, json, os, sys
 sent = os.path.join(sys.argv[1], "sent.log")
 def tool(slug, facet): return {"slug": slug, "name": slug, "description": slug.lower().replace("_", " "), "facet": facet, "hints": [], "categories": [], "noAuth": False, "deprecated": False}
@@ -16,6 +17,9 @@ class H(http.server.BaseHTTPRequestHandler):
         if p == "/v1/connectors": return s.out({"items": [{"connector": "gmail", "enabled": True, "connected": True, "connectionStatus": "active"}, {"connector": "googlecalendar", "enabled": True, "connected": False, "connectionStatus": "expired"}]})
         s.out({"accounts": [], "connectors": []})
     def do_POST(s):
+        if s.path.endswith("/audio/transcriptions"): # any sound says the same, as long as it really is a sound file
+            b = s.rfile.read(int(s.headers["content-length"]))
+            return s.out({"text": "So the stocktake is on Friday at nine. Please count aisle four by Thursday."}) if b"ftyp" in b or b"RIFF" in b else s.out({"error": {"message": "Invalid file format."}}, 400)
         b = json.loads(s.rfile.read(int(s.headers.get("content-length") or 0)) or "{}")
         if s.path.endswith("/execute"):
             c = b.get("call") or b["tools"][0]; open(sent, "a").write(json.dumps(c) + "\n")

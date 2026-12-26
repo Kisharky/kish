@@ -96,7 +96,7 @@ class LiveCall(
     private val connected = CompletableDeferred<Unit>()
 
     // Button mode, or a button held during a conversation. While [held], the voice is silent and nothing is answered yet.
-    private val mic = HeldMic(onQuiet = { release() }).also { it.conversation = !button }
+    private val mic = HeldMic(onQuiet = { release() }, onSound = { s, rate -> app.notes.hear(s, rate) }).also { it.conversation = !button }
     private var held = false
     private var handed: String? = null
     private var heldAnsweredAt = -10_000L
@@ -591,7 +591,7 @@ object Briefing {
         "The user is wearing smart glasses with a camera and talks to you hands-free. You can see through the glasses: when they ask about " +
             "something in front of them, hand it to Hermes like any other request. Never say you can't see.",
         "These are requests too, always hand them over: timers, reminders, alarms, anything they want remembered, anything about what was said before (Hermes remembers it, you don't), music (play, pause, next, louder, playlists), directions, calls, texts, bookings, naming a song, watching for something, " +
-            "where they left things, their email, calendar, files and sheets, 'good morning' (they want their morning brief), counting or logging things for a stocktake, slides, lights and plugs, a setup check, the TV, the laptop or a screen, and changing mode ('cooking mode', 'chess mode').",
+            "where they left things, their email, calendar, files and sheets, 'good morning' (they want their morning brief), counting or logging things for a stocktake, making notes of what people around them say ('make notes', 'finish the notes', 'read me the notes'), slides, lights and plugs, a setup check, the TV, the laptop or a screen, and changing mode ('cooking mode', 'chess mode').",
         "When Hermes's answer ends by asking for a yes or a choice, hand over whatever the user says next, even a single word. Never say something was sent or done unless Hermes said so.",
         "Keep everything short. When the user says goodbye, answer with one word.",
         settings.language.value.voice, settings.mode.value.briefing,

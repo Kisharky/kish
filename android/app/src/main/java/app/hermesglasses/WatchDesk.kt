@@ -181,7 +181,7 @@ class WatchDesk(private val app: GlassesApp) {
             caption = Status.lines.value.lastOrNull { it.who == Who.Hermes }?.text?.takeLast(280)?.takeIf { phase.inCall }.orEmpty(),
             note = note, timers = Timers.running(app).map { WristTimer(it.first, it.second) },
             cards = cards.value.map { c -> if (c.ask != null && c.ask.id != open) c.copy(ask = null) else c }, fresh = fresh, loud = loud,
-            update = newerForWatch()?.name.orEmpty(), updating = _watchApp.value.percent, laptop = app.settings.pc.value.isNotEmpty(),
+            update = newerForWatch()?.name.orEmpty(), updating = _watchApp.value.percent, laptop = app.settings.pc.value.isNotEmpty(), notes = app.notes.now.value?.at ?: 0,
         )
     }
 
@@ -197,7 +197,7 @@ class WatchDesk(private val app: GlassesApp) {
         if (live?.isActive == true) return
         live = scope.launch {
             launch { while (SystemClock.elapsedRealtime() < watchedUntil) delay(2_000); live?.cancel() }
-            combine(listOf(Status.phase, Status.lines, app.settings.mode, app.settings.wake, app.glasses.name, app.watcher.doing, busy, app.updates.latest, _watchApp, app.settings.pc)) { it.toList() }
+            combine(listOf(Status.phase, Status.lines, app.settings.mode, app.settings.wake, app.glasses.name, app.watcher.doing, busy, app.updates.latest, _watchApp, app.settings.pc, app.notes.now)) { it.toList() }
                 .drop(1).conflate().collect { push(); delay(400) } // words arrive many times a second; a few updates are enough
         }
     }
@@ -239,6 +239,7 @@ class WatchDesk(private val app: GlassesApp) {
             Act.Mode -> Mode.entries.firstOrNull { m -> m.label == it.text }?.let(app.settings::setMode)
             Act.CancelTimers -> Timers.cancelAll(app)
             Act.StopWatching -> app.watcher.stop()
+            Act.Notes -> note = if (app.notes.on) CallService.finishNotes(app) else CallService.makeNotes(app).orEmpty()
             Act.LookForUpdate -> note = try { app.updates.check(); if (newerForWatch() == null) "You have the newest version." else "" }
                 catch (e: CancellationException) { throw e } catch (e: Exception) { "I couldn't check. Is your phone online?" }
             Act.Update -> updateWatch()

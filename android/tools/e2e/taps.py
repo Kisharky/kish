@@ -533,7 +533,8 @@ step(ai)
 
 # ---------- what is said and played ----------
 
-for f in ("music.ogg", "photo.png", "feed.mp4"): adb("push", f"/tmp/{f}", "/data/local/tmp/"); sh(f"run-as {PKG} cp /data/local/tmp/{f} files/")
+subprocess.run("ffmpeg -v error -y -f lavfi -i \"aevalsrc='0.4*sin(2*PI*220*t)*(0.6+0.4*sin(2*PI*3*t))':s=16000:d=12\" -ac 1 -f s16le /tmp/boss.raw", shell=True)
+for f in ("music.ogg", "photo.png", "feed.mp4", "boss.raw"): adb("push", f"/tmp/{f}", "/data/local/tmp/"); sh(f"run-as {PKG} cp /data/local/tmp/{f} files/")
 wrist = None
 def playing(what, since, secs=12): return logged(f"player: {what}", since, secs)
 def volume(): return int(re.findall(r"volume is (\d+)", sh("cmd media_session volume --stream 3 --get") + " volume is -1")[0])
@@ -669,6 +670,40 @@ def stocktake():
     said("sharing by voice", wrist.ask("Share the stocktake"), "It's on your phone"); check("leaves a notification", "Share the stocktake" in sh("dumpsys notification --noredact"))
     tab("Memory"); to_top(); tap("Remove this line"); check("a line can be removed", sees("/^Look at a shelf or a label/", 6)); wrist.ask("Count these"); time.sleep(1); tap("Start over"); check("starting over asks first", sees("Sure? Tap again")); tap("Sure? Tap again"); check("the list is empty", look("/^Look at a shelf or a label/"))
 step(stocktake)
+
+def notes():
+    "notes of what people say"
+    said("no notes yet", wrist.ask("Read me the notes"), "There are no notes yet"); said("nothing to finish", wrist.ask("Finish the notes"), "Kish isn't making notes")
+    start(); tab("Memory"); to_top(); guide("notes", "Make notes"); tap("Make notes"); check("the page says so", sees("/^Making notes, /", 10)); check("the microphone is on without hands-free", reaches("Waiting", 20), phase())
+    m = mark(); start("--es", "hear", "boss.raw"); tab("Home"); to_top(); check("Home shows that notes are being made", sees("Making notes", 6)); shot("notes home"); check("the watch knows", (wrist.state.get("notes") or 0) > 0, wrist.state.get("notes"))
+    check("so does the notification", "Making notes" in sh("dumpsys notification --noredact")); said("asked whether it still does", wrist.ask("Are you still making notes?"), "Yes, since"); time.sleep(12)
+    old = wrist.card().get("id"); tap("Finish"); check("Home is itself again", not find("Making notes")); check("the microphone is off again", reaches("Off|Ready", 15), phase())
+    for _ in range(40):
+        if S.heard: break
+        time.sleep(1)
+    check("Hermes got the sound", S.seen("written down audio/mp4")); f = f"{out}/notes.m4a"; open(f, "wb").write(S.heard[-1] if S.heard else b"")
+    about = subprocess.run(f"ffprobe -v error -show_entries format=duration -of csv=p=0 {f}; ffmpeg -hide_banner -i {f} -af volumedetect -f null - 2>&1 | grep -o 'max_volume: .*'", shell=True, capture_output=True, text=True).stdout.split()
+    check("a whole sound file, and not silence", len(about) > 2 and float(about[0]) > 10 and float(about[2]) > -20, about)
+    for _ in range(30):
+        if "Friday" in wrist.card().get("asked", ""): break
+        time.sleep(1)
+    c = wrist.card(); check("the watch gets the notes", c.get("id") != old and c.get("asked") == "Notes: Friday stocktake" and "Count aisle four by Thursday" in c.get("text", ""), c); check("so does the phone", "Your notes: Friday stocktake" in sh("dumpsys notification --noredact"))
+    said("read out", wrist.ask("Read me the notes"), "The stocktake is on Friday at nine. For you: Count aisle four by Thursday."); said("what did my boss say", wrist.ask("What did my boss say?"), "The stocktake is on Friday")
+    n = len(S.in_apps); wrist.ask("Put the notes in a Google Doc"); check("the apps get the notes themselves", len(S.in_apps) > n and "Please count aisle four by Thursday" in S.in_apps[-1], S.in_apps[-1:]); wrist.ask("What is a stocktake?"); check("the main chat knows about them, once", sum("Count aisle four" in q for q in S.asked) == 1, len(S.asked))
+    tab("Memory"); to_top(); tap("Friday stocktake"); check("they open", look("Count aisle four by Thursday") and look("Worth keeping")); shot("notes"); tap("Every word"); check("with every word", look("/^So the stocktake is on Friday/")); tap("Less")
+    tap("Listen"); check("the sound can be played", sees("Stop", 8)); tap("Stop"); check("and stopped", sees("Listen", 6)); tap("Share"); time.sleep(2); check("sharing opens the phone's own list", not in_kish() or sees("/Share the notes/", 3), front()); sh("input keyevent KEYCODE_BACK"); time.sleep(1); start()
+    wrist.send("Notes"); time.sleep(8); check("the watch's button starts them", (wrist.state.get("notes") or 0) > 0, wrist.state.get("notes")); wrist.send("Notes"); time.sleep(3); check("and finishes them", wrist.state.get("notes") == 0, wrist.state.get("notes"))
+    for _ in range(40):
+        if len(S.heard) > 1: break
+        time.sleep(1)
+    check("those are written down too", len(S.heard) == 2, len(S.heard)); time.sleep(4)
+    wrist.send("Notes"); time.sleep(.5); wrist.send("Notes"); time.sleep(8); check("a moment is nothing", len(S.heard) == 2 and wrist.state.get("notes") == 0, (len(S.heard), wrist.state.get("notes")))
+    tab("Memory"); to_top()
+    for title, what in (("Notes · 1", "one of them is gone"), ("Notes", "they're gone")):
+        if not find("Delete"): tap("Friday stocktake")
+        tap("Delete"); check("deleting asks first", sees("Sure? Tap again")); tap("Sure? Tap again"); time.sleep(1); to_top(); check(what, look(title))
+    pressed.add("try again"); pressed.add("earlier notes")
+step(notes)
 
 def slides():
     "slides on the laptop"

@@ -1,3 +1,7 @@
+- "Make notes": say it when someone starts talking, and "finish the notes" when they're done. Kish listens through your glasses, without the camera. Hermes writes down what was said and sums it up, with your to-dos and dates. Also on the watch, and with the phone's own microphone: "make notes with my phone"
+- "Read me the notes", "what did my boss say?" or "put the notes in a Google Doc". All of them are on the Memory page, with every word, and the sound for a week
+- Tell people that you're making notes: the glasses show no light for it, because the camera stays off
+- A song you start again right after a pause isn't paused a second time
 - Kish 3. Email and calendar: "what's on tomorrow?", "any reply from the recruiter?", "move my 3 pm to 4". It uses the apps you connected in Hermes, and shows you the exact words and waits for your yes before it sends or changes anything
 - Say "good morning": the weather, today's reminders, your calendar and the emails that need you
 - "Tell her yes" right after Kish read you an email answers that email
@@ -10,5 +14,3 @@
 - All of it in English, Kannada and Hindi
 - Turn by turn with Google Maps: say "take me to..." or "walk me to...", in English, Kannada or Hindi. Google Maps speaks the turns. Ask "what's the next turn?" or "how long left?", and say "stop navigation": for those, tap Allow the next turn once, in Devices under Phone
 - One conversation: the next "Hey Kish" carries on where the last one stopped, without greeting you again
-- Talk straight after the beep: Kish records while it's still connecting and answers what you said, without greeting you first
-- Kish checks that the glasses' microphone really sends sound. If it doesn't, Kish opens it again, and then uses the phone's, so it's never deaf without telling you

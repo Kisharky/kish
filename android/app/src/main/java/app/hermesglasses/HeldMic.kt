@@ -9,7 +9,7 @@ import java.nio.ByteOrder
  * silence, except for what was said while the button was held. That is kept from the first moment, also while the line is still
  * connecting, and then sent in order; pauses are shortened to catch up.
  */
-class HeldMic(private val onQuiet: () -> Unit) {
+class HeldMic(private val onSound: (ShortArray, Int) -> Unit = { _, _ -> }, private val onQuiet: () -> Unit) {
     @Volatile var conversation = true
     @Volatile var holding = false; private set
     /** True once the voice line records by itself. */
@@ -99,6 +99,7 @@ class HeldMic(private val onQuiet: () -> Unit) {
         lineOpen = true
         val sound = buffer.duplicate().order(ByteOrder.nativeOrder()).apply { clear(); limit(bytes) }.asShortBuffer()
         val frame = ShortArray(bytes / 2).also { sound.duplicate().get(it) }
+        onSound(frame, sampleRate)
         add(frame, sampleRate)
         if (!conversation) sound.put(next(frame.size, sampleRate))
         else late(frame, sampleRate)?.let { sound.put(it) } ?: run { if (testAudio != null) sound.put(frame) }

@@ -159,7 +159,7 @@ private fun KishApp(app: GlassesApp, screen: MainActivity, act: Actions) {
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             when (shownTab) {
-                                Tab.Home -> HomeScreen(app, screen.version, mode, act, onOpenModes = { screen.tab = Tab.Modes }, firstScreen = firstScreen,
+                                Tab.Home -> HomeScreen(app, screen, screen.version, mode, act, onOpenModes = { screen.tab = Tab.Modes }, firstScreen = firstScreen,
                                     onOpenMemory = { screen.tab = Tab.Memory }, onOpenDevices = { screen.tab = Tab.Devices })
                                 Tab.Modes -> ModesScreen(mode, app.settings::setMode)
                                 Tab.Memory -> MemoryScreen(app, screen, act)
@@ -606,7 +606,7 @@ fun AppHeader(link: Link, modifier: Modifier = Modifier) {
 
 @Composable
 fun HomeScreen(
-    app: GlassesApp, version: Int, mode: Mode, act: Actions,
+    app: GlassesApp, screen: MainActivity, version: Int, mode: Mode, act: Actions,
     onOpenModes: () -> Unit, firstScreen: androidx.compose.ui.unit.Dp,
     onOpenMemory: () -> Unit, onOpenDevices: () -> Unit,
 ) {
@@ -636,6 +636,7 @@ fun HomeScreen(
         VoiceStatus.Off -> Glows.Violet
     }
     Column(Modifier.fillMaxWidth().height(firstScreen.coerceAtLeast(600.dp)), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    NotesBar(app, screen, act)
     GlowCard(
         Modifier.fillMaxWidth().weight(1f), glow = glow, from = GlowFrom.Center,
         strength = when { live -> 1f; status != VoiceStatus.Off -> 0.75f; else -> 0.5f }, padding = 22.dp, driftMs = 36000, orbit = true,
@@ -903,6 +904,7 @@ fun MemoryScreen(app: GlassesApp, screen: MainActivity, act: Actions) {
         }
     }
 
+    NotesSection(app, screen, act)
     StockSection(app, screen)
 
     // What Kish calls you

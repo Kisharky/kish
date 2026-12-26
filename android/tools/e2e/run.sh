@@ -14,7 +14,7 @@ part = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstri
 token = ".".join([part({"alg": "none", "typ": "JWT"}), part({"sub": "tester", "org_id": "tests", "exp": int(time.time()) + 86400, "managed_tools": True, "paid_access": True}), "x"])
 json.dump({"version": 1, "providers": {"nous": {"access_token": token, "refresh_token": "x", "expires_at": "2099-01-01T00:00:00Z", "portal_base_url": "http://127.0.0.1:9556"}}}, open(sys.argv[1], "w"))
 P
-export CONNECTOR_GATEWAY_URL=http://127.0.0.1:9556 TOOL_GATEWAY_URL=http://127.0.0.1:9556 HERMES_PORTAL_BASE_URL=http://127.0.0.1:9556
+export CONNECTOR_GATEWAY_URL=http://127.0.0.1:9556 TOOL_GATEWAY_URL=http://127.0.0.1:9556 OPENAI_AUDIO_GATEWAY_URL=http://127.0.0.1:9556 HERMES_PORTAL_BASE_URL=http://127.0.0.1:9556
 grep -q hermes.test /etc/hosts || echo "127.0.0.1 hermes.test" | sudo tee -a /etc/hosts >/dev/null
 pw=$(python3 -c "import secrets; print(secrets.token_urlsafe(16))")
 printf %s "$pw" | hermes webapp password --username tester --password-stdin >/dev/null

@@ -95,7 +95,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(clear, clear)
         super.onCreate(savedInstanceState)
         Diag.log("screen opened")
-        (savedInstanceState?.getString("tab") ?: intent.getStringExtra("tab"))?.let { name -> Tab.entries.firstOrNull { it.name == name }?.let { tab = it } }
+        app.notes.tidy()
+        (savedInstanceState?.getString("tab") ?: intent.getStringExtra("tab") ?: "Memory".takeIf { intent.getStringExtra("open") == "notes" })?.let { name -> Tab.entries.firstOrNull { it.name == name }?.let { tab = it } }
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) forTests(intent)
         val actions = Actions(
             talk = { withMic { CallService.talk(this) } },
@@ -153,6 +154,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.getStringExtra("open") == "notes") tab = Tab.Memory
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) forTests(intent)
         safely { Wearables.handleIntent(intent) { } }
     }

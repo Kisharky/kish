@@ -310,3 +310,37 @@ said = f'<g class="q0">{text("“Count these”", 64, 118, 58, 300)}</g><g class
 wave = f'<g class="ear" stroke="{LIME}" stroke-width="7" stroke-linecap="round">' + "".join(f'<path class="arc" style="animation-delay:{(i * 37 % 10) / 10:.1f}s" d="M{68 + i * 17} {196 - h}v{2 * h}"/>' for i, h in enumerate((6, 13, 22, 10, 26, 15, 8, 20, 28, 12, 7, 18, 10, 5))) + "</g>"
 save("count", H, "You look at a shelf and say count these. Every box gets its number, the row lands in a sheet, and make it fourteen corrects it.", css,
      f'<ellipse cx="960" cy="600" rx="640" ry="330" fill="url(#n)"/>{shelf}{boxes}<path class="scan" d="M{SX - 6} 48h546" stroke="{LIME}" stroke-width="7" stroke-linecap="round" opacity="0"/>{marks}<rect class="flash" x="{SX - 10}" y="24" width="556" height="430" rx="20" fill="#fff" opacity="0"/>{said}{wave}{sheet}', GLOWS)
+
+# ---------- notes: someone talks, a page fills up, and what matters is left ----------
+H, L = 560, 16
+NX, NY, NW, NH = 700, 34, 516, 474
+random.seed(12)
+def scribble(y, w, seed):
+    r = random.Random(seed); x, d = NX + 96, f"M{NX + 96} {y}"
+    while x < NX + 96 + w:
+        step = r.randint(16, 30); d += f"q{step / 4:.0f} {-r.randint(8, 24)} {step / 2:.0f} {r.randint(-2, 3)}t{step / 2:.0f} 0"; x += step
+        if r.random() < .22: x += 16; d += f"M{x} {y}"
+    return d
+rows = [(118 + i * 46, w) for i, w in enumerate((330, 372, 300, 356, 340, 382, 250, 320))]
+S0, S1 = 2.0, 8.0
+lines_ = "".join(f'<path class="s{i}" d="{scribble(NY + y - 34, w, i)}" pathLength="100" fill="none" stroke="#9FB4FF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="100 100"/>' for i, (y, w) in enumerate(rows))
+paper = (f'<rect x="{NX}" y="{NY}" width="{NW}" height="{NH}" rx="26" fill="#17171C" stroke="#33333C" stroke-width="3"/>' + '<g class="scr">' + "".join(f'<path d="M{NX + 30} {NY + 104 + i * 46}h{NW - 60}" stroke="#26262E" stroke-width="3"/>' for i in range(8)) + "</g>"
+         + f'<path d="M{NX + 74} {NY + 20}v{NH - 40}" stroke="{MAGENTA}" stroke-width="3" opacity=".5"/>' + "".join(f'<circle cx="{NX + 38}" cy="{NY + 66 + i * 86}" r="9" fill="#050507" stroke="#44444E" stroke-width="3"/>' for i in range(5)))
+box = lambda y: f'<rect x="{NX + 98}" y="{y - 25}" width="28" height="28" rx="8" fill="none" stroke="{LIME}" stroke-width="4"/>'
+neat = (f'<g class="n0">{text("Friday stocktake", NX + 98, NY + 74, 42, 400)}{text("12 minutes, 2:05 pm", NX + 98, NY + 112, 25, 400, SOFT)}</g>'
+        f'<g class="n1">{text("For you", NX + 98, NY + 176, 25, 500, LIME)}{box(NY + 226)}{text("Aisle four by Thursday", NX + 146, NY + 226, 32, 400)}{box(NY + 276)}{text("Tell Priya about the keys", NX + 146, NY + 276, 32, 400)}</g>'
+        f'<g class="n2">{text("Worth keeping", NX + 98, NY + 342, 25, 500, "#9FB4FF")}{text("Starts Friday at nine", NX + 98, NY + 390, 32, 400)}{text("Every word is there too", NX + 98, NY + 434, 25, 400, SOFT)}</g>')
+css = [ARC, show("q0", L, (.2, 7.9)), show("a0", L, (1.1, 1.9)), show("talk", L, (S0, S1)), show("q1", L, (8.2, 15.6)), show("a1", L, (9.2, 15.6)), show("scr", L, (0, 9.4)),
+       frames("tick", L, [(0, "transform:none"), (9.2, "transform:none")] + [(9.2 + .3, "transform:none"), (L, "transform:none")])]
+for i in range(8):
+    a = S0 + i * (S1 - S0) / 8
+    css.append(frames(f"s{i}", L, [(0, "stroke-dashoffset:100;opacity:1"), (a, "stroke-dashoffset:100;opacity:1"), (a + .72, "stroke-dashoffset:0;opacity:1"), (8.6 + i * .06, "stroke-dashoffset:0;opacity:1"), (9.2 + i * .06, "stroke-dashoffset:0;opacity:0"), (L, "stroke-dashoffset:100;opacity:0")]))
+for i in range(3): css.append(frames(f"n{i}", L, [(0, "opacity:0;transform:translateY(18px)"), (9.5 + i * .55, "opacity:0;transform:translateY(18px);animation-timing-function:cubic-bezier(.2,.8,.2,1)"), (10.0 + i * .55, "opacity:1;transform:none"), (15.4, "opacity:1;transform:none"), (15.8, "opacity:0;transform:none"), (L, "opacity:0;transform:translateY(18px)")]))
+css.append(".scr{opacity:1}@media (prefers-reduced-motion:reduce){*{animation:none!important}.q0,.q1,.n0,.n1,.n2,.a1{opacity:1}.q0,.scr,.talk{opacity:0}}")
+bubble_ = lambda cls, t, y, w: f'<g class="{cls}"><rect x="64" y="{y - 46}" width="{w}" height="70" rx="35" fill="#26262E"/>{text(t, 96, y, 32, 400, SOFT)}</g>'
+css += [show("b0", L, (2.2, 7.8)), show("b1", L, (4.0, 7.8)), show("b2", L, (5.8, 7.8))]
+said = (f'<g class="q0">{text("“Make notes”", 64, 112, 58, 300)}</g>{bubble_("b0", "The stocktake is on Friday at nine…", 212, words("The stocktake is on Friday at nine…", 32)[1] + 64)}{bubble_("b1", "…count aisle four by Thursday…", 300, words("…count aisle four by Thursday…", 32)[1] + 64)}{bubble_("b2", "…and tell Priya about the keys.", 388, words("…and tell Priya about the keys.", 32)[1] + 64)}'
+        f'<g class="q1">{text("“Finish the notes”", 64, 112, 58, 300)}</g><g class="a1">{text("Finished after 12 minutes.", 64, 270, 38, 300, LIME)}{text("I’ll tell you when it’s ready.", 64, 322, 38, 300, LIME)}</g>')
+wave = f'<g class="a1" stroke="{LIME}" stroke-width="7" stroke-linecap="round">' + "".join(f'<path class="arc" style="animation-delay:{(i * 37 % 10) / 10:.1f}s" d="M{68 + i * 17} {190 - h}v{2 * h}"/>' for i, h in enumerate((6, 13, 22, 10, 26, 15, 8, 20, 28, 12, 7, 18, 10, 5))) + "</g>"
+save("notes", H, "You say make notes. Someone talks, and a page fills with writing. You say finish the notes, and what is left is a title, two things for you to do and a date worth keeping.", css,
+     f'<ellipse cx="200" cy="590" rx="660" ry="340" fill="url(#i)" opacity=".6"/>{paper}<g class="scr">{lines_}</g>{neat}{said}{wave}{text("No camera, and your phone stays in your pocket.", 64, 500, 30, 400, PAPER)}', GLOWS)

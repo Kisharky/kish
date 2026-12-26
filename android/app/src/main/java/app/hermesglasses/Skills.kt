@@ -60,10 +60,13 @@ sealed interface Skill {
     /** [what]: which light or plug, as it was said. [on] is null when only the brightness changes. */
     data class Light(val what: String, val on: Boolean?, val percent: Int? = null) : Skill
     data object SetupCheck : Skill
+    data class Notes(val act: NoteAct, /** With the phone's own microphone. */ val phone: Boolean = false) : Skill
 }
 
 enum class StockAct { Count, Log, Undo, Fix, Total, Sheet, Share, Clear }
 enum class SlideAct { Next, Back, Start, End }
+/** [Asked]: "what did my boss want?", which is only about the notes if there are any. */
+enum class NoteAct { Start, Finish, Read, Asked, Still }
 
 enum class TvAction { VolumeUp, VolumeDown, Mute, On, Off, PlayPause, Home, Back, Play, OpenApp, Hdmi, Console }
 enum class ScreenAct { Play, Show, Pause, Louder, Quieter, Mute }
@@ -73,7 +76,7 @@ object Skills {
     /** In translator mode ordinary requests are words to translate, so only a goodbye, a mode or an explicit "read this" count. */
     fun parse(said: String, mode: Mode = Mode.Assistant): Skill? {
         val skill = parse(said)
-        val explicit = skill == Skill.Goodbye || skill is Skill.SwitchMode || (skill == Skill.Look && READ.containsMatchIn(said.lowercase()))
+        val explicit = skill == Skill.Goodbye || skill is Skill.SwitchMode || (skill is Skill.Notes && skill.act != NoteAct.Asked) || (skill == Skill.Look && READ.containsMatchIn(said.lowercase()))
         // "Play knight f3" is a move, and "skip this one" a question or a step: there, music has to be mentioned.
         val elsewhere = mode in listOf(Mode.Games, Mode.Cooking, Mode.Interview, Mode.Fitness, Mode.Coding) && (skill is Skill.Play || skill is Skill.Music) &&
             !ABOUT_MUSIC.containsMatchIn(said.lowercase())
@@ -97,6 +100,7 @@ object Skills {
         val plain = t.replace(Regex(ASKED), "").replace(Regex(" (?:please|now|guru|maga|bro|for me)$"), "").trim()
         if (MORNING.matches(plain)) return Skill.Morning
         if (CHECK.matches(plain)) return Skill.SetupCheck
+        NOTES.firstOrNull { it.second.matches(plain) }?.let { return Skill.Notes(it.first, it.first == NoteAct.Start && Regex("\\bphone\\b|ಫೋನ್|फोन|फ़ोन").containsMatchIn(plain)) }
         SLIDES.firstOrNull { it.second.containsMatchIn(plain) }?.let { return Skill.Slides(it.first) }
         stock(plain)?.let { return it }
         light(plain)?.let { return it }
@@ -132,6 +136,20 @@ object Skills {
         SlideAct.Start to "^(?:start|begin|open|run) (?:the |my )?(?:slide ?show|slides|presentation)$|^(?:slide ?show|presentation) (?:shuru|start) (?:maadu|maadi|madi|karo)$|(?:ಪ್ರೆಸೆಂಟೇ[ಶಷ]ನ್|ಸ್ಲೈಡ್ ?ಶೋ) (?:ಶುರು|ಸ್ಟಾರ್ಟ್)|(?:प्रेजेंटेशन|स्लाइड ?शो) (?:शुरू|स्टार्ट)",
         SlideAct.End to "^(?:stop|end|exit|close|finish) (?:the |my )?(?:slide ?show|slides|presentation)$|(?:ಪ್ರೆಸೆಂಟೇ[ಶಷ]ನ್|ಸ್ಲೈಡ್ ?ಶೋ) (?:ನಿಲ್ಲಿಸ|ಮುಗಿಸ|ಸ್ಟಾಪ್|ಕ್ಲೋಸ್)|(?:प्रेजेंटेशन|स्लाइड ?शो) (?:बंद|खत्म)",
     ).map { it.first to Regex(it.second) }
+
+    private const val PEOPLE = "(?:he|she|they|people|everyone|everybody|we|this|that|the (?:meeting|talk|briefing|conversation|manager|boss|teacher|doctor)|my (?:boss|manager|supervisor|teacher|lecturer|doctor))"
+    private val NOTES = listOf(
+        NoteAct.Finish to "(?:finish|stop|end|close|done with|i'm done with|that's it for|that's all for)(?: making| taking| writing)?(?: the| my| these)? notes?|(?:the )?notes (?:are )?(?:done|finished|off)|(?:stop|end|finish) (?:the )?recording|" +
+            "(?:ನೋಟ್ಸ್|ನೋಟ್) (?:ಮಾಡೋದು )?(?:ನಿಲ್ಲಿಸು|ನಿಲ್ಲಿಸಿ|ಮುಗಿಸು|ಮುಗಿಸಿ|ಸಾಕು|ಸ್ಟಾಪ್.*|ಕ್ಲೋಸ್.*)|notes (?:maadodu )?(?:nillisu|nillisi|nilsu|mugisu|mugisi|saaku|saku|stop (?:maadu|maadi|karo))|(?:नोट्स|नोट) (?:बंद करो|बंद कर दो|खत्म करो|रोको|रोक दो|बस)|notes (?:band karo|khatam karo|roko)",
+        NoteAct.Start to "(?:start |begin |keep |listen and )?(?:make|making|take|taking|write|writing|start|begin)(?: some| down| the| my| me| new| meeting| voice){0,2} notes(?: (?:of|on|about|from|for|during|while) (?:what )?$PEOPLE\\b.*)?(?: (?:with|on|through|from|using) (?:my |the )?(?:phone|glasses))?|" +
+            "(?:note|write) down (?:what|everything)(?: $PEOPLE\\b.*)|notes on|(?:start |begin )?record(?:ing)?(?: (?:this|the)(?: (?:conversation|meeting|talk|briefing))?)?(?: (?:with|on) (?:my |the )?(?:phone|glasses))?|" +
+            "(?:ಫೋನ್ ?(?:ಅಲ್ಲಿ|ನಲ್ಲಿ|ಇಂದ) )?(?:ನೋಟ್ಸ್|ನೋಟ್) (?:ಮಾಡು|ಮಾಡಿ|ಮಾಡೋ|ಮಾಡ್ಕೋ|ಮಾಡಿಕೋ|ಬರ್ಕೋ|ಬರಿ|ಬರೆದುಕೋ|ತಗೋ|ತೆಗೆದುಕೋ|ಶುರು ಮಾಡು|ಶುರು ಮಾಡಿ|ಸ್ಟಾರ್ಟ್ ಮಾಡು)|notes (?:maadu|maadi|madu|madi|maadko|madko|barko|bari|tago|tagoo|shuru maadu|start maadu)|" +
+            "(?:फोन से |फ़ोन से )?(?:नोट्स|नोट) (?:बनाओ|बना लो|बनाना|लो|ले लो|लिखो|लिख लो|शुरू करो)|notes (?:banao|bana lo|lo|le lo|likho|likh lo|shuru karo)",
+        NoteAct.Still to "are you (?:still )?(?:making|taking) notes|(?:are|is) the notes? (?:still )?on|how long (?:have you been|are you) (?:making|taking) notes",
+        NoteAct.Read to "(?:read|show|tell|give)(?: me)?(?: out)?(?: the| my)?(?: last| latest| new)? notes(?: back| again| out| to me| from today| from the meeting)*|what(?:'s| is| was| are| were| do| did)? (?:in )?(?:the|my)(?: last| latest)? notes(?: say)?|are (?:the|my) notes (?:ready|done yet)|" +
+            "(?:ನೋಟ್ಸ್|ನೋಟ್) (?:ಓದು|ಓದಿ|ತೋರಿಸು|ಹೇಳು|ರೆಡಿ ಇದ್ಯಾ)|notes (?:odu|odi|torsu|helu)|(?:नोट्स|नोट) (?:पढ़ो|पढ़ दो|सुनाओ|दिखाओ)|notes (?:padho|sunao|dikhao)",
+        NoteAct.Asked to "what (?:did|does|do) (?:my (?:boss|manager|supervisor|teacher|lecturer|doctor)) (?:say|want|ask|need|tell me|mention)(?: .{0,30})?|what (?:do|did) i have to do (?:for|after) (?:my (?:boss|manager)|the meeting)|what was (?:the meeting|that meeting) about",
+    ).map { (act, r) -> act to Regex(r) }
 
     private const val STOCK = "(?:the |my |this |that )?(?:stock ?take|stock ?taking|stock ?list|stock ?count|inventory)"
     private val STOCKTAKE = listOf(

@@ -29,10 +29,13 @@ class SecureStore(context: Context) : Store {
     }
 
     override operator fun get(name: String): String? = runCatching {
-        val raw = Base64.decode(prefs.getString(name, null) ?: return null, Base64.NO_WRAP)
-        val cipher = Cipher.getInstance(MODE)
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, raw, 0, IV))
-        String(cipher.doFinal(raw, IV, raw.size - IV), Charsets.UTF_8)
+        unseal(Base64.decode(prefs.getString(name, null) ?: return null, Base64.NO_WRAP))?.toString(Charsets.UTF_8)
+    }.getOrNull()
+
+    /** The same encryption for something that goes in a file. */
+    fun seal(plain: ByteArray): ByteArray = Cipher.getInstance(MODE).apply { init(Cipher.ENCRYPT_MODE, key()) }.let { it.iv + it.doFinal(plain) }
+    fun unseal(sealed: ByteArray): ByteArray? = runCatching {
+        Cipher.getInstance(MODE).apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, sealed, 0, IV)) }.doFinal(sealed, IV, sealed.size - IV)
     }.getOrNull()
 
     override operator fun set(name: String, value: String?) {
@@ -40,9 +43,7 @@ class SecureStore(context: Context) : Store {
             prefs.edit().remove(name).apply()
             return
         }
-        val cipher = Cipher.getInstance(MODE).apply { init(Cipher.ENCRYPT_MODE, key()) }
-        val sealed = cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8))
-        prefs.edit().putString(name, Base64.encodeToString(sealed, Base64.NO_WRAP)).apply()
+        prefs.edit().putString(name, Base64.encodeToString(seal(value.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)).apply()
     }
 
     private companion object {

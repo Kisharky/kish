@@ -47,6 +47,8 @@ class CallService : Service() {
     private var voice: PhoneVoice? = null
     private var awake: PowerManager.WakeLock? = null
     private var handsFree = false
+    /** Notes need the microphone too, also when hands-free is off, the phone is warm or music plays. */
+    private val wanted get() = app.settings.wake.value || app.notes.on
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -61,7 +63,7 @@ class CallService : Service() {
         combine(app.glasses.name.map { it != null }, app.energy.rest, app.settings.ear) { _, _, _ -> restReason() }.distinctUntilChanged().drop(1).onEach {
             // Bluetooth drops out for a moment now and then. Glasses that are put on count at once, and Hermes hears that it's needed.
             if (restReason() == null) { delay(300); if (app.settings.wake.value) app.refresh(onlyIfOld = true) } else delay(2_000)
-            if (call == null && !onPhone && app.settings.wake.value && restReason() != app.resting.value) listen()
+            if (call == null && !onPhone && wanted && (restReason() != app.resting.value || app.notes.on && (route == null) == (app.glasses.name.value != null))) listen()
         }.launchIn(scope)
         // Waiting on the glasses' microphone makes music sound like a phone call, so while something plays, the phone's microphone waits instead.
         val audio = getSystemService(AudioManager::class.java)
@@ -70,9 +72,12 @@ class CallService : Service() {
         scope.launch {
             music.drop(1).collectLatest { on ->
                 delay(if (on) 1_500 else 8_000) // between two songs there is often a moment of silence
-                if (call == null && !onPhone && app.settings.wake.value && app.settings.ear.value == Ear.Glasses && app.resting.value == null && (route == null) != on) listen()
+                if (call == null && !onPhone && app.settings.wake.value && !app.notes.on && app.settings.ear.value == Ear.Glasses && app.resting.value == null && (route == null) != on) listen()
             }
         }
+        // Notes that are still being written down keep Kish open. When they're done, it goes back to what it was doing.
+        app.notes.working.drop(1).onEach { keepAwake(Status.phase.value); if (!it && call == null && Status.phase.value == Phase.Ready) rest() }.launchIn(scope)
+        app.notes.now.drop(1).onEach { getSystemService(NotificationManager::class.java).notify(ID, notification(Status.phase.value)) }.launchIn(scope)
         Status.phase.onEach { keepAwake(it); if (it != Phase.Off) getSystemService(NotificationManager::class.java).notify(ID, notification(it)) }.launchIn(scope)
     }
 
@@ -84,6 +89,7 @@ class CallService : Service() {
                 } catch (e: Exception) { // Android refuses the microphone unless the app is on screen
                     Diag.log("microphone: $e")
                     Status.problem.value = "Kish couldn't use the microphone. Open the app and try again."
+                    app.notes.finish()
                     off()
                     return START_NOT_STICKY
                 }
@@ -100,7 +106,8 @@ class CallService : Service() {
                 startForeground(ID, notification(Status.phase.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
                 if (call == null) { val before = waiting; waiting = scope.launch { before?.cancel(); before?.join(); stopEar(); rest() } }
             } catch (e: Exception) { off() }
-            OFF -> { app.settings.setWake(false); off() } // off means off: opening the app shouldn't switch it on again
+            OFF -> { app.settings.setWake(false); app.notes.finish(); if (app.notes.working.value && call == null) settled() else off() } // off means off: opening the app shouldn't switch it on again
+            NOTES -> { app.notes.finish(); settled() }
             HANG_UP -> if (call != null) call?.hangUp() else off()
             else -> off()
         }
@@ -117,14 +124,14 @@ class CallService : Service() {
             Status.phase(Phase.Preparing)
             delay(afterMs)
             if (onPhone) return@launch // picks up again when the phone call ends
-            val reason = restReason()
+            val reason = if (app.notes.on) null else restReason()
             app.resting.value = reason
             if (reason != null) {
                 Diag.log("resting: $reason")
                 Status.phase(Phase.Resting)
                 return@launch
             }
-            var onGlasses = app.settings.ear.value == Ear.Glasses && !music.value
+            var onGlasses = if (app.notes.on) !app.notes.byPhone && app.glasses.name.value != null else app.settings.ear.value == Ear.Glasses && !music.value
             if (onGlasses) {
                 val r = AudioRoute(this@CallService, Status::log)
                 route = r
@@ -141,15 +148,15 @@ class CallService : Service() {
                 onWake = { scope.launch { if (call == null) talk(byVoice = true) } },
                 onError = { why ->
                     Diag.log("wake word: $why")
-                    scope.launch { if (call == null && app.settings.wake.value) listen(afterMs = 5_000) }
-                }).also { it.start() }
+                    scope.launch { if (call == null && wanted) listen(afterMs = if (app.notes.on) 500 else 5_000) }
+                }, onSound = { pcm, n -> app.notes.hear(pcm, n) }).also { it.start() }
         }
     }
 
     private var again: Job? = null
     private fun tryAgain() {
         again?.cancel()
-        again = scope.launch { delay(10 * 60_000); if (call == null && !onPhone && app.settings.wake.value && Mic.gaveUp.value) { Mic.gaveUp.value = false; listen() } }
+        again = scope.launch { delay(10 * 60_000); if (call == null && !onPhone && app.settings.wake.value && !app.notes.on && Mic.gaveUp.value) { Mic.gaveUp.value = false; listen() } }
     }
 
     private fun restReason(): Rest? = app.energy.rest.value
@@ -157,7 +164,7 @@ class CallService : Service() {
 
     /** The processor may only be kept awake while there is something to hear, say or look for. */
     private fun keepAwake(phase: Phase) {
-        val needed = phase !in listOf(Phase.Off, Phase.Ready, Phase.Resting) || app.watcher.active
+        val needed = phase !in listOf(Phase.Off, Phase.Ready, Phase.Resting) || app.watcher.active || app.notes.working.value
         awake?.let { if (needed && !it.isHeld) it.acquire() else if (!needed && it.isHeld) it.release() }
     }
 
@@ -203,7 +210,8 @@ class CallService : Service() {
         if (end.problem != null && handsFree) voice?.say("Sorry. ${end.problem}")
         when {
             end.again -> talk(handsFree)
-            end.then != null -> { end.then.invoke(); rest(afterMs = 6_000) }
+            end.then != null -> { end.then.invoke(); rest(afterMs = if (app.notes.on) 200 else 6_000) }
+            app.notes.on -> rest(afterMs = 200)
             // Music that stopped for the call starts again first, so that it's clear which microphone should wait.
             else -> rest(afterMs = if (end.problem != null) 4_000 else if (played) 3_000 else 500)
         }
@@ -211,10 +219,17 @@ class CallService : Service() {
 
     /** Between calls: listen, just keep watching, stay ready for the watch, or close. */
     private fun rest(afterMs: Long = 0) = when {
-        app.settings.wake.value -> listen(afterMs)
+        wanted -> listen(afterMs)
         app.watcher.active -> Status.phase(Phase.Watching)
-        app.desk.wanted -> Status.phase(Phase.Ready)
+        app.desk.wanted || app.notes.working.value -> Status.phase(Phase.Ready)
         else -> off()
+    }
+
+    /** Notes ended. If only they had the microphone, it's let go. */
+    private fun settled() {
+        if (call != null) return
+        val before = waiting
+        waiting = scope.launch { before?.cancel(); before?.join(); stopEar(); rest() }
     }
 
     /** A phone call needs the glasses' microphone more than the wake phrase does. */
@@ -249,6 +264,7 @@ class CallService : Service() {
         getSystemService(AudioManager::class.java).apply { removeOnModeChangedListener(modeListener); unregisterAudioPlaybackCallback(players) }
         app.watcher.onDone = null
         app.watcher.stop()
+        app.notes.finish()
         waiting?.cancel()
         call?.hangUp()
         val old = ear
@@ -271,9 +287,9 @@ class CallService : Service() {
         fun action(label: String, name: String) = Notification.Action.Builder(null, label, PendingIntent.getService(this, name.hashCode(),
             Intent(this, CallService::class.java).setAction(name), PendingIntent.FLAG_IMMUTABLE)).build()
         return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_notification).setContentIntent(open).setOngoing(true)
-            .setContentTitle(if (inCall) "Talking to Kish" else if (phase == Phase.Watching) "Watching for you" else if (phase == Phase.Resting) "Hands-free is resting" else if (phase == Phase.Ready) "Ready for your watch" else "Say \"${app.settings.phrase.value.label}\"")
-            .setContentText(if (inCall) "The microphone is on" else app.watcher.doing.value?.let { if (it == Watcher.JOURNAL) "Remembering what you see" else "Watching: $it" } ?: app.resting.value?.takeIf { phase == Phase.Resting }?.label ?: if (phase == Phase.Ready) "Not listening. Press talk on the watch to start" else "Listening on this phone only")
-            .addAction(if (inCall) action("Hang up", HANG_UP) else action("Talk", TALK))
+            .setContentTitle(if (inCall) "Talking to Kish" else if (app.notes.on) "Making notes" else if (phase == Phase.Watching) "Watching for you" else if (phase == Phase.Resting) "Hands-free is resting" else if (phase == Phase.Ready) "Ready for your watch" else "Say \"${app.settings.phrase.value.label}\"")
+            .setContentText(if (inCall) "The microphone is on" else if (app.notes.on) "Listening since ${app.notes.now.value?.whenItWas()?.substringAfter(", ")}" else app.watcher.doing.value?.let { if (it == Watcher.JOURNAL) "Remembering what you see" else "Watching: $it" } ?: app.resting.value?.takeIf { phase == Phase.Resting }?.label ?: if (phase == Phase.Ready) "Not listening. Press talk on the watch to start" else "Listening on this phone only")
+            .addAction(if (inCall) action("Hang up", HANG_UP) else if (app.notes.on) action("Finish the notes", NOTES) else action("Talk", TALK))
             .addAction(action("Turn off", OFF)).build()
     }
 
@@ -286,6 +302,7 @@ class CallService : Service() {
         private const val OFF = "app.hermesglasses.OFF"
         private const val WATCH = "app.hermesglasses.WATCH"
         private const val READY = "app.hermesglasses.READY"
+        private const val NOTES = "app.hermesglasses.NOTES"
         private var running: CallService? = null
         val isRunning get() = running != null
 
@@ -304,6 +321,21 @@ class CallService : Service() {
             return null
         }
         fun releaseFromWatch() { running?.call?.release() }
+        /** Starts making notes, from a button on the phone or the watch. Null when it worked. */
+        fun makeNotes(app: GlassesApp, phone: Boolean = false): String? {
+            val s = running
+            if (s?.onPhone == true) return "You're on a phone call."
+            app.notes.start(phone)
+            if (s != null) { if (s.call == null) s.listen(); return null }
+            return try { listen(app); null } catch (e: Exception) { app.notes.finish(); "Open Kish on your phone once. After that this works." }
+        }
+        fun finishNotes(app: GlassesApp): String {
+            val n = app.notes.finish() ?: return "Kish isn't making notes."
+            settle()
+            return NoteWords.finished(n)
+        }
+        /** Notes ended, so the microphone may not be needed any more. */
+        fun settle() { running?.settled() }
         val inCall get() = running?.call != null
         val isButton get() = running?.call?.isButton == true
         val listening get() = running?.call?.listening == true

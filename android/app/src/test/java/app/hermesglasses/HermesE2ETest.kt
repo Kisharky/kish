@@ -125,6 +125,18 @@ class HermesE2ETest {
         assertTrue("the apps' chat has no web and no files: $seen", listOf("web", "terminal", "file", "browser", "execute").none { it in seen })
     }
 
+    @Test fun writesDownWhatWasSaid() = signedIn {
+        // Three seconds of silence as a sound file. The stand-in speech-to-text only answers if the file arrives whole.
+        val wav = java.nio.ByteBuffer.allocate(44 + 96_000).order(java.nio.ByteOrder.LITTLE_ENDIAN).put("RIFF".toByteArray()).putInt(36 + 96_000).put("WAVEfmt ".toByteArray()).putInt(16)
+            .putShort(1).putShort(1).putInt(16_000).putInt(32_000).putShort(2).putShort(16).put("data".toByteArray()).putInt(96_000).array()
+        val said = hermes.transcribe(wav, "audio/wav")
+        assertEquals("So the stocktake is on Friday at nine. Please count aisle four by Thursday.", said)
+        val chat = hermes.openChat()
+        val answer = try { chat.ask(NoteWords.ask(said, Note("x", 0, 60), Language.English), "", shown = "Notes") } finally { chat.close() }
+        assertEquals("Stub answer from Hermes.", NoteWords.read(answer, Note("x", 0, 60)).summary)
+        try { hermes.transcribe("not a sound".toByteArray(), "audio/mp4"); fail("nonsense was written down") } catch (e: HermesError) { println("refused with ${e.status}: ${e.message}"); assertTrue(e.status in 400..599) }
+    }
+
     @Test fun renewsAnExpiredSignInOnceEvenWhenAskedTwiceAtOnce() = signedIn {
         val old = store["access"]
         store["expires"] = "1"

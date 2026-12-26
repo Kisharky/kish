@@ -58,6 +58,23 @@ Any time of day: *"what's on tomorrow?"*, *"any reply from the recruiter?"*, *"m
 </details>
 
 <details name="ask">
+<summary><b>"Make notes."</b></summary>
+<br>
+
+<p align="center"><img src="docs/pictures/notes.svg" alt="You say make notes. Someone talks, and a page fills with writing. You say finish the notes, and what is left is a title, two things for you to do and a date worth keeping." width="100%"></p>
+
+Your manager explains five things at once, and your hands are full. Say *"make notes"* and Kish listens through your glasses, with the camera off and the
+phone in your pocket. *"Finish the notes"* ends it. Your Hermes writes down what was said and sums it up: what you have to do, by when, and the numbers
+worth keeping. In Kannada and Hindi too: *"ನೋಟ್ಸ್ ಮಾಡು"*, *"notes banao"*.
+
+Then ask *"read me the notes"*, *"what did my boss say?"* or *"put the notes in a Google Doc"*. They're on the **Memory** page with every word, and you can
+listen again for a week. With the phone on the table: *"make notes with my phone"*.
+
+**Tell people you're doing it.** The glasses show no light for this, because the camera stays off. In many places the law wants everyone's okay before you
+record a conversation, and a workplace can have rules of its own.
+</details>
+
+<details name="ask">
 <summary><b>"Count these."</b></summary>
 <br>
 
@@ -231,6 +248,13 @@ On the watch open **Settings**, **Buttons and gestures** (older software: **Adva
 
 A text or an email is waiting on the watch? Twist your wrist twice and it goes. You have three seconds to tap **Tap to stop**. Long ones have to be
 read first, so those need a tap on **Send**.
+</details>
+
+<details>
+<summary><b>Make notes without a word</b></summary>
+<br>
+
+Scroll down to **Make notes** and tap it. The watch shows since when, and **Finish the notes** ends it. When they're written, your wrist buzzes with your to-dos.
 </details>
 
 <details>
@@ -630,6 +654,14 @@ Both apps have to come from the same place: a phone app from here and a watch ap
 </details>
 
 <details>
+<summary><b>"Your Hermes has no speech-to-text yet"</b></summary>
+<br>
+
+Notes need one. A paid Nous account has it built in. On your own Hermes, open **Settings**, **Voice** and pick one: Local Whisper is free and stays on your
+computer. Then tap **Try again** next to the notes. The sound is still there.
+</details>
+
+<details>
 <summary><b>The TV or laptop doesn't answer</b></summary>
 <br>
 
@@ -654,6 +686,7 @@ address and your name, because everyone can read it.
 | The conversation and what Kish remembers | In your own Hermes |
 | Reminders, notes of what the glasses saw, and your stocktake | On the phone, encrypted |
 | Your email, calendar and files | In those apps. Your Hermes reads what a question needs, in a chat of its own called **Kish apps**. The voice gets the answer so it can say it, and it isn't carried into your next conversation |
+| Notes of conversations | The sound, for a week, and the notes, until you delete them: on the phone, encrypted. Your Hermes gets both to write them down, and passes the sound to the speech-to-text you chose there |
 | Your lights | The phone talks to them over your own Wi-Fi |
 | The end of your last conversation, so the next one carries on | On the phone, encrypted, for half a day. The voice and your Hermes get it with the next call |
 | The next turn, if you allow it | Read from Google Maps' notification on the phone. Hermes gets it with what you ask on the way. Kish drops every other notification unread |

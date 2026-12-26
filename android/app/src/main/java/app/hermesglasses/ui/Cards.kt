@@ -1,7 +1,10 @@
 package app.hermesglasses.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,10 +13,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Lightbulb
@@ -30,12 +38,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,6 +59,9 @@ import app.hermesglasses.GlassesApp
 import app.hermesglasses.Lamp
 import app.hermesglasses.Link
 import app.hermesglasses.MainActivity
+import app.hermesglasses.Mic
+import app.hermesglasses.Note as Talk // this package has a Note of its own
+import app.hermesglasses.Status
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -218,4 +231,101 @@ internal fun StockSection(app: GlassesApp, screen: MainActivity) {
         Spacer(Modifier.height(12.dp))
         GhostPill("Share as a file", { runCatching { screen.startActivity(app.stock.sharing()) } }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Share)
     }
+}
+
+/** Starts or finishes the notes. */
+private fun notesButton(app: GlassesApp, screen: MainActivity, act: Actions) {
+    if (app.notes.on) { CallService.finishNotes(app); return }
+    if (screen.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return act.allowMic()
+    CallService.makeNotes(app)?.let { Status.problem.value = it }
+}
+
+/** Counts along while notes are being made. */
+@Composable
+private fun noteTime(n: Talk): String {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(n.id) { while (true) { now = System.currentTimeMillis(); delay(1_000) } }
+    val s = ((now - n.at) / 1_000).coerceAtLeast(0)
+    return if (s < 3_600) "%d:%02d".format(s / 60, s % 60) else "%d:%02d:%02d".format(s / 3_600, s / 60 % 60, s % 60)
+}
+
+/** On Home while notes are being made, so that nobody forgets. */
+@Composable
+internal fun NotesBar(app: GlassesApp, screen: MainActivity, act: Actions) {
+    val on by app.notes.now.collectAsState()
+    val n = on ?: return
+    val mic by Mic.of.collectAsState()
+    GlowCard(Modifier.fillMaxWidth(), glow = Glows.Mint, from = GlowFrom.TopRight, strength = 0.7f, padding = 16.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconBadge(Icons.Outlined.EditNote, bg = Color.Black.copy(alpha = 0.35f))
+            Column(Modifier.weight(1f)) {
+                Text("Making notes", style = MaterialTheme.typography.titleMedium, color = Look.ink.onCard)
+                Text("${noteTime(n)}, ${if (mic == Mic.Of.Glasses) "through your glasses" else "through the phone"}", style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
+            }
+            GhostPill("Finish", { notesButton(app, screen, act) })
+        }
+    }
+}
+
+/** What people said, written down and summed up by Hermes. */
+@Composable
+internal fun NotesSection(app: GlassesApp, screen: MainActivity, act: Actions) {
+    val all by app.notes.all.collectAsState()
+    val on by app.notes.now.collectAsState()
+    var open by remember { mutableStateOf<String?>(null) }
+    var more by remember { mutableStateOf(false) }
+    SectionLabel("Notes" + if (all.isEmpty()) "" else " · ${all.size}")
+    GlowCard(Modifier.fillMaxWidth(), glow = Glows.Mint, from = GlowFrom.TopRight, strength = if (on != null) 0.6f else 0.25f, padding = 16.dp) {
+        SettingRow(Icons.Outlined.EditNote, on?.let { "Making notes, ${noteTime(it)}" } ?: "Notes of what people say", "Say \"make notes\", and \"finish the notes\" when it's over. Hermes writes down what was said, with your to-dos on top. " +
+            "Your glasses show no light for this, because the camera stays off, so tell people you're doing it.")
+        Spacer(Modifier.height(12.dp))
+        PillAction(if (on != null) "Finish the notes" else "Make notes", { notesButton(app, screen, act) }, Modifier.fillMaxWidth(), icon = if (on != null) Icons.Outlined.Check else Icons.Outlined.EditNote, light = on != null)
+        all.take(if (more) 200 else 5).forEach { n ->
+            HorizontalDivider(color = Look.ink.line, modifier = Modifier.padding(vertical = 10.dp))
+            NoteRow(app, screen, n, open == n.id) { open = if (open == n.id) null else n.id }
+        }
+        if (!more && all.size > 5) { Spacer(Modifier.height(10.dp)); GhostPill("Earlier notes", { more = true }, Modifier.fillMaxWidth()) }
+    }
+}
+
+@Composable
+private fun NoteRow(app: GlassesApp, screen: MainActivity, n: Talk, open: Boolean, toggle: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val playing by app.notes.playing.collectAsState()
+    var text by remember(n.id, n.state) { mutableStateOf<String?>(null) }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = andHideKeyboard(toggle)).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(n.title.ifEmpty { "Conversation" }, style = MaterialTheme.typography.titleMedium, color = Look.ink.onCard)
+            Text("${n.whenItWas()}, ${n.long}", style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
+        }
+        if (n.state == Talk.State.Waiting || n.state == Talk.State.Writing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Look.ink.onCard)
+        else Icon(if (n.state == Talk.State.Stuck) Icons.Outlined.ErrorOutline else if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = if (open) "Close" else "Open", tint = Look.ink.onCard2, modifier = Modifier.size(20.dp))
+    }
+    if (n.state != Talk.State.Done) {
+        Note(n.why.ifEmpty { "Hermes is writing it down." })
+        if (n.state == Talk.State.Stuck || n.why.isNotEmpty()) { Spacer(Modifier.height(8.dp)); GhostPill("Try again", { app.notes.again(n) }) }
+    }
+    if (!open) return
+    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (n.summary.isNotEmpty()) Text(n.summary, style = MaterialTheme.typography.bodyLarge, color = Look.ink.onCard)
+        if (n.tasks.isNotEmpty()) Points("For you", n.tasks)
+        if (n.facts.isNotEmpty()) Points("Worth keeping", n.facts)
+        if (n.unclear.isNotEmpty()) Note(n.unclear)
+        text?.let { SelectionContainer { Text(it.ifEmpty { "Nothing was written down." }, style = MaterialTheme.typography.bodyMedium, color = Look.ink.onCard2) } }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (n.state == Talk.State.Done) GhostPill(if (text == null) "Every word" else "Less", { if (text != null) text = null else scope.launch { text = app.notes.text(n) } }, Modifier.weight(1f))
+            if (remember(n.id, n.state, playing) { app.notes.sound(n).isNotEmpty() }) GhostPill(if (playing == n.id) "Stop" else "Listen", { if (playing == n.id) app.notes.stopPlaying() else app.notes.play(n) }, Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (n.state == Talk.State.Done) GhostPill("Share", { scope.launch { runCatching { screen.startActivity(app.notes.sharing(n)) } } }, Modifier.weight(1f), icon = Icons.Outlined.Share)
+            SurePill("Delete", { app.notes.delete(n) }, Modifier.weight(1f))
+        }
+        Note("The sound is kept for a week, in case you want to hear something again. The notes stay until you delete them.")
+    }
+}
+
+@Composable
+private fun Points(title: String, all: List<String>) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Text(title, style = MaterialTheme.typography.titleSmall, color = Look.ink.onCard2)
+    all.forEach { Row { Text("•", Modifier.padding(end = 8.dp), color = Look.ink.tick); Text(it, style = MaterialTheme.typography.bodyMedium, color = Look.ink.onCard) } }
 }

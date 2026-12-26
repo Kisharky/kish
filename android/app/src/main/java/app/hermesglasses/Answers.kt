@@ -44,6 +44,8 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         // "Make it 14" is only about the stocktake right after something was counted.
         if (skill is Skill.Stocktake && skill.act in listOf(StockAct.Undo, StockAct.Fix) && !app.stock.recent) skill = null
         if (skill == null && settings.mode.value != Mode.Translator) skill = app.lights.heard(question) ?: Skill.Apps.takeIf { app.apps.justUsed && Skills.followsUp(question) }
+        // "What did my boss want?" without any notes is a question for Hermes.
+        if (skill is Skill.Notes && skill.act == NoteAct.Asked && app.notes.all.value.isEmpty()) skill = null
         // "Tell her yes" right after an email was read is an answer to that email, not a text.
         if (skill is Skill.Message && app.apps.justUsed && Skills.followsUp(question)) skill = Skill.Apps
         apart = false
@@ -66,11 +68,12 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
             null -> {
                 val answer = ask(question + note + if (Reminder.looksBack(question)) LOOKS_BACK else "", null, reminders = true)
                 if (NEEDS_EYES.matches(answer.trim())) look(question) // "is this vegetarian?"
-                else if (NEEDS_APPS.matches(answer.trim())) inApps(question)
+                else if (NEEDS_APPS.matches(answer.trim())) inApps(question, theNotes(question))
                 else directed(app.reminders.take(app.music.take(jobs.spoken(insist(question, answer)), endThen)) { facts = it })
             }
             Skill.Look -> look(question)
-            Skill.Apps -> inApps(question)
+            Skill.Apps -> inApps(question, theNotes(question))
+            is Skill.Notes -> notes(skill)
             Skill.Morning -> morning(question)
             Skill.SetupCheck -> Check.spoken(app.check.run(quick = aloud))
             is Skill.Light -> app.lights.run(skill)
@@ -146,6 +149,21 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         listOf(first, rest).filter { it.isNotEmpty() }.joinToString(" ")
     }
 
+    /** "Put the notes in a Google Doc": the apps have a chat of their own, which can't see them otherwise. */
+    private suspend fun theNotes(question: String): String = app.notes.newest?.takeIf { NOTES.containsMatchIn(question) }?.let { NoteWords.forApps(it, app.notes.text(it)) }.orEmpty()
+
+    /** Kish hangs up once it has said so: nobody should be talking to an assistant while someone else speaks. */
+    private fun notes(s: Skill.Notes): String = when (s.act) {
+        NoteAct.Start -> {
+            if (app.notes.on) "I'm already making notes."
+            else if (aloud) { app.notes.start(s.phone); endThen { }; if (app.notes.all.value.isEmpty()) "Making notes. Say \"Hey Kish, finish the notes\" when you're done." else "Making notes." }
+            else CallService.makeNotes(app, s.phone) ?: "Making notes."
+        }
+        NoteAct.Finish -> CallService.finishNotes(app)
+        NoteAct.Still -> app.notes.now.value?.let { "Yes, since ${it.whenItWas().substringAfter(", ")}." } ?: "No, I'm not making notes."
+        NoteAct.Read, NoteAct.Asked -> app.notes.last()
+    }
+
     private suspend fun stock(s: Skill.Stocktake, question: String): String = when (s.act) {
         StockAct.Count, StockAct.Log -> app.stock.take(ask(question + StockWords.ASK, GlassesCamera.takePhoto(maxSide = 1600)))
         StockAct.Undo -> app.stock.undo()
@@ -190,6 +208,7 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
     }
 
     private companion object {
+        val NOTES = Regex("\\b(?:put|send|save|e-?mail|share|add|copy|write|export|upload|forward)\\b.*\\b(?:the|my|these|those|last) notes?\\b|(?:ನೋಟ್|\\bnotes).*(?:ಹಾಕ|ಕಳಿಸ|ಸೇವ್|\\b(?:haak|kalis|save|daal|bhej))|नोट.*(?:डाल|भेज|सेव)", RegexOption.IGNORE_CASE)
         val NEEDS_EYES = Regex("\\W*PHOTO\\W*")
         val NEEDS_APPS = Regex("\\W*APPS\\W*")
         const val LOOKS_BACK = "\n\n[This is about a reminder from before, not a new one. Say what is set or already went off, from the list above and from this chat, with its time. Only ask what and when if there really is none.]"

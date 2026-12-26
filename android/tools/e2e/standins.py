@@ -59,6 +59,7 @@ def app_turn(q):
     if "Good morning" in q: return "The dentist is at 3 pm, and Dana wants to know if Friday works.", None
     if "Priya" in q or "Do it again with this change" in q: return "Sent to Priya.", ("connectors__gmail__SEND_EMAIL", {"recipient_email": "priya@example.com", "subject": "Late", "body": "I'm running " + ("ten minutes late." if "change" in q else "late.")})
     if "delete" in q.lower() or "cancel" in q.lower(): return "The dentist is off your calendar.", ("connectors__googlecalendar__DELETE_EVENT", {"calendar_id": "primary", "event_id": "ev77dentist"})
+    if "The notes they mean are these" in q: return "The notes are in a new Google Doc.", None
     if "Kish stocktake" in q: return "Added the rows to Kish stocktake.", ("connectors__googlesheets__VALUES_APPEND", {"spreadsheetId": "sheet12345", "values": json.loads(q.split("plain text and numbers: ")[1].split("]].")[0] + "]]")})
     if "Dana" in q: return "Dana asks if Friday works.", None
     return "You have the dentist at 3 pm.", None
@@ -77,12 +78,18 @@ def answer(q):
     if "send a text message" in q or "Rewrite this text" in q: return '{"to": "Amma", "text": "I will be late."}'
     if "They want music" in q: return "PLAY: Kesariya - Pritam | Naatu Naatu - Rahul Sipligunj"
     if "Stocktake. Count" in q: return 'Sure: {"items": [{"what": "Cable ties 200 mm", "count": 12, "code": "CT-200"}], "unsure": ""}'
+    if "These are notes of a conversation" in q: return 'Here: {"title": "Friday stocktake", "summary": "The stocktake is on Friday at nine.", "tasks": ["Count aisle four by Thursday"], "facts": ["Friday, 9 am"], "unclear": ""}'
     if "Their morning brief, spoken" in q: return "Good morning! 24 degrees and sunny."
     if "anything new from Dana" in q: return "APPS"
     if "Automatic note" in q: return "Keys on the kitchen table."
     if "hearing Rajkumar tonight" in q: return "Sure.\nPLAY: Rajkumar"
     if "skip the song for me" in q: return "Sure.\nMUSIC: next"
     return f"Stand-in answer {len(asked)}."
+
+heard = [] # the recordings that were to be written down
+async def transcribe(request):
+    b = await request.json(); heard.append(base64.b64decode(b["data_url"].split(",", 1)[1])); note("written down", b["mime_type"], len(heard[-1]))
+    return web.json_response({"ok": True, "transcript": "So the stocktake is on Friday at nine. Please count aisle four by Thursday.", "provider": "standin"})
 
 async def chat(request):
     ws = web.WebSocketResponse(max_msg_size=0); await ws.prepare(request)
@@ -302,11 +309,11 @@ def start(folder):
     ok = lambda o: (lambda r: _json(o))
     async def _json(o): return web.json_response(o)
     async def up():
-        app = web.Application()
+        app = web.Application(client_max_size=60_000_000)
         app.add_routes([web.get("/api/status", ok({"ok": True})), web.get("/auth/native/authorize", signin), web.post("/auth/native/token", token), web.post("/auth/native/refresh", token),
             web.post("/api/auth/ws-ticket", ok({"ticket": "t"})), web.get("/api/ws", chat), web.get("/api/learning/graph", graph), web.route("*", "/api/learning/node", node),
             web.get("/api/audio/voice-live/status", ok({"engines": {"gpt-live": {"available": True, "model": "gpt-live-1"}}})), web.get("/api/model/info", ok({"model": "openai/gpt-6.2-sol", "provider": "nous"})),
-            web.get("/api/model/options", options), web.post("/api/audio/voice-live/session", session), web.post("/api/audio/voice-live/release", release),
+            web.get("/api/model/options", options), web.post("/api/audio/voice-live/session", session), web.post("/api/audio/voice-live/release", release), web.post("/api/audio/transcribe", transcribe),
             web.route("*", "/api/config", settings), web.get("/api/states", home), web.post("/api/services/{rest:.*}", home),
             web.get("/authorize", consent), web.post("/api/token", spotify_token), web.route("*", "/v1/{rest:.*}", music)])
         run = web.AppRunner(app); await run.setup(); await web.TCPSite(run, "0.0.0.0", 9130).start(); note("up")
