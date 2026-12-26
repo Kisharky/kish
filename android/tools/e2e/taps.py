@@ -445,7 +445,7 @@ def small_things():
     tap("Allow the next turn"); time.sleep(1.5); check("the phone's setting for the next turn opens", not in_kish(), front()); sh(f"cmd notification allow_listener {PKG}/app.hermesglasses.MapsReader"); sh("input keyevent KEYCODE_BACK"); time.sleep(1.5)
     if not in_kish(): start(); tab("Devices")
     check("Kish notices the next turn is allowed", look("Next turn: allowed"))
-    m = mark(); sh("cmd notification post -t '200 m' turn 'Turn left onto Chapel St'"); check("Kish reads the next turn", logged("directions: title 5", m, 10))
+    m = mark(); sh("su shell cmd notification post -t '200 m' turn 'Turn left onto Chapel St'"); check("Kish reads the next turn", logged("directions: title 5", m, 10)); sh("cmd notification disallow_listener app.hermesglasses/app.hermesglasses.MapsReader")
     guide("calls", "Allow"); tap("Allow"); n = allow(3); check("calls and texts are asked for", n >= 2, n); time.sleep(1); check("calls and texts allowed", not find("Allow"))
     field("AudD token", "test123"); tap("Save"); check("the token is saved", sees("Token saved")); tap("Remove"); check("the token is removed", sees("AudD token"))
     tap("Check for updates"); check("looking for updates answers", sees("/up to date|update ready|couldn't check/", 25))
@@ -583,7 +583,18 @@ def other_requests():
     n = len(S.photos); c = wrist.ask("", act="Look"); check("the eye button on the watch takes a photo", len(S.photos) == n + 1 and c.get("photo"), c)
     wrist.send("Mode", text="Cooking"); time.sleep(1.5); check("a mode picked on the watch", pref("mode") == "Cooking", pref("mode")); wrist.send("Mode", text="Assistant"); time.sleep(1)
     said("a trailer", wrist.ask("play the KGF trailer"), "Here's the kgf trailer on YouTube"); time.sleep(4); a = sh("dumpsys activity activities"); check("a video page opens", "youtube.com/" in a and not in_kish(), front()); start()
-    said("directions", wrist.ask("take me to Lalbagh"), "Opening directions to lalbagh"); time.sleep(3); check("a map opens", not in_kish(), front()); shot("map"); start()
+    MAPS = "com.google.android.apps.maps"
+    for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS"): sh(f"pm grant {MAPS} android.permission.{p}")
+    adb("emu", "geo", "fix", "144.9671", "-37.8183"); sh("cmd notification allow_listener app.hermesglasses/app.hermesglasses.MapsReader"); m = mark()
+    said("directions", wrist.ask("take me to Luna Park St Kilda"), "Taking you to luna park st kilda"); time.sleep(5); check("a map opens", MAPS in front(), front())
+    end = time.time() + 120 # Google Maps' own questions, the first time
+    while time.time() < end and not logged("directions seen: .* = Guide", m, 1):
+        adb("emu", "geo", "fix", "144.9671", "-37.8183")
+        for word in ("SKIP", "Got it", "Dismiss", "Close app", "Wait"):
+            if find(word): touch(find(word)); time.sleep(2); break
+    shot("map"); check("Google Maps guides, and Kish reads it", logged("directions seen: .* = Guide", m, 1)); print("\n".join([l[:900] for l in logs()[m:] if "directions" in l][:4]), flush=True)
+    said("the next turn", wrist.ask("what's the next turn?"), r"\d+ min, .*arriving"); said("how long left", wrist.ask("how long left?"), r"\d+ min"); said("stopping", wrist.ask("stop navigation"), "the directions are off")
+    time.sleep(3); check("Google Maps really stops", not [l for l in sh("dumpsys notification").splitlines() if "NotificationRecord(" in l and f"pkg={MAPS}" in l]); start()
 step(other_requests)
 
 def seen_and_reminders():

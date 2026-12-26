@@ -53,6 +53,9 @@ class SkillsTest {
         assertEquals(Guide("In 1.2 km, turn right", "3:52 PM"), Guide.read("Turn right", "1.2 km", "3:52 PM"))
         assertEquals("In 80 m, head north. 5 min, 400 m, arriving 9:10 AM.", Guide.read("", "", "", listOf("80 m - Head north", "5 min · 400 m · 9:10 AM ETA"))!!.spoken())
         assertEquals(null, Guide.read("", "", ""))
+        // What Google Maps 11.71 really shows: unbreakable spaces, and only the street in words
+        assertEquals("In 90 m, Kavanagh St. Google Maps will say which way. 15 min, 6.2 km, arriving 4:59 PM.", Guide.read("90\u00a0m", "Kavanagh St", "15\u00a0min · 6.2\u00a0km · 4:59\u202fPM\u00a0GMT+11 ETA")!!.spoken())
+        assertEquals("Now, toward Fanning St", Guide.read("0\u00a0m", "toward Fanning St", "")!!.next)
         val o = Directions.read("ಸರಿ, ಹೋಗೋಣ.\n**GO: Luna Park, St Kilda | walk**")
         assertEquals(Directions.Order("ಸರಿ, ಹೋಗೋಣ.", "Luna Park, St Kilda", Travel.Walk), o); assertTrue(Directions.read("Okay.\nGO: stop").stop); assertEquals("Go: now", Directions.read("Go: now").say)
     }

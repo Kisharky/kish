@@ -1,4 +1,4 @@
-- Turn by turn with Google Maps: say "take me to..." or "walk me to...", in English, Kannada or Hindi. Ask "what's the next turn?" or "how long left?", and say "stop navigation". Allow the next turn once, in Devices under Phone
+- Turn by turn with Google Maps: say "take me to..." or "walk me to...", in English, Kannada or Hindi. Google Maps speaks the turns. Ask "what's the next turn?" or "how long left?", and say "stop navigation": for those, tap Allow the next turn once, in Devices under Phone
 - One conversation: the next "Hey Kish" carries on where the last one stopped, without greeting you again
 - "Did I ask for a reminder?" is answered from your reminders, instead of asking you what and when
 - The voice no longer jumps between the glasses and the phone's earpiece in the middle of a sentence, which made half of it disappear
