@@ -669,7 +669,7 @@ fun HomeScreen(
             } else Text(
                 text = when (status) {
                     VoiceStatus.Off -> "Ending the call"
-                    VoiceStatus.Starting -> if (phase == Phase.Connecting) "Connecting the voice. If Hermes was asleep, give it a minute" else "Turning the microphone on"
+                    VoiceStatus.Starting -> if (phase == Phase.Connecting) "You can talk after the beep. Kish is still connecting" else "Turning the microphone on"
                     VoiceStatus.Waiting -> resting?.label?.takeIf { phase == Phase.Resting } ?: when {
                         micTaken -> "Another app is using the microphone. Close it, and Kish hears you again"
                         micGaveUp && mic == Mic.Of.Phone -> "Your glasses' mic is silent, so the phone's listens"

@@ -15,6 +15,16 @@ class HeldMic(private val onQuiet: () -> Unit) {
     /** True once the voice line records by itself. */
     @Volatile var lineOpen = false; private set
 
+    /** In a conversation: what is said while the line still connects is kept, and the line hears it first. */
+    @Volatile private var catching = true
+    /** Something was said before the line was open. */
+    @Volatile var said = false; private set
+    @Volatile private var deafUntil = 0L
+    private var loud = 0
+    private var peak = 0.0
+    private var pause = 0
+    private var behind = 0
+
     private val waiting = ArrayDeque<ShortArray>()
     private val clip = ArrayDeque<ShortArray>()
     private var rate = 0
@@ -34,6 +44,7 @@ class HeldMic(private val onQuiet: () -> Unit) {
     /** [auto]: stop when it has gone quiet, for when no button is held. */
     @Synchronized fun hold(auto: Boolean) {
         waiting.clear(); clip.clear()
+        catching = false
         this.auto = auto
         gate = SoundGate(); filled = 0; frames = 0; quiet = 0; heard = false
         holding = true
@@ -50,7 +61,38 @@ class HeldMic(private val onQuiet: () -> Unit) {
     }
 
     /** Ten milliseconds recorded before the line was open. */
-    fun early(frame: ShortArray, sampleRate: Int) { if (!lineOpen) add(frame, sampleRate) }
+    fun early(frame: ShortArray, sampleRate: Int) {
+        if (lineOpen) return
+        add(frame, sampleRate)
+        if (conversation && catching) keep(frame, sampleRate)
+    }
+
+    /** The phone itself speaks for so long: that isn't a question. */
+    fun ignore(ms: Long) { deafUntil = System.nanoTime() + ms * 1_000_000 }
+
+    /** Keeps a frame for the line. Pauses are cut short, so that the line has caught up by the time the question is over. */
+    @Synchronized private fun keep(frame: ShortArray, sampleRate: Int) {
+        if (System.nanoTime() < deafUntil) return
+        if (waiting.isEmpty()) rate = sampleRate
+        val now = level(frame)
+        floor = if (floor == 0.0 || now < floor) now else floor * 1.002 + 0.01
+        peak = maxOf(peak * 0.999, now)
+        val quiet = now < maxOf(floor * 1.6, 40.0, peak * 0.12)
+        pause = if (quiet) pause + 1 else 0
+        if (!quiet && now > 150 && ++loud >= SAID) said = true
+        if (pause <= PAUSE && waiting.size < 3_000) waiting.addLast(frame.copyOf())
+    }
+
+    /** What the line should hear in a conversation, or null for the microphone as it is. */
+    @Synchronized private fun late(frame: ShortArray, sampleRate: Int): ShortArray? {
+        if (!catching) return null
+        if (!said || ++behind > 1_500) { waiting.clear(); catching = false; return null } // nothing to catch up on, or it takes too long
+        keep(frame, sampleRate)
+        if (rate != sampleRate) { for (i in waiting.indices) waiting[i] = stretch(waiting[i], frame.size); rate = sampleRate }
+        val out = waiting.removeFirstOrNull() ?: ShortArray(frame.size)
+        if (waiting.isEmpty()) catching = false
+        return if (out.size == frame.size) out else out.copyOf(frame.size)
+    }
 
     /** The voice library recorded [bytes] into [buffer]: puts in what the line should hear instead. */
     fun pass(buffer: ByteBuffer, bytes: Int, sampleRate: Int) {
@@ -59,7 +101,7 @@ class HeldMic(private val onQuiet: () -> Unit) {
         val frame = ShortArray(bytes / 2).also { sound.duplicate().get(it) }
         add(frame, sampleRate)
         if (!conversation) sound.put(next(frame.size, sampleRate))
-        else if (testAudio != null) sound.put(frame)
+        else late(frame, sampleRate)?.let { sound.put(it) } ?: run { if (testAudio != null) sound.put(frame) }
     }
 
     @Synchronized private fun next(size: Int, sampleRate: Int): ShortArray {
@@ -108,6 +150,8 @@ class HeldMic(private val onQuiet: () -> Unit) {
     companion object {
         private const val MOST = 48_000
         private const val BEHIND = 40 // 0.4 s
+        private const val SAID = 35 // longer than the beep
+        private const val PAUSE = 15
         private const val LONGEST = 6_000 // a minute, in case letting go never arrives
         private const val LONGEST_AUTO = 2_500
         /** Sound to hear instead of the microphone, 16 kHz. Only ever set by the emulator tests. */

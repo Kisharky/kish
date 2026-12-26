@@ -7,6 +7,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -15,6 +17,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.Call
+import okhttp3.ConnectionPool
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -165,14 +169,34 @@ class HermesClient(private val store: Store, private val log: (String) -> Unit) 
         val started = System.currentTimeMillis()
         var told = false
         while (true) {
-            val up = try {
-                http.newCall(request("/api/status").build()).execute().use { it.code < 500 && isJson(it) }
-            } catch (e: IOException) { false }
+            val up = isUp()
             if (up) return@withContext
             if (System.currentTimeMillis() - started > WAKE_MS) throw HermesError("Hermes didn't answer. Check the address and your internet.")
             if (!told) { log("Waking Hermes…"); told = true }
             delay(3_000)
         }
+    }
+
+    /** A connection kept from earlier can be dead without either side knowing, so a second one is opened when the first takes long. */
+    private suspend fun isUp(): Boolean {
+        var twice = false
+        val up = coroutineScope {
+            val answers = Channel<Boolean>(2)
+            fun ask(client: OkHttpClient) = client.newCall(request("/api/status").build()).also { call ->
+                launch(Dispatchers.IO) { answers.trySend(try { call.execute().use { it.code < 500 && isJson(it) } } catch (e: IOException) { false }) }
+            }
+            val first = ask(http)
+            var second: Call? = null
+            try {
+                withTimeoutOrNull(2_000) { answers.receive() } ?: run {
+                    twice = true
+                    second = ask(http.newBuilder().connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS)).build())
+                    answers.receive() || answers.receive()
+                }
+            } finally { first.cancel(); second?.cancel() }
+        }
+        if (twice) { http.connectionPool.evictAll(); Diag.log("Hermes was slow to answer, so Kish opened a new connection") } // the call itself shouldn't wait for the dead one again
+        return up
     }
 
     /** What Hermes remembers, newest last. */

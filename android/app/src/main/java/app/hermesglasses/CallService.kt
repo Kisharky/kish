@@ -59,7 +59,8 @@ class CallService : Service() {
         awake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hermesglasses:listening").apply { setReferenceCounted(false) }
         // Glasses put away or put on, heat and battery decide whether listening is worth its power.
         combine(app.glasses.name.map { it != null }, app.energy.rest, app.settings.ear) { _, _, _ -> restReason() }.distinctUntilChanged().drop(1).onEach {
-            delay(2_000) // Bluetooth drops out for a moment now and then
+            // Bluetooth drops out for a moment now and then. Glasses that are put on count at once, and Hermes hears that it's needed.
+            if (restReason() == null) { delay(300); if (app.settings.wake.value) app.refresh(onlyIfOld = true) } else delay(2_000)
             if (call == null && !onPhone && app.settings.wake.value && restReason() != app.resting.value) listen()
         }.launchIn(scope)
         // Waiting on the glasses' microphone makes music sound like a phone call, so while something plays, the phone's microphone waits instead.
@@ -137,7 +138,7 @@ class CallService : Service() {
             ear = WakeWord(applicationContext, phrase, onGlasses,
                 if (onGlasses) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.VOICE_RECOGNITION,
                 onReady = { Status.phase(Phase.Waiting) },
-                onWake = { scope.launch { if (call == null) { Chime.heard(); talk(byVoice = true) } } },
+                onWake = { scope.launch { if (call == null) talk(byVoice = true) } },
                 onError = { why ->
                     Diag.log("wake word: $why")
                     scope.launch { if (call == null && app.settings.wake.value) listen(afterMs = 5_000) }
@@ -193,7 +194,7 @@ class CallService : Service() {
     /** Hermes Cloud can take a minute to wake up. Say so once, rather than leave the user in silence. */
     private suspend fun sayIfSlow(c: LiveCall) {
         delay(9_000)
-        if (call === c && Status.phase.value == Phase.Connecting) voice?.say("Hermes is waking up. This can take a minute.")
+        if (call === c && Status.phase.value == Phase.Connecting) { c.ignore(6_000); voice?.say("Hermes is waking up. This can take a minute.") }
     }
 
     private fun ended(end: LiveCall.End) {

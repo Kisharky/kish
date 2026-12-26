@@ -47,6 +47,28 @@ class ListeningTest {
         assertTrue(mic.drained)
     }
 
+    @Test fun `what is said while the line connects is heard first, and then it catches up`() {
+        val mic = HeldMic {}
+        repeat(100) { mic.early(tone(it, 10), 16_000) } // a second of nothing
+        assertFalse(mic.said)
+        repeat(20) { mic.early(tone(it, 3_000), 16_000) } // the beep
+        assertFalse(mic.said)
+        repeat(100) { mic.early(tone(it, 6_000), 16_000) }
+        assertTrue(mic.said)
+        var loud = 0
+        var until = 0
+        for (i in 0 until 300) { if (HeldMic.level(mic.line(tone(i, 10))) > 1_000) { loud++; until = i } }
+        assertEquals(120, loud) // everything, once
+        assertTrue("$until", until < 160)
+        assertArrayEquals(tone(7), mic.line(tone(7))) // and from then on the microphone as it is
+    }
+
+    @Test fun `silence while the line connects doesn't delay anything`() {
+        val mic = HeldMic {}
+        repeat(500) { mic.early(tone(it, 10), 16_000) }
+        assertArrayEquals(tone(3), mic.line(tone(3)))
+    }
+
     @Test fun `stops by itself when it goes quiet, not during a short pause`() {
         var over = 0
         val mic = HeldMic { over++ }.apply { conversation = false; hold(auto = true) }

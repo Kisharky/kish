@@ -1,3 +1,6 @@
+- The voice no longer jumps between the glasses and the phone's earpiece in the middle of a sentence, which made half of it disappear
+- Talk straight after the beep: Kish records while it's still connecting and answers what you said, without greeting you first
+- Kish is ready sooner after you put the glasses on, and a slow connection to Hermes is replaced by a fresh one
 - If another app holds the microphone, Kish tells you, and hears you again by itself as soon as that app lets go
 - Kish checks that the glasses' microphone really sends sound. If it doesn't, Kish opens it again, and then uses the phone's, so it's never deaf without telling you
 - The line on Home moves when Kish hears you, and Devices shows which mic is used and what it last heard
