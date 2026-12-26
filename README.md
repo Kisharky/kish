@@ -6,9 +6,15 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Kisharky/kish?style=for-the-badge&color=F062C8&labelColor=111113" alt="MIT licence"></a>
 </p>
 
-<h3 align="center">
-  <a href="#set-it-up">Set it up</a> &nbsp;&nbsp;&nbsp; <a href="#what-do-you-need-right-now">Try asking</a> &nbsp;&nbsp;&nbsp; <a href="#music-that-makes-way-for-you">Music</a> &nbsp;&nbsp;&nbsp; <a href="#on-your-wrist">The watch</a> &nbsp;&nbsp;&nbsp; <a href="#your-own-hermes-does-the-thinking">Hermes</a> &nbsp;&nbsp;&nbsp; <a href="#if-somethings-off">Fix it</a> &nbsp;&nbsp;&nbsp; <a href="#where-your-things-are-kept">Privacy</a>
-</h3>
+<p align="center">
+  <a href="#ask-kish-something"><img src="docs/pictures/go/ask.svg" width="108" alt="Try asking"></a>
+  <a href="#set-it-up"><img src="docs/pictures/go/setup.svg" width="108" alt="Set it up"></a>
+  <a href="#music-that-makes-way-for-you"><img src="docs/pictures/go/music.svg" width="108" alt="Music"></a>
+  <a href="#on-your-wrist"><img src="docs/pictures/go/watch.svg" width="108" alt="The watch"></a>
+  <a href="#your-own-hermes-does-the-thinking"><img src="docs/pictures/go/hermes.svg" width="108" alt="Hermes"></a>
+  <a href="#if-somethings-off"><img src="docs/pictures/go/fix.svg" width="108" alt="Fix it"></a>
+  <a href="#where-your-things-are-kept"><img src="docs/pictures/go/private.svg" width="108" alt="Privacy"></a>
+</p>
 
 Kish puts your own [Hermes Agent](https://github.com/NousResearch/hermes-agent) in Ray-Ban Meta or Oakley Meta glasses, on an Android phone and on a
 Galaxy Watch. Say "Hey Kish" and talk, in English, Kannada or Hindi. It sees what you see, gets things done on your phone, and remembers what you told it.
@@ -16,13 +22,26 @@ Galaxy Watch. Say "Hey Kish" and talk, in English, Kannada or Hindi. It sees wha
 **It runs on your Hermes, wherever that is:** free on your own computer or server, or on Hermes Cloud with a Nous Research subscription. Kish adds no server
 and no account of its own.
 
-<p align="center"><img src="docs/pictures/tour.webp" alt="Kish on the phone and the watch: the front page, listening, a text waiting for a yes, the nine modes, what it remembers, and a new version ready to install." width="100%"></p>
+<p align="center"><img src="docs/pictures/look.svg" alt="The view through the glasses. Kish names a plate of bisi bele bath, finds a checkmate, reads a French no-parking sign and remembers where the keys hang." width="100%"></p>
 
-## What do you need right now?
+## Ask Kish something
 
-Open the one that fits.
+Tap a line and watch what happens.
 
-<details>
+<details name="ask" open>
+<summary><b>"Take me to Luna Park."</b></summary>
+<br>
+
+<p align="center"><img src="docs/pictures/maps.svg" alt="You ask for Luna Park. The map turns with you while Google Maps gives the turns, and Kish answers what’s next and how long is left." width="100%"></p>
+
+Google Maps starts turn-by-turn directions on your phone and speaks them in your glasses. *"Walk me to the station"*, *"MG Road ge daari torsu"* and
+*"take me home"* work too.
+
+On the way, ask *"what's the next turn?"* or *"how long left?"*, and say *"stop navigation"* when you've had enough. For those, tap
+**Allow the next turn** once, in **Devices** under **Phone**.
+</details>
+
+<details name="ask">
 <summary><b>"What am I looking at?"</b></summary>
 <br>
 
@@ -34,9 +53,11 @@ You don't have to say "look". If a question needs eyes, like *"is this vegetaria
 Say *"remember where I put my keys"* while you look at them. Later, *"where are my keys?"* has an answer.
 </details>
 
-<details>
+<details name="ask">
 <summary><b>"Don't let me forget."</b></summary>
 <br>
+
+<p align="center"><img src="docs/pictures/reminder.svg" alt="You ask to be reminded at seven. The sun goes down, and at seven the watch buzzes: call amma." width="100%"></p>
 
 *"ಏಳು ಗಂಟೆಗೆ ಅಮ್ಮಂಗೆ call ಮಾಡಕ್ಕೆ ನೆನಪಿಸು"*, *"remind me every weekday at eight to take the bins out"*, *"what reminders do I have?"*
 
@@ -45,45 +66,42 @@ Hermes works out what you meant. The phone keeps the reminder and rings it, on t
 For the kitchen: *"ಐದು ನಿಮಿಷ ಟೈಮರ್ ಹಾಕು"*, then *"how long is left on my timer?"*
 </details>
 
-<details>
-<summary><b>"Take me to Luna Park."</b></summary>
-<br>
-
-Google Maps starts turn-by-turn directions on your phone and speaks them in your glasses. *"Walk me to the station"*, *"MG Road ge daari torsu"* and
-*"take me home"* work too.
-
-On the way, ask *"what's the next turn?"* or *"how long left?"*, and say *"stop navigation"* when you've had enough. For those, tap
-**Allow the next turn** once, in **Devices** under **Phone**.
-</details>
-
-<details>
+<details name="ask">
 <summary><b>"Tell Ravi I'm running late."</b></summary>
 <br>
+
+<p align="center"><img src="docs/pictures/text.svg" alt="Kish writes a text to Ravi, makes it shorter when asked, and sends it only after a tap on Send on the watch." width="100%"></p>
 
 Kish writes the text, reads it back and waits. Say *"yes"*, or tap **Send** on the watch. *"Make it shorter"* works too. Calls go the same way,
 in any of your languages: *"ಅಮ್ಮಂಗೆ ಫೋನ್ ಮಾಡು"*, *"ammange call maadu"*. Nothing reaches another person without your yes.
 </details>
 
-<details>
+<details name="ask">
 <summary><b>"What did they just say?"</b></summary>
 <br>
+
+<p align="center"><img src="docs/pictures/hear.svg" alt="Someone asks for something in Spanish while you hold the button on the watch. When you let go, Kish tells you what they meant and suggests a reply." width="100%"></p>
 
 Hold the button on the watch while someone talks to you. When you let go, Kish tells you what they meant, in your language, and suggests a
 reply. If it was a sound instead, a siren or a smoke alarm, it tells you that.
 </details>
 
-<details>
+<details name="ask">
 <summary><b>"Find me the 7 am to Mumbai."</b></summary>
 <br>
+
+<p align="center"><img src="docs/pictures/find.svg" alt="Kish looks through flights to Mumbai, picks the one at seven and leaves the page on your phone for you to finish." width="100%"></p>
 
 It searches the web, picks a real option and leaves the page on your phone, ready for you to finish. Kish never pays for anything itself.
 
 *"Tell me when my bus shows up"* makes the glasses look every few seconds for up to 20 minutes.
 </details>
 
-<details>
+<details name="ask">
 <summary><b>"Put it on the big screen."</b></summary>
 <br>
+
+<p align="center"><img src="docs/pictures/tv.svg" alt="You say play the trailer on the TV, turn it down in Kannada, and turn the TV off." width="100%"></p>
 
 *"Play the trailer on the TV"*, *"show the score on my laptop"*, *"HDMI 2"*, *"turn on the PlayStation"*, *"volume kammi maadi"*. It works with
 Android TV and Google TV over your own Wi-Fi, and with a Windows laptop and its second monitor through [Kish for PC](pc-helper).
@@ -101,6 +119,10 @@ Say *"switch to cooking mode"*.
 | **Assistant**<br>Answers, search, your phone and TV | **Translator**<br>Kannada, English, Hindi and more | **Game**<br>Chess moves, card odds, rules |
 | **Cooking**<br>One step at a time, with timers | **Interview practice**<br>Mock questions, spoken feedback | **Workout**<br>Sets, rests and a push |
 | **Tour guide**<br>Stories about where you are | **Coding**<br>A thinking partner for code | **Focus**<br>Ten words or fewer |
+
+### What it looks like
+
+<p align="center"><img src="docs/pictures/tour.webp" alt="Kish on the phone and the watch: the front page, listening, a text waiting for a yes, the nine modes, what it remembers, and a new version ready to install." width="100%"></p>
 
 ## Music that makes way for you
 
