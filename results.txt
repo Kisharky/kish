@@ -1,0 +1,162 @@
+PASS watch started
+PASS phone stays ready for the watch
+PASS the phone sleeps while ready
+PASS watch app installs
+PASS the watch says hello
+PASS front page is ready
+PASS scrolling over the microphone isn't a press
+PASS talk button starts a call with the phone's screen off
+PASS the answer is on the wrist
+PASS answer is spoken during a call from the watch Fake answer 1.
+PASS photo question Fake answer 2.
+PASS the photo is on the wrist
+PASS a text waits for a yes on the wrist
+PASS nothing is sent before the yes
+PASS text is read back To Ravi Landlord: "Hi Ravi, sorry, rent will be two days late." Shall I send it?
+PASS Send on the watch is confirmed in the glasses nnel": "speakable", "content": [{"type": "input_text", "text": "Sent to Ravi Landlord."}]}
+PASS Send on the watch sends the text
+PASS a booking can be opened from the wrist
+PASS booking during the call The 7 am has seats. It's on your phone to finish.
+PASS Stop on the watch ends the call ['call-1']
+PASS button mode is explained to the voice
+PASS words said while holding reach the voice 23 loud frames
+PASS nothing is answered while holding
+PASS answers after letting go Fake answer 5. h1
+PASS the line hears nothing between questions 0 loud frames
+HELD
+PASS the answer after holding is on the wrist
+PASS two shakes start listening
+PASS names a sound without words  one. If you can't answer without seeing what is in front of them, reply with only the word PHOTO and you'll get one. ]
+
+What was that sound?
+
+[No words were heard. The phone's sound recogniser noticed: Sine wave (98% sure), Beep, bleep (33% sure), Chirp tone (33% sure)
+PASS the sound is named on the wrist
+PASS opening Kish with a knock-knock starts listening
+PASS a quiet question is answered in Kannada
+PASS a call waits for a yes
+PASS Cancel means no call
+PASS earlier answers can be opened
+PASS the eye button asks what you see
+PASS and its photo comes to the wrist
+PASS Ask more opens the keyboard
+PASS the keyboard button opens the keyboard
+PASS the modes open
+PASS a mode can be picked
+PASS and changed back
+PASS a longer timer
+PASS a timer can be cancelled
+PASS watching can be stopped
+PASS it looks for updates when asked
+PASS listening on opening can be switched off
+PASS and on again
+PASS talk once more
+PASS Stop ends the call
+PASS a text to change
+PASS Change opens the keyboard
+--- before
+--- beginning of main
+11:40:29.029  3564  3564 I KishWatch: feel true
+11:40:49.134  3564  3564 I KishWatch: showing '', was 
+11:41:15.393  3564  3564 I KishWatch: showing '', was 
+11:41:15.394  3564  3564 I KishWatch: showing '', was 
+11:41:40.145  3564  3564 I KishWatch: showing '', was 
+11:41:40.146  3564  3564 I KishWatch: showing 'acffdd19-8dcc-456d-b704-ffceb68e7fb6', was 
+11:41:41.874  3564  3564 I KishWatch: showing '', was acffdd19-8dcc-456d-b704-ffceb68e7fb6
+11:41:41.874  3564  3564 I KishWatch: showing '', was 
+11:41:41.907  3564  3564 I KishWatch: showing '', was 
+11:41:41.907  3564  3564 I KishWatch: showing '', was 
+11:41:46.625  3564  3564 I KishWatch: showing '', was 
+11:41:46.625  3564  3564 I KishWatch: showing '', was 
+11:41:55.490  3564  3564 I KishWatch: showing '', was 
+11:42:09.360  3564  3564 I KishWatch: showing '', was 
+11:42:14.461  3564  3564 I KishWatch: showing '', was 
+11:42:39.401  3564  3564 I KishWatch: gyro 0.0 -> -9.0 at 228420 after 6518 events, late 0 shake=false holding=false page=Home shown= for 57526
+11:42:39.521  3564  3564 I KishWatch: gyro -9.0 -> 9.0 at 228540 after 6 events, late 0 shake=false holding=false page=Home shown= for 57646
+11:42:39.661  3564  3564 I KishWatch: gyro 9.0 -> -9.0 at 228680 after 7 events, late 0 shake=true holding=false page=Home shown= for 57786
+11:42:39.781  3564  3564 I KishWatch: gyro -9.0 -> 9.0 at 228800 after 6 events, late 0 shake=false holding=false page=Home shown= for 57906
+11:42:39.921  3564  3564 I KishWatch: gyro 9.0 -> -9.0 at 228940 after 7 events, late 0 shake=false holding=false page=Home shown= for 58046
+11:42:40.041  3564  3564 I KishWatch: gyro -9.0 -> 9.0 at 229060 after 6 events, late 0 shake=false holding=false page=Home shown= for 58166
+11:42:40.181  3564  3564 I KishWatch: gyro 9.0 -> -9.0 at 229200 after 7 events, late 0 shake=false holding=false page=Home shown= for 58306
+11:42:40.301  3564  3564 I KishWatch: gyro -9.0 -> 9.0 at 229320 after 6 events, late 0 shake=false holding=false page=Home shown= for 58426
+11:42:40.441  3564  3564 I KishWatch: gyro 9.0 -> 0.0 at 229460 after 7 events, late 0 shake=false holding=false page=Home shown= for 58566
+11:42:50.248  3564  3564 I KishWatch: showing '', was 
+11:42:52.347  3564  3564 I KishWatch: feel false
+11:43:21.921  3564  3564 I KishWatch: feel true
+11:43:21.937  3564  3564 I KishWatch: showing '', was 
+11:43:41.145  3564  3564 I KishWatch: showing '', was 
+11:43:42.082  3564  3564 I KishWatch: showing '', was 
+11:43:42.082  3564  3564 I KishWatch: showing '0533c1c4-3006-4f30-9add-e2fcd1e04e17', was 
+11:43:45.132  3564  3564 I KishWatch: showing '', was 0533c1c4-3006-4f30-9add-e2fcd1e04e17
+11:44:04.563  3564  3564 I KishWatch: feel false
+11:44:06.312  3564  3564 I KishWatch: feel true
+11:44:11.548  3564  3564 I KishWatch: showing '', was 
+11:44:13.997  3564  3564 I KishWatch: feel false
+11:44:16.767  3564  3564 I KishWatch: feel true
+11:44:22.362  3564  3564 I KishWatch: showing '', was 
+11:44:29.427  3564  3564 I KishWatch: feel false
+11:44:32.322  3564  3564 I KishWatch: feel true
+11:45:04.698  3564  3564 I KishWatch: showing '', was 
+11:45:08.427  3564  3564 I KishWatch: showing '', was 
+11:45:18.359  3564  3564 I KishWatch: showing '', was 
+11:45:24.893  3564  3564 I KishWatch: showing '', was 
+11:45:55.317  3564  3564 I KishWatch: feel false
+11:45:57.119  3564  3564 I KishWatch: feel true
+11:46:16.033  3564  3564 I KishWatch: feel false
+11:46:17.801  3564  3564 I KishWatch: feel true
+11:46:30.628  3564  3564 I KishWatch: showing '7d4f9af5-b086-4b79-b1e8-32936efa18d2', was 
+11:46:32.760  3564  3564 I KishWatch: feel false
+11:46:35.649  3564  3564 I KishWatch: feel true
+11:46:39.164  3564  3564 I KishWatch: showing '', was 7d4f9af5-b086-4b79-b1e8-32936efa18d2
+PASS text one
+--- one
+--- beginning of main
+11:46:39.501  3564  3564 I KishWatch: showing '66430f24-3c25-4edb-9e6d-6a5ec5a0d6a5', was 
+11:46:44.651  3564  3564 I KishWatch: gyro 0.0 -> -9.0 at 473332 after 1197 events, late 0 shake=false holding=false page=Answer(id=2823c0ab-933b-428c-9d39-40b9117f9721) shown=6643 for 5149
+11:46:45.651  3564  3564 I KishWatch: gyro -9.0 -> 0.0 at 474332 after 50 events, late 0 shake=false holding=false page=Answer(id=2823c0ab-933b-428c-9d39-40b9117f9721) shown=6643 for 6149
+--- again after 6 s
+--- beginning of main
+11:46:55.651  3564  3564 I KishWatch: gyro 0.0 -> 9.0 at 484332 after 500 events, late 0 shake=false holding=false page=Answer(id=2823c0ab-933b-428c-9d39-40b9117f9721) shown=6643 for 16149
+11:46:56.651  3564  3564 I KishWatch: gyro 9.0 -> 0.0 at 485332 after 50 events, late 0 shake=false holding=false page=Answer(id=2823c0ab-933b-428c-9d39-40b9117f9721) shown=6643 for 17149
+--- again after 15 s
+--- beginning of main
+11:47:14.671  3564  3564 I KishWatch: gyro 0.0 -> -9.0 at 503352 after 901 events, late 0 shake=false holding=false page=Answer(id=2823c0ab-933b-428c-9d39-40b9117f9721) shown=6643 for 35169
+11:47:14.791  3564  3564 I KishWatch: gyro -9.0 -> 9.0 at 503472 after 6 events, late 0 shake=false holding=false page=Answer(id=2823c0ab-933b-428c-9d39-40b9117f9721) shown=6643 for 35289
+11:47:14.931  3564  3564 I KishWatch: gyro 9.0 -> -9.0 at 503612 after 7 events, late 0 shake=true holding=false page=Answer(id=2823c0ab-933b-428c-9d39-40b9117f9721) shown=6643 for 35429
+11:47:14.933  3564  3564 I KishWatch: twisted: yes in three seconds
+11:47:15.051  3564  3564 I KishWatch: gyro -9.0 -> 9.0 at 503732 after 6 events, late 0 shake=false holding=false page=Answer(id=2823c0ab-933b-428c-9d39-40b9117f9721) shown=6643 for 35549
+11:47:15.191  3564  3564 I KishWatch: gyro 9.0 -> -9.0 at 503872 after 7 events, late 0 shake=false holding=false page=Answer(id=2823c0ab-933b-428c-9d39-40b9117f9721) shown=6643 for 35689
+11:47:15.311  3564  3564 I KishWatch: gyro -9.0 -> 9.0 at 503992 after 6 events, late 0 shake=false holding=false page=Answer(id=2823c0ab-933b-428c-9d39-40b9117f9721) shown=6643 for 35809
+11:47:15.451  3564  3564 I KishWatch: gyro 9.0 -> -9.0 at 504132 after 7 events, late 0 shake=false holding=false page=Answer(id=2823c0ab-933b-428c-9d39-40b9117f9721) shown=6643 for 35949
+11:47:15.571  3564  3564 I KishWatch: gyro -9.0 -> 9.0 at 504252 after 6 events, late 0 shake=false holding=false page=Answer(id=2823c0ab-933b-428c-9d39-40b9117f9721) shown=6643 for 36069
+11:47:15.711  3564  3564 I KishWatch: gyro 9.0 -> 0.0 at 504392 after 7 events, late 0 shake=false holding=false page=Answer(id=2823c0ab-933b-428c-9d39-40b9117f9721) shown=6643 for 36209
+--- at home
+--- beginning of main
+11:47:17.975  3564  3564 I KishWatch: showing '', was 66430f24-3c25-4edb-9e6d-6a5ec5a0d6a5
+11:47:17.975  3564  3564 I KishWatch: showing '', was 
+11:47:17.994  3564  3564 I KishWatch: showing '', was 
+11:47:17.994  3564  3564 I KishWatch: showing '', was 
+11:47:21.429  3564  3564 I KishWatch: showing '', was 
+11:47:32.631  3564  3564 I KishWatch: gyro 0.0 -> -9.0 at 521312 after 846 events, late 0 shake=false holding=false page=Home shown= for 14655
+11:47:32.771  3564  3564 I KishWatch: gyro -9.0 -> 9.0 at 521452 after 7 events, late 0 shake=false holding=false page=Home shown= for 14795
+11:47:32.891  3564  3564 I KishWatch: gyro 9.0 -> -9.0 at 521572 after 6 events, late 0 shake=true holding=false page=Home shown= for 14915
+11:47:33.031  3564  3564 I KishWatch: gyro -9.0 -> 9.0 at 521712 after 7 events, late 0 shake=false holding=false page=Home shown= for 15055
+11:47:33.151  3564  3564 I KishWatch: gyro 9.0 -> -9.0 at 521832 after 6 events, late 0 shake=false holding=false page=Home shown= for 15175
+11:47:33.291  3564  3564 I KishWatch: gyro -9.0 -> 9.0 at 521972 after 7 events, late 0 shake=false holding=false page=Home shown= for 15315
+11:47:33.411  3564  3564 I KishWatch: gyro 9.0 -> -9.0 at 522092 after 6 events, late 0 shake=false holding=false page=Home shown= for 15435
+11:47:33.551  3564  3564 I KishWatch: gyro -9.0 -> 9.0 at 522232 after 7 events, late 0 shake=false holding=false page=Home shown= for 15575
+11:47:33.671  3564  3564 I KishWatch: gyro 9.0 -> 0.0 at 522352 after 6 events, late 0 shake=false holding=false page=Home shown= for 15695
+PASS text two
+--- text two
+--- beginning of main
+11:47:35.945  3564  3564 I KishWatch: showing '3f16250d-31bc-421f-8234-96482b3daefb', was 
+11:47:40.591  3564  3564 I KishWatch: gyro 0.0 -> -9.0 at 529272 after 346 events, late 0 shake=false holding=false page=Answer(id=379c1de1-b42c-41e2-8ec4-891c3eee665e) shown=3f16 for 4645
+11:47:40.711  3564  3564 I KishWatch: gyro -9.0 -> 9.0 at 529392 after 6 events, late 0 shake=false holding=false page=Answer(id=379c1de1-b42c-41e2-8ec4-891c3eee665e) shown=3f16 for 4765
+11:47:40.851  3564  3564 I KishWatch: gyro 9.0 -> -9.0 at 529532 after 7 events, late 0 shake=true holding=false page=Answer(id=379c1de1-b42c-41e2-8ec4-891c3eee665e) shown=3f16 for 4905
+11:47:40.852  3564  3564 I KishWatch: twisted: yes in three seconds
+11:47:40.971  3564  3564 I KishWatch: gyro -9.0 -> 9.0 at 529652 after 6 events, late 0 shake=false holding=false page=Answer(id=379c1de1-b42c-41e2-8ec4-891c3eee665e) shown=3f16 for 5025
+11:47:41.111  3564  3564 I KishWatch: gyro 9.0 -> -9.0 at 529792 after 7 events, late 0 shake=false holding=false page=Answer(id=379c1de1-b42c-41e2-8ec4-891c3eee665e) shown=3f16 for 5165
+11:47:41.231  3564  3564 I KishWatch: gyro -9.0 -> 9.0 at 529912 after 6 events, late 0 shake=false holding=false page=Answer(id=379c1de1-b42c-41e2-8ec4-891c3eee665e) shown=3f16 for 5285
+11:47:41.371  3564  3564 I KishWatch: gyro 9.0 -> -9.0 at 530052 after 7 events, late 0 shake=false holding=false page=Answer(id=379c1de1-b42c-41e2-8ec4-891c3eee665e) shown=3f16 for 5425
+11:47:41.491  3564  3564 I KishWatch: gyro -9.0 -> 9.0 at 530172 after 6 events, late 0 shake=false holding=false page=Answer(id=379c1de1-b42c-41e2-8ec4-891c3eee665e) shown=3f16 for 5545
+11:47:41.631  3564  3564 I KishWatch: gyro 9.0 -> 0.0 at 530312 after 7 events, late 0 shake=false holding=false page=Answer(id=379c1de1-b42c-41e2-8ec4-891c3eee665e) shown=3f16 for 5685
