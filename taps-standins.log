@@ -1,0 +1,113 @@
+1798282954.4 up
+1798283082.5 sign-in page
+1798283093.9 sign-in page
+1798283096.5 hermes token hermes-code
+1798283199.6 call refused
+1798283237.9 call opened
+1798283261.6 asked What's the capital of Karnataka? {}
+1798283263.6 call: What's the capital of Karnataka? -> Stand-in answer 1.
+1798283267.6 call released
+1798283270.7 call refused
+1798283364.9 asked Save this to your memory about me, using your memory tool: I cycle to work {}
+1798283402.2 memory PUT memory:3 Learning chess endings
+1798283407.5 memory DELETE memory:3 
+1798283452.3 call opened
+1798283455.7 call released
+1798283681.4 settings changed
+1798283938.6 pc: wrong code
+1798283952.4 pc {"do":"hello"}
+1798283968.8 pc {"do":"hello"}
+1798283980.2 pc {"do":"hello"}
+1798284009.4 tv shows a code
+1798284009.9 tv connection over: 6467 ZeroReturnError
+1798284013.7 tv shows a code
+1798284023.3 tv connection over: 6467 SysCallError
+1798284023.9 tv shows a code
+1798284032.1 tv paired True
+1798284035.0 tv ping answered
+1798284035.8 tv key 26
+1798284036.2 tv key 3
+1798284036.9 tv key 85
+1798284037.8 tv key 25
+1798284038.6 tv key 24
+1798284050.8 tv shows a code
+1798284051.4 tv connection over: 6467 ZeroReturnError
+1798284107.4 asked skip the song for me, will you  [On the phone since your last answer: 11:21 AM "pause the  {}
+1798284136.8 call opened
+1798284142.0 call released
+1798284143.4 call: next song -> Next one.
+1798284148.7 call opened
+1798284154.3 call released
+1798284155.6 call: pause the music -> Paused.
+1798284167.0 asked I feel like hearing Rajkumar tonight  [On the phone since your last answer: 11:21 AM "turn {}
+1798284230.8 spotify consent 0123456789abcdef0123456789abcdef http://127.0.0.1:43827/spotify/callback
+1798284238.2 spotify consent 0123456789abcdef0123456789abcdef http://127.0.0.1:43827/spotify/callback
+1798284246.5 spotify consent 0123456789abcdef0123456789abcdef http://127.0.0.1:43827/spotify/callback
+1798284258.4 spotify token True
+1798284259.0 spotify GET /v1/me/player/devices   
+1798284289.6 spotify GET /v1/search kesariya  
+1798284289.6 spotify GET /v1/me/playlists   
+1798284289.7 spotify GET /v1/me/player/devices   
+1798284289.7 spotify PUT /v1/me/player/play  spotify:album:b spotify:track:k
+1798284290.4 spotify GET /v1/me/player/devices   
+1798284290.4 spotify PUT /v1/me/player/shuffle true  
+1798284290.5 spotify PUT /v1/me/player/play  spotify:playlist:g 
+1798284290.5 spotify PUT /v1/me/player/shuffle true  
+1798284291.2 spotify GET /v1/search lofi songs  
+1798284291.3 spotify GET /v1/me/player/devices   
+1798284291.3 spotify PUT /v1/me/player/play  spotify:playlist:l 
+1798284292.0 spotify GET /v1/search kannada songs  
+1798284292.0 spotify GET /v1/me/player/devices   
+1798284292.0 spotify PUT /v1/me/player/play  spotify:album:b spotify:track:k
+1798284292.8 asked play something calm for studying  [On the phone since your last answer: 11:24 AM "play Kes {}
+1798284292.8 spotify GET /v1/search Kesariya Pritam  
+1798284292.9 spotify GET /v1/search Naatu Naatu Rahul Sipligunj  
+1798284292.9 spotify GET /v1/me/player/devices   
+1798284292.9 spotify PUT /v1/me/player/play  spotify:album:b spotify:track:k
+1798284292.9 spotify POST /v1/me/player/queue spotify:track:n  
+1798284293.6 spotify GET /v1/me/player/devices   
+1798284293.6 spotify PUT /v1/me/player/play   
+1798284293.7 spotify GET /v1/me/tracks   
+1798284293.7 spotify PUT /v1/me/player/play  spotify:album:b spotify:track:n
+1798284294.4 spotify GET /v1/search naatu naatu  
+1798284294.4 spotify POST /v1/me/player/queue spotify:track:n  
+1798284295.2 spotify GET /v1/me/player   
+1798284295.2 spotify PUT /v1/me/library spotify:track:k  
+1798284296.0 spotify GET /v1/me/player   
+1798284296.8 spotify GET /v1/me/player   
+1798284296.8 spotify POST /v1/playlists/g/items   
+1798284314.6 asked ಅಮ್ಮಂಗೆ ಮೆಸೇಜ್ ಕಳಿಸು, ಲೇಟ್ ಆಗುತ್ತೆ ಅಂತ  [On the phone since your last answer: 11:24 AM "pl {}
+1798284315.4 asked ಅಮ್ಮಂಗೆ ಮೆಸೇಜ್ ಕಳಿಸು, ಲೇಟ್ ಆಗುತ್ತೆ ಅಂತ {}
+1798284322.3 asked is this vegetarian? {}
+1798284380.1 asked in the apps What's on tomorrow?
+1798284380.8 asked in the apps ನಾಳೆ ಏನಿದೆ?
+1798284381.6 asked Is there anything new from Dana  [On the phone since your last answer: 11:25 AM "play the  {}
+1798284381.6 asked in the apps Is there anything new from Dana
+1798284382.4 asked in the apps Email Priya that I'm running late
+1798284383.2 asked in the apps Do it again with this change: say ten minutes
+1798284383.6 app did ["connectors__gmail__SEND_EMAIL", {"recipient_email": "priya@example.com", "subject": "Late", "body": "I'm running ten minutes late."}]
+1798284384.0 asked in the apps Cancel my dentist appointment
+1798284386.3 asked in the apps Cancel my dentist appointment
+1798284387.1 asked Good morning  [On the phone since your last answer: 11:26 AM "Is there anything new from D {}
+1798284387.1 asked in the apps Good morning
+1798284407.4 call opened
+1798284408.6 asked in the apps Email Priya that I'm running late
+1798284410.8 call: Email Priya that I'm running late -> Email to priya@example.com. Subject: Late. "I'm running late." Shall I send it?
+1798284411.5 app did ["connectors__gmail__SEND_EMAIL", {"recipient_email": "priya@example.com", "subject": "Late", "body": "I'm running late."}]
+1798284413.5 call: Yes, send it -> Sent to Priya.
+1798284414.4 asked in the apps Email Priya that I'm running late
+1798284416.4 call: Email Priya that I'm running late -> Email to priya@example.com. Subject: Late. "I'm running late." Shall I send it?
+1798284419.1 call: No -> Okay, I won't.
+1798284420.9 call released
+1798284424.3 asked Make it 14  [On the phone since your last answer: 11:26 AM "Good morning": Their connected {}
+1798284429.4 asked Undo  [On the phone since your last answer: 11:27 AM "ಇದನ್ನ ಎಣಿಸು": I couldn't take a phot {}
+1798284501.3 pc {"do":"slide","to":"Next"}
+1798284502.5 pc {"do":"slide","to":"Back"}
+1798284503.7 pc {"do":"slide","to":"Start"}
+1798284504.9 pc {"do":"slide","to":"End"}
+1798284506.0 pc {"do":"slide","to":"Next"}
+1798284604.5 light {"state": false}
+1798284605.3 light {"state": true}
+1798284606.1 light {"state": true, "dimming": 30}
+1798284628.9 home /api/services/homeassistant/turn_on {"entity_id":"switch.coffee"}
+1798284689.5 asked Remind me to stretch  [On the phone since your last answer: 11:28 AM "ಹಿಂದಿನ ಸ್ಲೈಡ್": Back {}

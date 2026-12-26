@@ -1,0 +1,359 @@
+--------- beginning of main
+12-26 11:04:51.512  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:05:00.262  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:05:12.273  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:05:33.961  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:05:46.446  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:06:16.842  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:06:37.518  5172  5172 I HermesGlasses: phase: Connecting
+12-26 11:06:37.621  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:06:39.335  5172  8253 I HermesGlasses: Hermes is awake after 1791 ms
+12-26 11:06:39.409  5172  8363 I HermesGlasses: phase: Ending
+12-26 11:06:40.077  5172  5172 I HermesGlasses: phase: Off
+12-26 11:06:55.243  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:07:16.690  5172  5172 I HermesGlasses: phase: Connecting
+12-26 11:07:17.590  5172  5214 I HermesGlasses: Hermes is awake after 889 ms
+12-26 11:07:18.053  5172  5214 I HermesGlasses: connected after 1351 ms, nothing said yet
+12-26 11:07:18.053  5172  5214 I HermesGlasses: phase: Talking
+12-26 11:07:40.772  5172  8252 I HermesGlasses: phase: Thinking
+12-26 11:07:41.411  5172  8363 I HermesGlasses: reminders: 0 set, 0 removed, 0 too late
+12-26 11:07:41.413  5172  8363 I HermesGlasses: answered in 196 ms
+12-26 11:07:41.416  5172  8363 I HermesGlasses: phase: Talking
+12-26 11:07:43.418  5172  8252 I HermesGlasses: phase: Speaking
+12-26 11:07:44.909  5172  8252 I HermesGlasses: phase: Talking
+12-26 11:07:46.452  5172  5172 I HermesGlasses: phase: Ending
+12-26 11:07:47.825  5172  5172 I HermesGlasses: phase: Off
+12-26 11:07:49.543  5172  5172 I HermesGlasses: phase: Connecting
+12-26 11:07:50.239  5172  8363 I HermesGlasses: Hermes is awake after 683 ms
+12-26 11:07:50.576  5172  8252 I HermesGlasses: phase: Ending
+12-26 11:07:51.343  5172  5172 I HermesGlasses: phase: Off
+12-26 11:10:35.773  5172  5172 I HermesGlasses: phase: Preparing
+12-26 11:10:35.779  5172  5172 I HermesGlasses: resting: NoGlasses
+12-26 11:10:35.782  5172  5172 I HermesGlasses: phase: Resting
+12-26 11:10:39.025  5172  5172 I HermesGlasses: phase: Preparing
+12-26 11:10:41.087  5172  9565 I HermesGlasses: phase: Waiting
+12-26 11:10:42.609  5172  5172 I HermesGlasses: phase: Preparing
+12-26 11:10:42.680  5172 10110 I HermesGlasses: phase: Waiting
+12-26 11:10:43.755  5172  5172 I HermesGlasses: phase: Preparing
+12-26 11:10:43.840  5172 10134 I HermesGlasses: phase: Waiting
+12-26 11:10:45.741  5172  5172 I HermesGlasses: phase: Preparing
+12-26 11:10:45.847  5172 10159 I HermesGlasses: phase: Waiting
+12-26 11:10:46.926  5172  5172 I HermesGlasses: phase: Preparing
+12-26 11:10:47.128  5172 10183 I HermesGlasses: phase: Waiting
+12-26 11:10:50.737  5172  5172 I HermesGlasses: phase: Connecting
+12-26 11:10:52.027  5172  9167 I HermesGlasses: Hermes is awake after 1267 ms
+12-26 11:10:52.111  5172 10247 I HermesGlasses: connected after 1351 ms, nothing said yet
+12-26 11:10:52.111  5172 10247 I HermesGlasses: phase: Talking
+12-26 11:10:54.530  5172  5172 I HermesGlasses: phase: Ending
+12-26 11:10:55.602  5172  5172 I HermesGlasses: phase: Preparing
+12-26 11:10:56.280  5172 10286 I HermesGlasses: phase: Waiting
+12-26 11:10:58.894  5172  5172 I HermesGlasses: phase: Off
+12-26 11:11:00.468  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:11:02.244  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:11:16.411  5172  5172 I HermesGlasses: phase: Preparing
+12-26 11:11:16.445  5172 10410 I HermesGlasses: phase: Waiting
+12-26 11:11:18.144  5172  5172 I HermesGlasses: phase: Off
+12-26 11:11:40.286  5172  5172 I HermesGlasses: phase: Preparing
+12-26 11:11:40.296  5172  5172 I HermesGlasses: resting: NoGlasses
+12-26 11:11:40.296  5172  5172 I HermesGlasses: phase: Resting
+12-26 11:11:45.703  5172  5172 I HermesGlasses: phase: Preparing
+12-26 11:11:45.825  5172 10561 I HermesGlasses: phase: Waiting
+12-26 11:12:15.047  5172  5172 I HermesGlasses: phase: Off
+12-26 11:12:22.290  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:12:25.200  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:14:25.164  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:14:26.971  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:14:39.620  5172  5172 I HermesGlasses: check: Hermes ok
+12-26 11:14:39.812  5172  5172 I HermesGlasses: check: Voice ok
+12-26 11:14:40.088  5172  5172 I HermesGlasses: check: Microphone ok
+12-26 11:14:40.088  5172  5172 I HermesGlasses: check: Glasses needs something
+12-26 11:14:40.089  5172  5172 I HermesGlasses: check: Glasses' camera needs something
+12-26 11:14:40.092  5172  5172 I HermesGlasses: check: Hey Kish needs something
+12-26 11:14:40.107  5172  5172 I HermesGlasses: check: Keeps running ok
+12-26 11:14:40.116  5172  5172 I HermesGlasses: check: Opens other apps needs something
+12-26 11:14:40.117  5172  5172 I HermesGlasses: check: Notifications ok
+12-26 11:14:41.256  5172  5172 I HermesGlasses: Hermes asks first in 2 apps
+12-26 11:14:41.257  5172  5172 I HermesGlasses: check: Your apps ok
+12-26 11:15:15.043  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:15:15.708  5172  5172 I HermesGlasses: check: Hermes ok
+12-26 11:15:15.910  5172  5172 I HermesGlasses: check: Voice ok
+12-26 11:15:16.203  5172  5172 I HermesGlasses: check: Microphone ok
+12-26 11:15:16.206  5172  5172 I HermesGlasses: check: Glasses needs something
+12-26 11:15:16.206  5172  5172 I HermesGlasses: check: Glasses' camera needs something
+12-26 11:15:16.206  5172  5172 I HermesGlasses: check: Hey Kish needs something
+12-26 11:15:16.262  5172  5172 I HermesGlasses: check: Keeps running ok
+12-26 11:15:16.271  5172  5172 I HermesGlasses: check: Opens other apps needs something
+12-26 11:15:16.271  5172  5172 I HermesGlasses: check: Notifications ok
+12-26 11:15:16.446  5172  5172 I HermesGlasses: check: Your apps ok
+12-26 11:15:33.690  5172  5172 I HermesGlasses: phase: Preparing
+12-26 11:15:33.694  5172  5172 I HermesGlasses: resting: NoGlasses
+12-26 11:15:33.694  5172  5172 I HermesGlasses: phase: Resting
+12-26 11:15:33.700  5172  5172 I HermesGlasses: check: Hermes ok
+12-26 11:15:33.875  5172  5172 I HermesGlasses: check: Voice ok
+12-26 11:15:34.306  5172  5172 I HermesGlasses: check: Microphone ok
+12-26 11:15:34.307  5172  5172 I HermesGlasses: check: Glasses needs something
+12-26 11:15:34.307  5172  5172 I HermesGlasses: check: Glasses' camera needs something
+12-26 11:15:34.307  5172  5172 I HermesGlasses: check: Hey Kish ok
+12-26 11:15:34.311  5172  5172 I HermesGlasses: check: Keeps running ok
+12-26 11:15:34.313  5172  5172 I HermesGlasses: check: Opens other apps needs something
+12-26 11:15:34.314  5172  5172 I HermesGlasses: check: Notifications ok
+12-26 11:15:34.505  5172  5172 I HermesGlasses: check: Your apps ok
+12-26 11:15:38.531  5172  5172 I HermesGlasses: phase: Off
+12-26 11:15:39.861  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:15:40.627  5172  5172 I HermesGlasses: check: Hermes ok
+12-26 11:15:40.875  5172  5172 I HermesGlasses: check: Voice ok
+12-26 11:15:41.292  5172  5172 I HermesGlasses: check: Microphone ok
+12-26 11:15:41.293  5172  5172 I HermesGlasses: check: Glasses needs something
+12-26 11:15:41.294  5172  5172 I HermesGlasses: check: Glasses' camera needs something
+12-26 11:15:41.294  5172  5172 I HermesGlasses: check: Hey Kish needs something
+12-26 11:15:41.295  5172  5172 I HermesGlasses: check: Keeps running ok
+12-26 11:15:41.297  5172  5172 I HermesGlasses: check: Opens other apps needs something
+12-26 11:15:41.298  5172  5172 I HermesGlasses: check: Notifications ok
+12-26 11:15:41.364  5172  5172 I HermesGlasses: check: Your apps ok
+12-26 11:15:58.557  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:16:00.425  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:16:35.505  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:16:35.618  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:16:48.960  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:16:55.365  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:16:57.028  5172  5172 I HermesGlasses: directions seen: android.title=200 m; android.text=Turn left onto Chapel St buttons null ticker null = Guide(next=In 200 m, turn left onto Chapel St, rest=, side=true)
+12-26 11:16:57.028  5172  5172 I HermesGlasses: directions: title 5, text 24, sub 0, drawn 0, buttons 0
+12-26 11:17:05.100  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:17:29.654  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:17:29.876  5172  5172 I HermesGlasses: updates: newest 2049, here 2059
+12-26 11:19:40.949  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:20:31.900  5172 13590 I HermesGlasses: tv: paired with 10.0.2.2
+12-26 11:20:35.568  5172 13590 I HermesGlasses: tv: connected to 10.0.2.2 (screen on)
+12-26 11:21:32.251  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:21:33.937  5172  5172 I HermesGlasses: mock glasses on
+12-26 11:21:33.939  5172 13590 I HermesGlasses: camera: gave up: Kish needs the Nearby Devices permission to find the glasses. Open Devices and tap Connect glasses.
+12-26 11:21:33.940  5172 13590 I HermesGlasses: mock photo failed: app.hermesglasses.CameraException: Kish needs the Nearby Devices permission to find the glasses. Open Devices and tap Connect glasses.
+12-26 11:21:34.013  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:21:34.788  5172  5172 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 11:21:36.453  5172  5172 I HermesGlasses: phase: Ready
+12-26 11:21:38.334  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:21:40.104  5172  5172 I HermesGlasses: player: started
+12-26 11:21:42.124  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:21:42.127  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:21:42.144  5172  5172 I HermesGlasses: player: pause
+12-26 11:21:43.041  5172  5172 I HermesGlasses: player: pause
+12-26 11:21:43.224  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:21:43.228  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:21:43.248  5172  5172 I HermesGlasses: player: play
+12-26 11:21:44.399  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:21:44.403  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:21:45.020  5172  5172 I HermesGlasses: player: next
+12-26 11:21:45.513  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:21:45.530  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:21:46.150  5172  5172 I HermesGlasses: player: previous
+12-26 11:21:46.607  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:21:46.615  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:21:47.195  5172  5172 I HermesGlasses: reminders: 0 set, 0 removed, 0 too late
+12-26 11:21:47.796  5172  5172 I HermesGlasses: player: next
+12-26 11:21:47.986  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:21:47.991  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:21:48.803  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:21:48.808  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:21:49.632  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:21:49.637  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:22:14.875  5172  5172 I HermesGlasses: phase: Connecting
+12-26 11:22:14.983  5172  5172 I HermesGlasses: player: made way
+12-26 11:22:16.306  5172 14011 I HermesGlasses: Hermes is awake after 1401 ms
+12-26 11:22:16.637  5172 14010 I HermesGlasses: connected after 1731 ms, nothing said yet
+12-26 11:22:16.637  5172 14010 I HermesGlasses: phase: Talking
+12-26 11:22:18.667  5172 14501 I HermesGlasses: phase: Thinking
+12-26 11:22:19.338  5172 14501 I HermesGlasses: answered in 112 ms
+12-26 11:22:19.342  5172 14501 I HermesGlasses: phase: Talking
+12-26 11:22:21.143  5172 14011 I HermesGlasses: phase: Ending
+12-26 11:22:21.915  5172  5172 I HermesGlasses: player: back
+12-26 11:22:21.916  5172  5172 I HermesGlasses: phase: Ready
+12-26 11:22:22.519  5172  5172 I HermesGlasses: player: next
+12-26 11:22:27.043  5172  5172 I HermesGlasses: phase: Connecting
+12-26 11:22:27.173  5172  5172 I HermesGlasses: player: made way
+12-26 11:22:27.913  5172 14010 I HermesGlasses: Hermes is awake after 804 ms
+12-26 11:22:28.654  5172  9167 I HermesGlasses: connected after 1544 ms, nothing said yet
+12-26 11:22:28.654  5172  9167 I HermesGlasses: phase: Talking
+12-26 11:22:31.330  5172  9167 I HermesGlasses: phase: Thinking
+12-26 11:22:31.541  5172 14010 I HermesGlasses: answered in 13 ms
+12-26 11:22:31.579  5172 14010 I HermesGlasses: phase: Talking
+12-26 11:22:31.791  5172  5172 I HermesGlasses: player: pause
+12-26 11:22:33.380  5172  9167 I HermesGlasses: phase: Ending
+12-26 11:22:34.118  5172  5172 I HermesGlasses: phase: Ready
+12-26 11:22:35.064  5172  5172 I HermesGlasses: player: pause
+12-26 11:22:41.829  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:22:41.910  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:22:46.666  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:22:46.691  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:22:46.922  5172  5172 I HermesGlasses: reminders: 0 set, 0 removed, 0 too late
+12-26 11:24:49.336  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:24:49.342  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:24:49.463  5172  5172 I HermesGlasses: spotify: playing on Smartphone
+12-26 11:24:50.142  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:24:50.148  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:24:50.289  5172  5172 I HermesGlasses: spotify: playing on Smartphone
+12-26 11:24:50.942  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:24:50.968  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:24:51.069  5172  5172 I HermesGlasses: spotify: playing on Smartphone
+12-26 11:24:51.745  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:24:51.754  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:24:51.828  5172  5172 I HermesGlasses: spotify: playing on Smartphone
+12-26 11:24:52.551  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:24:52.563  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:24:52.667  5172  5172 I HermesGlasses: spotify: playing on Smartphone
+12-26 11:24:53.346  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:24:53.352  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:24:53.430  5172 15398 I HermesGlasses: spotify: PUT /me/player/play 403 UNKNOWN
+12-26 11:24:53.467  5172  5172 I HermesGlasses: spotify: playing on Smartphone
+12-26 11:24:54.153  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:24:54.160  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:24:54.952  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:24:54.958  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:24:55.752  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:24:55.759  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:24:56.553  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:24:56.560  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:24:57.353  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:24:57.358  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:25:04.179  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:25:04.185  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:25:04.981  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:25:04.989  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:25:05.783  5172  5172 I HermesGlasses: watch button: CancelTimers
+12-26 11:25:07.282  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:25:07.293  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:25:08.094  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:25:08.104  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:25:08.890  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:25:08.901  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:25:09.688  5172  5172 I HermesGlasses: watch button: No
+12-26 11:25:10.691  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:25:10.701  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:25:11.489  5172  5172 I HermesGlasses: watch button: No
+12-26 11:25:12.488  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:25:12.505  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:25:13.292  5172  5172 I HermesGlasses: watch button: No
+12-26 11:25:14.325  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:25:14.333  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:25:15.126  5172  5172 I HermesGlasses: watch button: Change
+12-26 11:25:15.526  5172  5172 I HermesGlasses: watch button: Yes
+12-26 11:25:15.547  5172  5172 I HermesGlasses: text sent
+12-26 11:25:21.261  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:25:21.278  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:25:22.072  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:25:22.083  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:25:22.111  5172  5172 I HermesGlasses: camera: gave up: Kish needs the Nearby Devices permission to find the glasses. Open Devices and tap Connect glasses.
+12-26 11:25:23.794  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:25:23.800  5172  5172 I HermesGlasses: watch button: Look
+12-26 11:25:23.817  5172  5172 I HermesGlasses: camera: gave up: Kish needs the Nearby Devices permission to find the glasses. Open Devices and tap Connect glasses.
+12-26 11:25:25.011  5172  5172 I HermesGlasses: watch button: Mode
+12-26 11:25:26.552  5172  5172 I HermesGlasses: watch button: Mode
+12-26 11:25:27.553  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:25:27.560  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:25:36.408  5172  5172 I HermesGlasses: directions seen: android.title=200 m; android.text=Turn left onto Chapel St buttons null ticker null = Guide(next=In 200 m, turn left onto Chapel St, rest=, side=true)
+12-26 11:25:36.425  5172  5172 I HermesGlasses: directions: title 5, text 24, sub 0, drawn 0, buttons 0
+12-26 11:25:37.969  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:25:37.983  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:26:02.813  5172  5172 I HermesGlasses: directions seen: android.title=0 m; android.subText=18 min · 6.5 km · 10:43 PM GMT+11 ETA; android.text=toward State Route 30 Flinders St buttons [Exit navigation] ticker null = Guide(next=Now, toward State Route 30 Flinders St, rest=18 min, 6.5 km, arriving 10:43 PM, side=false)
+12-26 11:26:09.716  5172  5172 I HermesGlasses: directions seen: android.title=0 m; android.subText=18 min · 6.5 km · 10:44 PM GMT+11 ETA; android.text=toward State Route 30 Flinders St buttons [Exit navigation] ticker null = Guide(next=Now, toward State Route 30 Flinders St, rest=18 min, 6.5 km, arriving 10:44 PM, side=false)
+12-26 11:26:11.154  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:26:11.167  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:26:11.955  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:26:11.969  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:26:12.761  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:26:12.847  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:26:19.747  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:26:19.750  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:26:20.549  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:26:20.555  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:26:21.349  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:26:21.353  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:26:22.150  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:26:22.155  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:26:22.222  5172  5172 I HermesGlasses: an app waits for a yes: gmail__SEND_EMAIL
+12-26 11:26:22.951  5172  5172 I HermesGlasses: watch button: Change
+12-26 11:26:23.003  5172  5172 I HermesGlasses: an app waits for a yes: gmail__SEND_EMAIL
+12-26 11:26:23.350  5172  5172 I HermesGlasses: watch button: Yes
+12-26 11:26:23.355  5172  5172 I HermesGlasses: an app may go ahead
+12-26 11:26:23.751  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:26:23.756  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:26:23.801  5172  5172 I HermesGlasses: an app waits for a yes: googlecalendar__DELETE_EVENT
+12-26 11:26:24.552  5172  5172 I HermesGlasses: watch button: No
+12-26 11:26:26.052  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:26:26.056  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:26:26.085  5172  5172 I HermesGlasses: an app waits for a yes: googlecalendar__DELETE_EVENT
+12-26 11:26:26.852  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:26:26.857  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:26:26.888  5172  5172 I HermesGlasses: reminders: 0 set, 0 removed, 0 too late
+12-26 11:26:45.772  5172  5172 I HermesGlasses: phase: Connecting
+12-26 11:26:46.915  5172 14955 I HermesGlasses: Hermes is awake after 1121 ms
+12-26 11:26:47.294  5172 14955 I HermesGlasses: connected after 1493 ms, nothing said yet
+12-26 11:26:47.295  5172 14955 I HermesGlasses: phase: Talking
+12-26 11:26:47.893  5172 16391 I HermesGlasses: phase: Thinking
+12-26 11:26:48.531  5172 14955 I HermesGlasses: an app waits for a yes: gmail__SEND_EMAIL
+12-26 11:26:48.533  5172 14955 I HermesGlasses: answered in 263 ms
+12-26 11:26:48.535  5172 14955 I HermesGlasses: phase: Talking
+12-26 11:26:50.548  5172 16391 I HermesGlasses: phase: Speaking
+12-26 11:26:50.549  5172 16391 I HermesGlasses: phase: Talking
+12-26 11:26:50.985  5172 16391 I HermesGlasses: phase: Thinking
+12-26 11:26:51.282  5172 16391 I HermesGlasses: an app may go ahead
+12-26 11:26:51.314  5172 16391 I HermesGlasses: answered in 33 ms
+12-26 11:26:51.315  5172 16391 I HermesGlasses: phase: Talking
+12-26 11:26:53.323  5172 16391 I HermesGlasses: phase: Speaking
+12-26 11:26:53.323  5172 16391 I HermesGlasses: phase: Talking
+12-26 11:26:53.497  5172 14955 I HermesGlasses: phase: Thinking
+12-26 11:26:54.159  5172 16391 I HermesGlasses: an app waits for a yes: gmail__SEND_EMAIL
+12-26 11:26:54.161  5172 16391 I HermesGlasses: answered in 104 ms
+12-26 11:26:54.162  5172 16391 I HermesGlasses: phase: Talking
+12-26 11:26:56.208  5172 16391 I HermesGlasses: phase: Speaking
+12-26 11:26:56.209  5172 14955 I HermesGlasses: phase: Talking
+12-26 11:26:56.682  5172 14955 I HermesGlasses: phase: Thinking
+12-26 11:26:56.912  5172 16391 I HermesGlasses: answered in 1 ms
+12-26 11:26:56.917  5172 16391 I HermesGlasses: phase: Talking
+12-26 11:26:58.948  5172 14955 I HermesGlasses: phase: Speaking
+12-26 11:26:59.946  5172  5172 I HermesGlasses: phase: Ending
+12-26 11:27:00.773  5172  5172 I HermesGlasses: phase: Ready
+12-26 11:27:01.429  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:27:01.442  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:27:01.521  5172  5172 I HermesGlasses: camera: gave up: Kish needs the Nearby Devices permission to find the glasses. Open Devices and tap Connect glasses.
+12-26 11:27:03.972  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:27:03.989  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:27:04.143  5172  5172 I HermesGlasses: reminders: 0 set, 0 removed, 0 too late
+12-26 11:27:06.300  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:27:06.315  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:27:06.331  5172  5172 I HermesGlasses: camera: gave up: Kish needs the Nearby Devices permission to find the glasses. Open Devices and tap Connect glasses.
+12-26 11:27:09.038  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:27:09.131  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:27:09.188  5172  5172 I HermesGlasses: reminders: 0 set, 0 removed, 0 too late
+12-26 11:28:20.495  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:28:20.509  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:28:21.698  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:28:21.709  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:28:22.896  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:28:22.905  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:28:24.097  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:28:24.111  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:28:25.297  5172  5172 I HermesGlasses: watch button: Slide
+12-26 11:28:26.804  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:28:26.812  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:30:04.261  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:30:04.269  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:30:05.061  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:30:05.068  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:30:05.861  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:30:05.866  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:30:28.669  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:30:28.673  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:31:23.910  5172  5172 I HermesGlasses: the phone restarted
+12-26 11:31:29.155  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:31:29.162  5172  5172 I HermesGlasses: watch button: Ask
+12-26 11:31:29.260  5172  5172 I HermesGlasses: reminders: 1 set, 0 removed, 0 too late
+12-26 11:31:51.318  5172  5172 I HermesGlasses: phase: Watching
+12-26 11:31:51.319  5172 17296 I HermesGlasses: camera: gave up: Kish needs the Nearby Devices permission to find the glasses. Open Devices and tap Connect glasses.
+12-26 11:33:42.610  5172  5172 I HermesGlasses: phase: Ready
+12-26 11:34:57.172  5172  5172 I HermesGlasses: camera: gave up: Kish needs the Nearby Devices permission to find the glasses. Open Devices and tap Connect glasses.
+12-26 11:37:43.854  5172  5172 I HermesGlasses: updates: newest 2049, here 2059
+12-26 11:37:56.244  5172  5172 I HermesGlasses: watch button: Hello
+12-26 11:38:13.754  5172  5172 I HermesGlasses: phase: Off
+12-26 11:38:15.175  5172  5172 I HermesGlasses: phase: Ready
+12-26 11:38:21.034  5172  5172 I HermesGlasses: watch update: 1 to 2049, 44 pieces
+12-26 11:38:22.451  5172  5172 I HermesGlasses: watch button: Hello
