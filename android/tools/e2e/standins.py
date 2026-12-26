@@ -97,7 +97,7 @@ def answer(q):
 
 async def slowly(q):
     if "to be done in the background" not in q: return answer(q)
-    await asyncio.sleep(10); return "Two suppliers look good.\n\nTiruppur Knits: from 300 pieces, answers within a day.\nSource: their own site."
+    await asyncio.sleep(40); return "Two suppliers look good.\n\nTiruppur Knits: from 300 pieces, answers within a day.\nSource: their own site."
 
 heard = [] # the recordings that were to be written down
 async def transcribe(request):

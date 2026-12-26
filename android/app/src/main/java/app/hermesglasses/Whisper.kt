@@ -7,13 +7,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 /** Whispering that's going on. [hints]: newest last. */
@@ -68,7 +68,7 @@ class Whisper(private val app: GlassesApp) {
                 if (page == null && quiet) return // nobody is talking, so nothing has to be written down
                 val p = page ?: Notes.Page(File(app.cacheDir, "whisper-${++pages}.m4a")).also { page = it }
                 p.write(pcm, bytes)
-                if (p.seconds >= SHORT && quiet && t - quietSince > 350 || p.seconds >= LONG) { page = null; scope.launch(Dispatchers.IO) { runCatching { p.close(); pieces.send(p.file) }.onFailure { p.file.delete() } } }
+                if (quiet && (p.seconds >= SHORT && t - quietSince > 350 || p.seconds >= 3 && t - quietSince > 1_000) || p.seconds >= LONG) { page = null; scope.launch(Dispatchers.IO) { runCatching { p.close(); pieces.send(p.file) }.onFailure { p.file.delete() } } }
             } catch (e: Exception) { Diag.log("whisper: $e"); page?.file?.delete(); page = null }
         }
     }
@@ -81,10 +81,13 @@ class Whisper(private val app: GlassesApp) {
         var fresh = "" // what Hermes hasn't seen yet
         try {
             while (true) {
-                val files = mutableListOf(pieces.receive()); while (true) files += pieces.tryReceive().getOrNull() ?: break
+                // Someone may be waiting for an answer: after a few seconds of silence, a few words are enough to think about.
+                val next = if (fresh.isEmpty()) pieces.receive() else withTimeoutOrNull(3_500) { pieces.receive() }
+                val silence = next == null
+                val files = mutableListOf<File>(); next?.let { files += it }; while (true) files += pieces.tryReceive().getOrNull() ?: break
                 try {
                     for (f in files) { val b = withContext(Dispatchers.IO) { f.readBytes().also { f.delete() } }; fresh = "$fresh ${app.hermes.transcribe(b, "audio/mp4")}".trim() }
-                    if (!WhisperWords.worth(fresh)) continue
+                    if (!WhisperWords.worth(fresh) && !(silence && fresh.count { it == ' ' } >= 4)) continue
                     val heardAt = SystemClock.elapsedRealtime()
                     // Every now and then a new chat, so that it doesn't have to read the whole meeting again each time.
                     if (turns >= TURNS) { chat?.close(); chat = null }

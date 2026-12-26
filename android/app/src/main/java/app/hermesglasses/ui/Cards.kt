@@ -355,8 +355,11 @@ internal fun NotesBar(app: GlassesApp, screen: MainActivity, act: Actions) {
                 Text("Making notes", style = MaterialTheme.typography.titleMedium, color = Look.ink.onCard)
                 Text("${noteTime(n)}, ${if (mic == Mic.Of.Glasses) "through your glasses" else "through the phone"}${if (n.shots.isEmpty()) "" else ", ${n.shots.size} ${if (n.shots.size == 1) "photo" else "photos"}"}", style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
             }
-            GhostPill("Photo", { CallService.addPhoto(app) })
-            GhostPill("Finish", { notesButton(app, screen, act) })
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GhostPill("Photo", { CallService.addPhoto(app) }, Modifier.weight(1f))
+            GhostPill("Finish", { notesButton(app, screen, act) }, Modifier.weight(1f))
         }
     }
 }

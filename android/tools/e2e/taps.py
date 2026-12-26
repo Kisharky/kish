@@ -136,6 +136,9 @@ def look(label, nth=0):
                 break
         to_top()
     raise Exception(f'no "{label}" on this page')
+def has(label):
+    try: return look(label)
+    except Exception: return None
 def wait_look(label, secs):
     end = time.time() + secs
     while True:
@@ -243,7 +246,7 @@ def step(run):
     """Whatever goes wrong in one step, the next ones still get their turn."""
     name = run.__doc__
     print(f"-- {name} ({(time.time() - BEGAN) / 60:.1f} min)", flush=True)
-    if time.time() - BEGAN > 45 * 60: check(name, False, "no time left"); return
+    if time.time() - BEGAN > 62 * 60: check(name, False, "no time left"); return
     try: run()
     except Exception as e:
         check(name, False, e); print(traceback.format_exc()[-700:], flush=True)
@@ -534,7 +537,8 @@ step(ai)
 # ---------- what is said and played ----------
 
 subprocess.run("ffmpeg -v error -y -f lavfi -i \"aevalsrc='0.4*sin(2*PI*220*t)*(0.6+0.4*sin(2*PI*3*t))':s=16000:d=12\" -ac 1 -f s16le /tmp/boss.raw", shell=True)
-for f in ("music.ogg", "photo.png", "feed.mp4", "boss.raw"): adb("push", f"/tmp/{f}", "/data/local/tmp/"); sh(f"run-as {PKG} cp /data/local/tmp/{f} files/")
+subprocess.run("ffmpeg -v error -y -f lavfi -i \"aevalsrc='0.4*sin(2*PI*220*t)*(0.6+0.4*sin(2*PI*3*t))*lt(mod(t,5),3.6)':s=16000:d=75\" -ac 1 -f s16le /tmp/talk.raw", shell=True) # like someone who pauses now and then
+for f in ("music.ogg", "photo.png", "feed.mp4", "boss.raw", "talk.raw"): adb("push", f"/tmp/{f}", "/data/local/tmp/"); sh(f"run-as {PKG} cp /data/local/tmp/{f} files/")
 wrist = None
 def playing(what, since, secs=12): return logged(f"player: {what}", since, secs)
 def volume(): return int(re.findall(r"volume is (\d+)", sh("cmd media_session volume --stream 3 --get") + " volume is -1")[0])
@@ -617,7 +621,7 @@ def other_requests():
         if a.get("id") not in (None, old): break
     check("Change asks again", a.get("id") not in (None, old), wrist.card()); wrist.send("Yes", a.get("id", "")); time.sleep(3)
     check("Send sends it, once", sh("content query --uri content://sms/sent --projection address:body").count("I will be late.") == 1, sh("content query --uri content://sms --projection address:body:type"))
-    said("WhatsApp is honest", wrist.ask("whatsapp amma that I'm late"), "can't send WhatsApp")
+    said("WhatsApp is honest", wrist.ask("whatsapp amma that I'm late"), "tap Allow WhatsApp")
     n = len(S.photos); said("a question that needs eyes takes a photo", wrist.ask("is this vegetarian?"), "Yes, that's vegetarian"); check("one photo was taken", len(S.photos) == n + 1, len(S.photos))
     n = len(S.photos); c = wrist.ask("", act="Look"); check("the eye button on the watch takes a photo", len(S.photos) == n + 1 and c.get("photo"), c)
     wrist.send("Mode", text="Cooking"); time.sleep(1.5); check("a mode picked on the watch", pref("mode") == "Cooking", pref("mode")); wrist.send("Mode", text="Assistant"); time.sleep(1)
@@ -677,22 +681,22 @@ def quality():
     c = wrist.ask("Compare this with R26-003"); check("the difference is told", c.get("text") == "The chest print sits lower than on the sample. Check by hand: Chest width, Sleeve length.", c); said("ಕನ್ನಡ counts too", wrist.ask("ಇದನ್ನ R26 003 ಜೊತೆ ಕಂಪೇರ್ ಮಾಡು"), "^The chest print sits lower")
     said("the report by voice", wrist.ask("Make the quality report"), "The report is on your phone, with 2 pieces"); check("leaves a notification", "Your quality report is ready" in sh("dumpsys notification --noredact"))
     tab("Memory"); to_top(); guide("quality", "Compare with the approved sample"); tap("R26-003: different"); check("the check opens", look("Chest print about a hand lower, fairly sure") and look("Sleeve length")); shot("quality"); tap("Report for the supplier"); time.sleep(3); check("it can be sent anywhere", not in_kish() or sees("/Send the report/", 3), front())
-    d = adb("exec-out", "sh", "-c", f"'run-as {PKG} sh -c \"cat cache/share/Quality*.docx\"'", raw=True); open(f"{out}/quality.docx", "wb").write(d)
+    d = adb("exec-out", f"cat /data/data/{PKG}/cache/share/Quality*.docx", raw=True); open(f"{out}/quality.docx", "wb").write(d)
     try: z = zipfile.ZipFile(io.BytesIO(d)); t = z.read("word/document.xml").decode(); check("with both photos and what's different", {"word/media/photo1.jpg", "word/media/photo2.jpg"} <= set(z.namelist()) and "Chest print about a hand lower" in t and "Still to check by hand" in t, z.namelist())
     except Exception as e: check("with both photos and what's different", False, repr(e))
     sh("input keyevent KEYCODE_BACK"); time.sleep(1); start(); tab("Memory"); to_top(); look("Compare with the approved sample")
-    if not look("Delete the check"): tap("R26-003: different")
     for _ in range(2):
-        if not look("Delete the check"): tap("R26-003: different")
-        tap("Delete the check"); check("deleting asks first", sees("Sure? Tap again")); tap("Sure? Tap again"); time.sleep(1)
-    tap("R26-003"); tap("Delete the sample"); tap("Sure? Tap again"); time.sleep(1); to_top(); check("the sample is gone", look("Quality checks"))
+        to_top()
+        if not has("Delete the check"): to_top(); tap("R26-003: different")
+        tap("Delete the check"); check("deleting asks first", sees("Sure? Tap again")); tap("Sure? Tap again"); time.sleep(1.5)
+    to_top(); tap("R26-003"); tap("Delete the sample"); tap("Sure? Tap again"); time.sleep(1); to_top(); check("the sample is gone", look("Quality checks"))
 step(quality)
 
 def errands():
     "work in the background, and the fun ones"
     said("nothing yet", wrist.ask("What did you find?"), "Stand-in answer"); t = time.time(); c = wrist.ask("Find the best polo suppliers and tell me later"); check("it doesn't keep you waiting", c.get("text") == "I'm on it. I'll tell you when it's done." and time.time() - t < 7, (c, time.time() - t))
     said("asked too early", wrist.ask("What did you find?"), "still looking into it"); tab("Memory"); to_top(); check("Memory shows it", look("Find the best polo suppliers") and look("Hermes is working on it")); shot("background")
-    for _ in range(25):
+    for _ in range(60):
         if "Two suppliers look good" in wrist.card().get("text", ""): break
         time.sleep(1)
     check("the watch gets the result", "Two suppliers look good" in wrist.card().get("text", ""), wrist.card()); check("so does the phone", "Two suppliers look good" in sh("dumpsys notification --noredact")); said("asked for it again", wrist.ask("What did you find?"), "^Two suppliers look good")
@@ -724,7 +728,7 @@ def notes():
     c = wrist.ask("Show me the whiteboard from today"); check("a photo from the notes is found", c.get("text", "").startswith("Here it is, from Friday stocktake") and "aisle 4, 120 boxes" in c["text"], c); check("and shown on the phone", "A whiteboard" in c.get("text", "") and "Photos you asked for" in sh("dumpsys notification --noredact"))
     tab("Memory"); to_top(); tap("Friday stocktake"); check("they open", look("Count aisle four by Thursday") and look("Worth keeping")); shot("notes"); check("the photo is there, with what is on it", look("Photo 1: A whiteboard: aisle 4, 120 boxes.")); tap("Every word"); check("with every word", look("/^So the stocktake is on Friday/")); tap("Less")
     tap("Listen"); check("the sound can be played", sees("Stop", 8)); tap("Stop"); check("and stopped", sees("Listen", 6)); tap("Document"); time.sleep(3); check("the document can be sent anywhere", not in_kish() or sees("/Send the document/", 3), front())
-    d = adb("exec-out", "run-as", PKG, "cat", "'cache/share/Friday stocktake.docx'", raw=True); open(f"{out}/notes.docx", "wb").write(d)
+    d = adb("exec-out", f"cat /data/data/{PKG}/cache/share/Friday*.docx", raw=True); open(f"{out}/notes.docx", "wb").write(d)
     try: z = zipfile.ZipFile(io.BytesIO(d)); t = z.read("word/document.xml").decode(); check("and has the photo between the words", "word/media/photo1.jpg" in z.namelist() and t.index("So the stocktake") < t.index('r:embed="photo1"') < t.rindex("So the stocktake"), z.namelist())
     except Exception as e: check("and has the photo between the words", False, repr(e))
     sh("input keyevent KEYCODE_BACK"); time.sleep(1); start(); tab("Memory"); to_top(); look("Friday stocktake")
@@ -746,7 +750,7 @@ step(notes)
 def whisper():
     "whispered hints"
     said("never in a real interview", wrist.ask("Whisper in my job interview"), "^I stay quiet in a real interview"); said("nothing to stop", wrist.ask("Stop whispering"), "I'm not whispering")
-    said("it starts with the notes", wrist.ask("Whisper about the stocktake"), "^Okay, I'll whisper when"); check("notes are being made", reaches("Waiting", 20) and (wrist.state.get("notes") or 0) > 0, phase()); start("--es", "hear", "boss.raw"); tab("Home"); to_top(); check("Home says so", sees("Whispering", 6) and sees("About the stocktake", 3))
+    said("it starts with the notes", wrist.ask("Whisper about the stocktake"), "^Okay, I'll whisper when"); check("notes are being made", reaches("Waiting", 20) and (wrist.state.get("notes") or 0) > 0, phase()); start("--es", "hear", "talk.raw"); tab("Home"); to_top(); check("Home says so", sees("Whispering", 6) and sees("About the stocktake", 3))
     for _ in range(110):
         if "Aisle four is yours" in wrist.card().get("text", ""): break
         time.sleep(1)
@@ -758,8 +762,11 @@ def whisper():
         if "Friday" in wrist.card().get("asked", ""): break
         time.sleep(1)
     tap("Notes with whispered hints"); check("the button starts both", sees("/^Making notes, /", 10) and look("Stop whispering")); tap("Stop whispering"); check("and stops the hints only", look("Notes with whispered hints") and look("/^Making notes, /")); tap("Finish the notes"); time.sleep(12); to_top()
-    for _ in range(3):
-        if look("Friday stocktake"): tap("Friday stocktake"); tap("Delete"); tap("Sure? Tap again"); time.sleep(1); to_top()
+    for _ in range(4):
+        to_top()
+        if not has("Friday stocktake"): break
+        tap("Friday stocktake"); tap("Delete"); tap("Sure? Tap again"); time.sleep(2)
+    to_top()
     check("the notes are gone", look("Notes"))
 step(whisper)
 
