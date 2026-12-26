@@ -1,0 +1,49 @@
+stand-in Hermes is up
+call 1: connecting
+call 1: connected
+PASS answer is spoken during a call from the watch Fake answer 1.
+PASS photo question Fake answer 2.
+PASS text is read back To Ravi Landlord: "Hi Ravi, sorry, rent will be two days late." Shall I send it?
+PASS Send on the watch is confirmed in the glasses nnel": "speakable", "content": [{"type": "input_text", "text": "Sent to Ravi Landlord."}]}
+sound ended: MediaStreamError()
+call 1: closed
+PASS booking during the call The 7 am has seats. It's on your phone to finish.
+PASS Stop on the watch ends the call ['call-1']
+call 2: connecting
+call 2: connected
+PASS button mode is explained to the voice
+PASS words said while holding reach the voice 23 loud frames
+PASS nothing is answered while holding
+PASS answers after letting go Fake answer 5. h1
+PASS the line hears nothing between questions 0 loud frames
+sound ended: MediaStreamError()
+call 2: closed
+call 3: connecting
+call 3: connected
+PASS names a sound without words wer without seeing what is in front of them, reply with only the word PHOTO and you'll get one. ]
+
+What was that sound?
+
+[No words were heard. The phone's sound recogniser noticed: Sine wave (95% sure), Chirp tone (58% sure), Whistling (33% sure), Beep, bleep (33% sure)
+sound ended: MediaStreamError()
+call 3: closed
+call 4: connecting
+call 4: connected
+sound ended: MediaStreamError()
+call 4: closed
+call 5: connecting
+call 5: connected
+sound ended: MediaStreamError()
+call 5: closed
+call 6: connecting
+call 6: connected
+sound ended: MediaStreamError()
+call 6: closed
+call 7: connecting
+call 7: connected
+sound ended: MediaStreamError()
+call 7: closed
+call 8: connecting
+call 8: connected
+sound ended: MediaStreamError()
+call 8: closed

@@ -1,0 +1,58 @@
+stand-in Hermes is up
+call 1: connecting
+call 1: connected
+PASS greeting is spoken
+PASS voice gets the glasses instructions
+PASS timer Timer set for 20 seconds.
+PASS question goes to Hermes Fake answer 1.
+PASS photo reaches Hermes during a call Fake answer 2.
+PASS text is read back first To Ravi Landlord: "Hi Ravi, sorry, rent will be two days late." Shall I send it?
+PASS text can be changed To Ravi Landlord: "Rent is two days late, sorry!" Shall I send it?
+PASS yes sends it nnel": "speakable", "content": [{"type": "input_text", "text": "Sent to Ravi Landlord."}]}
+PASS booking link goes to the phone The 7 am has seats. It's on your phone to finish.
+PASS remembers what was seen Fake answer 6.
+PASS PC not paired is explained Your PC isn't connected yet. You can pair it in Devices.
+spotify: ('GET', '/v1/search', 'naatu naatu')
+spotify: ('POST', '/v1/me/player/queue', 'spotify:track:n')
+PASS queues a song on Spotify Naatu Naatu by Rahul Sipligunj is next.
+spotify: ('GET', '/v1/me/player', '')
+spotify: ('PUT', '/v1/me/library', 'spotify:track:k')
+PASS likes what is playing Saved Kesariya to your liked songs.
+spotify: ('GET', '/v1/search', 'Kesariya Pritam')
+spotify: ('GET', '/v1/search', 'Naatu Naatu Rahul Sipligunj')
+spotify: ('POST', '/v1/me/playlists', '')
+spotify: ('POST', '/v1/playlists/p/items', '')
+PASS Hermes picks the songs for a playlist I made Rainy day with 2 songs. It's in your Spotify.
+PASS what's on Spotify isn't told to Hermes
+PASS TV not paired is explained Your TV isn't connected yet. You can pair it in Devices.
+PASS recovers quickly from a dropped Hermes line Fake answer 8. 5s
+PASS long Kannada answer arrives whole 999 letters
+PASS microphone sound reaches the voice 3719 frames
+sound ended: MediaStreamError()
+call 1: closed
+call 2: connecting
+call 2: connected
+PASS call reopens in the new mode
+PASS the next call carries on from the last one
+PASS what's on Spotify isn't carried over
+PASS first call was released ['call-1']
+PASS mode switch is confirmed Tour guide mode. One moment.
+PASS starts watching Okay, I'll look every few seconds for up to 20 minutes and tell you. Say stop watching any time.
+sound ended: MediaStreamError()
+call 2: closed
+PASS watches after the call 2 looks
+call 3: connecting
+call 3: connected
+sound ended: MediaStreamError()
+call 3: closed
+PASS bye hangs up ['call-1', 'call-2', 'call-3']
+call 4: connecting
+call 4: connected
+spotify: ('GET', '/v1/search', 'kesariya')
+spotify: ('GET', '/v1/me/playlists', '')
+sound ended: MediaStreamError()
+call 4: closed
+spotify: ('GET', '/v1/me/player/devices', '')
+spotify: ('PUT', '/v1/me/player/play', 'phone spotify:album:b spotify:track:k')
+PASS finds the song Playing Kesariya by Pritam and Arijit Singh.
+PASS plays it on the phone after the call ['phone spotify:album:b spotify:track:k'] {'call-1': 1798283477.2026243, 'call-2': 1798283492.1236572, 'call-3': 1798283527.7865806, 'call-4': 1798283539.236439, 'play': 1798283539.7874787}

@@ -1,0 +1,5 @@
+POWER now app open: 5.3 s of processor time a minute, 1 frames a second
+POWER now app open, untouched: 0.0 s of processor time a minute, 0 frames a second
+POWER now waiting in a quiet room, screen off: 2.5 s of processor time a minute, 0 frames a second
+POWER now waiting while people talk nonstop, screen off: 2.9 s of processor time a minute, 0 frames a second
+POWER now resting, glasses off: 0.2 s of processor time a minute, 0 frames a second

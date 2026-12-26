@@ -1,0 +1,87 @@
+PASS watch started
+PASS phone stays ready for the watch
+PASS the phone sleeps while ready
+PASS watch app installs
+PASS the watch says hello
+PASS front page is ready
+PASS scrolling over the microphone isn't a press
+PASS talk button starts a call with the phone's screen off
+PASS the answer is on the wrist
+PASS answer is spoken during a call from the watch Fake answer 1.
+PASS photo question Fake answer 2.
+PASS the photo is on the wrist
+PASS a text waits for a yes on the wrist
+PASS nothing is sent before the yes
+PASS text is read back To Ravi Landlord: "Hi Ravi, sorry, rent will be two days late." Shall I send it?
+PASS Send on the watch is confirmed in the glasses nnel": "speakable", "content": [{"type": "input_text", "text": "Sent to Ravi Landlord."}]}
+PASS Send on the watch sends the text
+PASS a booking can be opened from the wrist
+PASS booking during the call The 7 am has seats. It's on your phone to finish.
+PASS Stop on the watch ends the call ['call-1']
+PASS button mode is explained to the voice
+PASS words said while holding reach the voice 23 loud frames
+PASS nothing is answered while holding
+PASS answers after letting go Fake answer 5. h1
+PASS the line hears nothing between questions 0 loud frames
+HELD
+PASS the answer after holding is on the wrist
+PASS two shakes start listening
+PASS names a sound without words wer without seeing what is in front of them, reply with only the word PHOTO and you'll get one. ]
+
+What was that sound?
+
+[No words were heard. The phone's sound recogniser noticed: Sine wave (95% sure), Chirp tone (58% sure), Whistling (33% sure), Beep, bleep (33% sure)
+PASS the sound is named on the wrist
+PASS opening Kish with a knock-knock starts listening
+PASS a quiet question is answered in Kannada
+PASS a call waits for a yes
+PASS Cancel means no call
+PASS earlier answers can be opened
+PASS the eye button asks what you see
+PASS and its photo comes to the wrist
+PASS Ask more opens the keyboard
+PASS the keyboard button opens the keyboard
+PASS the modes open
+PASS a mode can be picked
+PASS and changed back
+PASS a longer timer
+PASS a timer can be cancelled
+PASS watching can be stopped
+PASS it looks for updates when asked
+PASS listening on opening can be switched off
+PASS and on again
+PASS talk once more
+PASS Stop ends the call
+PASS a text to change
+PASS Change opens the keyboard
+PASS a short text can be agreed to from the wrist
+FAIL the twist did nothing
+FAIL the tap didn't stop it
+FAIL sent although it was stopped
+FAIL one twist started 0 times
+PASS twisting twice sends it, once
+FAIL the twist also started listening
+PASS the slides open
+PASS a slide from the button
+PASS one flick is one slide
+PASS and back
+PASS the tile starts a call
+PASS and Stop ends that one too
+PASS a text that waits for a yes comes to the watch as a notification, after 2 s
+PASS Cancel in a notification reaches the phone
+PASS timer from the watch
+PASS the wrist buzzes when Kish isn't open
+PASS a reminder shows its exact time
+PASS asks again until the phone really has the reminder
+PASS Android's alarm clock has it
+PASS the reminder rings on time
+PASS reminder on the phone
+PASS reminder on the wrist
+PASS a new version pops up on the watch
+PASS Update on the watch installs the new version
+PASS the new version doesn't offer itself again
+PASS Update on the phone installs the new version
+PASS says it's updated
+PASS fits the 40 mm watch
+PASS no crashes on either
+SOMETHING FAILED
