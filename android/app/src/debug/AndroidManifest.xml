@@ -4,5 +4,6 @@
         <activity android:name=".MockGlassesActivity" android:exported="true" android:theme="@android:style/Theme.NoDisplay" />
         <activity android:name=".TestPlayerActivity" android:exported="true" android:theme="@android:style/Theme.NoDisplay" />
         <activity android:name=".TestWatchActivity" android:exported="true" android:theme="@android:style/Theme.NoDisplay" />
+        <receiver android:name=".TestChat" android:exported="true" />
     </application>
 </manifest>

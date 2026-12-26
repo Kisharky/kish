@@ -97,6 +97,16 @@
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
             <meta-data android:name="android.service.notification.disabled_filter_types" android:value="conversations" />
         </service>
+        <!-- Optional and separate from the one above: WhatsApp's messages, to read them out and answer them. -->
+        <service
+            android:name=".WhatsAppReader"
+            android:exported="true"
+            android:label="@string/whatsapp_reader"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+            <meta-data android:name="android.service.notification.default_filter_types" android:value="conversations|alerting|silent" />
+            <meta-data android:name="android.service.notification.disabled_filter_types" android:value="ongoing" />
+        </service>
         <receiver
             android:name=".TimerReceiver"
             android:exported="false" />

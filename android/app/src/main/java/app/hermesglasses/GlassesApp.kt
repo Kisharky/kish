@@ -40,6 +40,10 @@ class GlassesApp : Application() {
     val apps by lazy { Apps(this, store) }
     val stock by lazy { Stock(this, store) }
     val lights by lazy { Lights(this, store) }
+    val whatsapp by lazy { WhatsApp(this) }
+    /** Live translation that's going on, and what was said lately, newest last. */
+    val interpreting = MutableStateFlow<Interpreting?>(null)
+    val subtitles = MutableStateFlow<List<Subtitle>>(emptyList())
     val check by lazy { Check(this) }
     val notes by lazy { Notes(this, store) }
 

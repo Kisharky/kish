@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Waits for the wake phrase, holds the call, then goes back to waiting, all with the screen off. Android only lets the
@@ -131,7 +132,8 @@ class CallService : Service() {
                 Status.phase(Phase.Resting)
                 return@launch
             }
-            var onGlasses = if (app.notes.on) !app.notes.byPhone && app.glasses.name.value != null else app.settings.ear.value == Ear.Glasses && !music.value
+            // The glasses can't take a photo while they listen, so the phone's own microphone keeps the notes going meanwhile.
+            var onGlasses = if (app.notes.on) !app.notes.byPhone && !app.notes.looking && app.glasses.name.value != null else app.settings.ear.value == Ear.Glasses && !music.value
             if (onGlasses) {
                 val r = AudioRoute(this@CallService, Status::log)
                 route = r
@@ -149,7 +151,20 @@ class CallService : Service() {
                 onError = { why ->
                     Diag.log("wake word: $why")
                     scope.launch { if (call == null && wanted) listen(afterMs = if (app.notes.on) 500 else 5_000) }
-                }, onSound = { pcm, n -> app.notes.hear(pcm, n) }).also { it.start() }
+                }, onSound = { pcm, n -> app.notes.hear(pcm, n) }, onPhoto = if (app.notes.on) ({ scope.launch { addPhoto() } }) else null).also { it.start() }
+        }
+    }
+
+    /** "Take this photo" while notes are made. */
+    private fun addPhoto() {
+        if (!app.notes.on || app.notes.looking) return
+        scope.launch {
+            app.notes.mark()
+            if (call == null) { listen(); withTimeoutOrNull(4_000) { while (Mic.of.value != Mic.Of.Phone || Status.phase.value != Phase.Waiting) delay(50) } }
+            val said = app.notes.photo()
+            if (call == null && wanted) listen()
+            app.desk.tell(said)
+            if (app.glasses.name.value != null) { delay(1_200); if (call == null) { if (said == Notes.ADDED) Chime.heard() else say(said) } }
         }
     }
 
@@ -184,7 +199,7 @@ class CallService : Service() {
         Status.problem.value = null
         handsFree = byVoice
         played = music.value
-        val c = LiveCall(this, app.hermes, app.settings, button = hold != null, onEnded = { end -> scope.launch { ended(end) } })
+        val c = LiveCall(this, app.hermes, app.settings, button = hold != null, interpreting = app.interpreting.value.takeIf { hold == null }, onEnded = { end -> scope.launch { ended(end) } })
         c.music = played
         call = c
         if (hold != null) c.hold(auto = hold)
@@ -206,11 +221,12 @@ class CallService : Service() {
 
     private fun ended(end: LiveCall.End) {
         call = null
+        if (!end.again) app.interpreting.value = null
         Status.problem.value = end.problem
         if (end.problem != null && handsFree) voice?.say("Sorry. ${end.problem}")
         when {
             end.again -> talk(handsFree)
-            end.then != null -> { end.then.invoke(); rest(afterMs = if (app.notes.on) 200 else 6_000) }
+            end.then != null -> { end.then.invoke(); if (call == null) rest(afterMs = if (app.notes.on) 200 else 6_000) } // live translation is a call of its own
             app.notes.on -> rest(afterMs = 200)
             // Music that stopped for the call starts again first, so that it's clear which microphone should wait.
             else -> rest(afterMs = if (end.problem != null) 4_000 else if (played) 3_000 else 500)
@@ -287,7 +303,7 @@ class CallService : Service() {
         fun action(label: String, name: String) = Notification.Action.Builder(null, label, PendingIntent.getService(this, name.hashCode(),
             Intent(this, CallService::class.java).setAction(name), PendingIntent.FLAG_IMMUTABLE)).build()
         return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_notification).setContentIntent(open).setOngoing(true)
-            .setContentTitle(if (inCall) "Talking to Kish" else if (app.notes.on) "Making notes" else if (phase == Phase.Watching) "Watching for you" else if (phase == Phase.Resting) "Hands-free is resting" else if (phase == Phase.Ready) "Ready for your watch" else "Say \"${app.settings.phrase.value.label}\"")
+            .setContentTitle(if (app.interpreting.value != null) "Translating" else if (inCall) "Talking to Kish" else if (app.notes.on) "Making notes" else if (phase == Phase.Watching) "Watching for you" else if (phase == Phase.Resting) "Hands-free is resting" else if (phase == Phase.Ready) "Ready for your watch" else "Say \"${app.settings.phrase.value.label}\"")
             .setContentText(if (inCall) "The microphone is on" else if (app.notes.on) "Listening since ${app.notes.now.value?.whenItWas()?.substringAfter(", ")}" else app.watcher.doing.value?.let { if (it == Watcher.JOURNAL) "Remembering what you see" else "Watching: $it" } ?: app.resting.value?.takeIf { phase == Phase.Resting }?.label ?: if (phase == Phase.Ready) "Not listening. Press talk on the watch to start" else "Listening on this phone only")
             .addAction(if (inCall) action("Hang up", HANG_UP) else if (app.notes.on) action("Finish the notes", NOTES) else action("Talk", TALK))
             .addAction(action("Turn off", OFF)).build()
@@ -320,6 +336,16 @@ class CallService : Service() {
             s.call?.hold(auto) ?: s.talk(byVoice = true, hold = auto)
             return null
         }
+        /** Starts live translation, or ends it. Null when it worked. */
+        fun interpret(app: GlassesApp, how: Interpreting?): String? {
+            val s = running
+            if (how == null) { app.interpreting.value = null; s?.call?.hangUp(); return null }
+            if (s?.onPhone == true) return "You're on a phone call."
+            app.interpreting.value = how
+            app.subtitles.value = emptyList()
+            if (s != null) { s.call?.converse() ?: s.talk(byVoice = true); return null }
+            return try { talk(app); null } catch (e: Exception) { app.interpreting.value = null; "Open Kish on your phone once. After that this works." }
+        }
         fun releaseFromWatch() { running?.call?.release() }
         /** Starts making notes, from a button on the phone or the watch. Null when it worked. */
         fun makeNotes(app: GlassesApp, phone: Boolean = false): String? {
@@ -334,6 +360,7 @@ class CallService : Service() {
             settle()
             return NoteWords.finished(n)
         }
+        fun addPhoto(app: GlassesApp) { val s = running; if (s != null && app.notes.on) s.addPhoto() else app.desk.tell("Make notes first, then add photos.") }
         /** Notes ended, so the microphone may not be needed any more. */
         fun settle() { running?.settled() }
         val inCall get() = running?.call != null
@@ -344,6 +371,8 @@ class CallService : Service() {
         fun tell(text: String, apart: Boolean = false) { running?.call?.tell(text, apart) }
         /** The phone's own voice, for something that went wrong when no call is open. */
         fun say(text: String) { running?.voice?.say(text) }
+        /** An ordinary phone call is going on. */
+        val onThePhone get() = running?.onPhone == true
         /** Ends the call that's going on, if any, and then does something. */
         fun endThen(then: () -> Unit) {
             running?.call?.let { return it.endThen(then) }

@@ -44,8 +44,15 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         // "Make it 14" is only about the stocktake right after something was counted.
         if (skill is Skill.Stocktake && skill.act in listOf(StockAct.Undo, StockAct.Fix) && !app.stock.recent) skill = null
         if (skill == null && settings.mode.value != Mode.Translator) skill = app.lights.heard(question) ?: Skill.Apps.takeIf { app.apps.justUsed && Skills.followsUp(question) }
+        // "Take this photo" belongs in the notes only while there are some being made.
+        if (app.notes.on && NoteWords.asksPhoto(question)) skill = Skill.Notes(NoteAct.Photo)
         // "What did my boss want?" without any notes is a question for Hermes.
         if (skill is Skill.Notes && skill.act == NoteAct.Asked && app.notes.all.value.isEmpty()) skill = null
+        // "What did Priya say?" is about WhatsApp only if she wrote there, or if WhatsApp was named.
+        if (skill is Skill.Chats && skill.act == ChatAct.From && !WhatsAppWords.about(question) && app.whatsapp.find(skill.who) == null || skill is Skill.Chats && !WhatsApp.canRead(app) && !WhatsAppWords.about(question))
+            skill = Skills.parse(question, settings.mode.value, chats = false)
+        // "Reply that I'm coming" right after a message was read. An email that was read later wins, see below.
+        if (app.whatsapp.current != null && !app.apps.justUsed && WhatsAppWords.isAnswer(question) && (skill == null || skill == Skill.Apps)) skill = Skill.Message(question.trim())
         // "Tell her yes" right after an email was read is an answer to that email, not a text.
         if (skill is Skill.Message && app.apps.justUsed && Skills.followsUp(question)) skill = Skill.Apps
         apart = false
@@ -73,7 +80,9 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
             }
             Skill.Look -> look(question)
             Skill.Apps -> inApps(question, theNotes(question))
-            is Skill.Notes -> notes(skill)
+            is Skill.Notes -> if (skill.act == NoteAct.Photo) { app.notes.photo().also { endThen { } } } else notes(skill)
+            is Skill.Chats -> chats(skill)
+            is Skill.Interpret -> interpret(skill, question)
             Skill.Morning -> morning(question)
             Skill.SetupCheck -> Check.spoken(app.check.run(quick = aloud))
             is Skill.Light -> app.lights.run(skill)
@@ -88,6 +97,7 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         // What Spotify has or plays stays between the phone and the user: Spotify doesn't allow it to be passed to an AI.
         if (skill is Skill.Play || skill is Skill.Music || skill == Skill.Song && app.music.spotify.connected) app.did(question, "The phone's music app dealt with it.")
         // The same goes for what is in their email and calendar: this chat can look things up on the web, and what a stranger wrote shouldn't get in here.
+        else if (skill is Skill.Chats) { apart = true; app.did(question, "The phone read that from WhatsApp.") } // what others write stays out of the main chat as well
         else if (apart) app.did(question, "Their connected apps answered that, in another chat.")
         else if (skill is Skill.Light || skill is Skill.Slides || skill is Skill.Stocktake) app.did(question, text)
         else if (skill is Skill.Timer || skill is Skill.Navigate || skill is Skill.Video || skill in listOf(Skill.CancelTimers, Skill.Song, Skill.StopNavigating)) app.did(question, text)
@@ -152,6 +162,25 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
     /** "Put the notes in a Google Doc": the apps have a chat of their own, which can't see them otherwise. */
     private suspend fun theNotes(question: String): String = app.notes.newest?.takeIf { NOTES.containsMatchIn(question) }?.let { NoteWords.forApps(it, app.notes.text(it)) }.orEmpty()
 
+    /** The call that's going on ends, and one that only translates takes its place. */
+    private fun interpret(s: Skill.Interpret, question: String): String {
+        if (s.how == null) return if (app.interpreting.value == null) "Live translation isn't on." else { CallService.interpret(app, null); "Live translation is off." }
+        val i = InterpretWords.start(question, InterpretWords.mine(settings.language.value)) ?: s.how
+        if (!aloud) return CallService.interpret(app, i) ?: "Translating between ${i.theirs.ifEmpty { "whatever they speak" }} and ${i.mine}. Say \"stop translating\" when you're done."
+        endThen { CallService.interpret(app, i)?.let(CallService::say) }
+        return "Translating between ${i.theirs.ifEmpty { "whatever they speak" }} and ${i.mine}. Say stop translating when you're done."
+    }
+
+    private fun chats(s: Skill.Chats): String {
+        if (!WhatsApp.canRead(app)) return "I can't get into WhatsApp yet. In the app, go to Devices and tap Allow WhatsApp."
+        return when (s.act) {
+            ChatAct.Read -> app.whatsapp.read()
+            ChatAct.From -> app.whatsapp.from(s.who) ?: "Nothing from ${s.who.split(" ").joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }} on WhatsApp lately."
+            ChatAct.Aloud -> { if (settings.aloud.value == Aloud.Off) settings.setAloud(Aloud.People); "Okay, I'll read new WhatsApp messages to you as they come, while you wear your glasses." }
+            ChatAct.Quiet -> { settings.setAloud(Aloud.Off); "Okay, I'll only read them when you ask." }
+        }
+    }
+
     /** Kish hangs up once it has said so: nobody should be talking to an assistant while someone else speaks. */
     private fun notes(s: Skill.Notes): String = when (s.act) {
         NoteAct.Start -> {
@@ -161,7 +190,7 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         }
         NoteAct.Finish -> CallService.finishNotes(app)
         NoteAct.Still -> app.notes.now.value?.let { "Yes, since ${it.whenItWas().substringAfter(", ")}." } ?: "No, I'm not making notes."
-        NoteAct.Read, NoteAct.Asked -> app.notes.last()
+        NoteAct.Read, NoteAct.Asked, NoteAct.Photo -> app.notes.last()
     }
 
     private suspend fun stock(s: Skill.Stocktake, question: String): String = when (s.act) {

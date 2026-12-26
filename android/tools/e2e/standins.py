@@ -78,6 +78,7 @@ def answer(q):
     if "send a text message" in q or "Rewrite this text" in q: return '{"to": "Amma", "text": "I will be late."}'
     if "They want music" in q: return "PLAY: Kesariya - Pritam | Naatu Naatu - Rahul Sipligunj"
     if "Stocktake. Count" in q: return 'Sure: {"items": [{"what": "Cable ties 200 mm", "count": 12, "code": "CT-200"}], "unsure": ""}'
+    if "took this photo for their notes" in q: return "A whiteboard: aisle 4, 120 boxes."
     if "These are notes of a conversation" in q: return 'Here: {"title": "Friday stocktake", "summary": "The stocktake is on Friday at nine.", "tasks": ["Count aisle four by Thursday"], "facts": ["Friday, 9 am"], "unclear": ""}'
     if "Their morning brief, spoken" in q: return "Good morning! 24 degrees and sunny."
     if "anything new from Dana" in q: return "APPS"

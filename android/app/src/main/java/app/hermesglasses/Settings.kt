@@ -78,6 +78,11 @@ class Settings(context: Context, private val secure: Store) {
         get() = prefs.getInt("watchVersion", 0)
         set(v) { prefs.edit().putInt("watchVersion", v).apply() }
 
+    private val _aloud = MutableStateFlow(read("aloud", Aloud.People))
+    /** Whose WhatsApp messages are read out as they arrive. */
+    val aloud: StateFlow<Aloud> = _aloud
+    fun setAloud(a: Aloud) { _aloud.value = a; prefs.edit().putString("aloud", a.name).apply() }
+
     fun setWatch(on: Boolean) { _watch.value = on; prefs.edit().putBoolean("watch", on).apply() }
     fun setWatchSeen() { if (!_watchSeen.value) { _watchSeen.value = true; prefs.edit().putBoolean("watchSeen", true).apply() } }
     fun setModel(m: String) { _model.value = m; prefs.edit().putString("model", m).apply() }

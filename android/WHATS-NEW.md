@@ -1,3 +1,6 @@
+- WhatsApp: Kish reads new messages in your ear and answers after your yes. Tap Allow WhatsApp in Devices once. Then say "read my WhatsApp", "what did Priya say?" or "tell her I'm on my way"
+- Photos in your notes: say "take this photo" while Kish makes notes. It goes in exactly where you said it, with what's written on it. Document makes a Word file with the photos, for Google Docs or email
+- Live translation: say "live translate" and the language. You hear them in your language while they talk, and the phone says your answer out loud in theirs. Also on the watch and on the Modes page
 - "Make notes": say it when someone starts talking, and "finish the notes" when they're done. Kish listens through your glasses, without the camera. Hermes writes down what was said and sums it up, with your to-dos and dates. Also on the watch, and with the phone's own microphone: "make notes with my phone"
 - "Read me the notes", "what did my boss say?" or "put the notes in a Google Doc". All of them are on the Memory page, with every word, and the sound for a week
 - Tell people that you're making notes: the glasses show no light for it, because the camera stays off

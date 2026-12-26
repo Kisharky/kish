@@ -34,7 +34,7 @@ async def session(request):
     n = calls
     notes = json.dumps(body.get("history", []))
     pc = RTCPeerConnection(RTCConfiguration(iceServers=[]))
-    pc.addTrack(AudioStreamTrack())
+    pc.addTrack(Tone() if n == 5 and not watch else AudioStreamTrack())
     pc.on("track", lambda t: asyncio.ensure_future(hear(t)))
     pc.on("connectionstatechange", lambda: print(f"call {n}: {pc.connectionState}", flush=True))
 
@@ -42,7 +42,7 @@ async def session(request):
     def on_channel(ch):
         replies = asyncio.Queue()
         ch.on("message", lambda m: replies.put_nowait(json.loads(m)))
-        asyncio.ensure_future(((wrist if n == 1 else held if n == 2 else noise) if watch else first if n == 1 else second if n == 2 else third if n == 3 else fourth)(ch, replies, notes))
+        asyncio.ensure_future(((wrist if n == 1 else held if n == 2 else noise) if watch else {1: first, 2: second, 3: third, 4: before_translating, 5: translating}.get(n, fourth))(ch, replies, notes))
 
     await pc.setRemoteDescription(RTCSessionDescription(body["sdp"], "offer"))
     await pc.setLocalDescription(await pc.createAnswer())
@@ -128,6 +128,43 @@ async def third(ch, replies, notes):
     except Exception as e:
         check("third call", False, repr(e)); finished.set()
 
+class Tone(AudioStreamTrack):
+    """The interpreter's voice: a second of sound, a second of silence."""
+    async def recv(self):
+        f = await super().recv(); t = f.pts / f.sample_rate
+        if int(t) % 2 == 0:
+            import math, struct
+            f.planes[0].update(struct.pack(f"<{f.samples}h", *(int(6000 * math.sin(2 * math.pi * 300 * (t + i / f.sample_rate))) for i in range(f.samples))))
+        return f
+
+async def before_translating(ch, replies, notes):
+    try:
+        await asyncio.sleep(2)
+        r = await ask(ch, replies, 1, "Live translate Spanish"); check("live translation is announced", r.startswith("Translating between Spanish and English"), r)
+        await asyncio.sleep(40)
+        if calls < 5: check("the interpreter's call opens", False); open(out, "a").write("TRANSLATED\n")
+    except Exception as e:
+        check("the call before translating", False, repr(e)); open(out, "a").write("TRANSLATED\n")
+
+async def translating(ch, replies, notes):
+    try:
+        check("the interpreter only translates", "LIVE INTERPRETER" in notes and "Spanish" in notes and "smart glasses" not in notes and "same conversation" not in notes)
+        before = len(asked); await asyncio.sleep(3)
+        heard(ch, "¿Dónde está la estación?"); ch.send(json.dumps({"type": "output_transcript.added", "item": {"text": "Where is "}})); await asyncio.sleep(.4)
+        ch.send(json.dumps({"type": "output_transcript.added", "item": {"text": "the station?"}})); await asyncio.sleep(3)
+        heard(ch, "Stop"); await asyncio.sleep(.3); heard(ch, " is over there, next to the bank"); ch.send(json.dumps({"type": "delegation.created", "item": {"type": "delegation", "target": "client", "id": "dt"}}))
+        m = await asyncio.wait_for(replies.get(), 10); check("nothing is handed over while translating", m.get("delegation_item_id") == "dt" and m.get("channel") == "commentary" and len(asked) == before, json.dumps(m)[:200])
+        await asyncio.sleep(4); check("ordinary words don't stop it", "call-5" not in released)
+        open(out, "a").write("SUBTITLES\n"); await asyncio.sleep(6)
+        heard(ch, "Okay, stop translating.")
+        for _ in range(20):
+            await asyncio.sleep(1)
+            if "call-5" in released: break
+        check("stop translating ends it", "call-5" in released, str(released))
+    except Exception as e:
+        check("live translation", False, repr(e))
+    open(out, "a").write("TRANSLATED\n")
+
 async def fourth(ch, replies, notes):
     """Music and a call can't share the glasses: the song starts once the call is over."""
     try:
@@ -137,7 +174,7 @@ async def fourth(ch, replies, notes):
             await asyncio.sleep(1)
             if any(p == "/v1/me/player/play" for _, p, _ in spotify): break
         played = [q for _, p, q in spotify if p == "/v1/me/player/play"]
-        check("plays it on the phone after the call", played == ["phone spotify:album:b spotify:track:k"] and 0 < when.get("call-4", 0) < when.get("play", 0), f"{played} {when}")
+        check("plays it on the phone after the call", played == ["phone spotify:album:b spotify:track:k"] and 0 < when.get(f"call-{calls}", 0) < when.get("play", 0), f"{played} {when}")
     except Exception as e:
         check("music call", False, repr(e))
     finished.set()

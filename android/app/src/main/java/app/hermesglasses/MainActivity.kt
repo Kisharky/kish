@@ -38,7 +38,7 @@ class Actions(
     val talk: () -> Unit, val hangUp: () -> Unit, val wake: (Boolean) -> Unit,
     val signIn: (String) -> Unit, val cancelSignIn: () -> Unit, val signOut: () -> Unit,
     val connectGlasses: () -> Unit, val allowCamera: () -> Unit, val updateGlasses: () -> Unit,
-    val allowPeople: () -> Unit, val allowOpening: () -> Unit, val allowReading: () -> Unit, val allowBackground: () -> Unit, val relisten: () -> Unit, val watch: (Boolean) -> Unit, val allowUpdates: () -> Unit,
+    val allowPeople: () -> Unit, val allowOpening: () -> Unit, val allowReading: () -> Unit, val allowWhatsApp: () -> Unit, val allowBackground: () -> Unit, val relisten: () -> Unit, val watch: (Boolean) -> Unit, val allowUpdates: () -> Unit,
     val journal: (Boolean) -> Unit, val allowMic: () -> Unit,
 )
 
@@ -112,10 +112,8 @@ class MainActivity : ComponentActivity() {
                 safely { askPeople.launch(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.SEND_SMS)) }
             },
             allowOpening = { safely { startActivity(Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) } },
-            allowReading = {
-                val one = Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(AndroidSettings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, Directions.reader(this).flattenToString())
-                runCatching { startActivity(one) }.onFailure { safely { startActivity(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } }
-            },
+            allowReading = { allowNotifications(Directions.reader(this)) },
+            allowWhatsApp = { allowNotifications(WhatsApp.reader(this)) },
             allowBackground = {
                 // One question with Allow; the long list of apps only where that doesn't open.
                 runCatching { startActivity(Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }
@@ -157,6 +155,11 @@ class MainActivity : ComponentActivity() {
         if (intent.getStringExtra("open") == "notes") tab = Tab.Memory
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) forTests(intent)
         safely { Wearables.handleIntent(intent) { } }
+    }
+
+    private fun allowNotifications(reader: android.content.ComponentName) {
+        val one = Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(AndroidSettings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, reader.flattenToString())
+        runCatching { startActivity(one) }.onFailure { safely { startActivity(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } }
     }
 
     /** Test builds only: a pretend sign-in, so an emulator can try the screens and a call. See tools/e2e/emulator.sh. */

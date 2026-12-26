@@ -12,6 +12,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/** An ordinary text, an answer in a WhatsApp chat, or a new WhatsApp message that the user sends off in WhatsApp itself. */
+enum class By { Sms, Chat, WhatsApp }
+
 /** What Kish is waiting for a yes to. */
 sealed class Pending(val aloud: Boolean) {
     val at = System.currentTimeMillis()
@@ -19,7 +22,8 @@ sealed class Pending(val aloud: Boolean) {
     /** A button on the watch shows exactly what it does, so it stays valid longer than a spoken yes. */
     open val isOpen get() = System.currentTimeMillis() - at < 10 * 60_000
 
-    class Text(val to: Person, val words: String, aloud: Boolean) : Pending(aloud)
+    /** [by]: how it goes out. For a WhatsApp chat, [to] has the chat's key instead of a number. */
+    class Text(val to: Person, val words: String, aloud: Boolean, val by: By = By.Sms) : Pending(aloud)
     class Call(val to: Person, aloud: Boolean) : Pending(aloud)
     class Choose(val people: List<Person>, val then: suspend (Person) -> String, aloud: Boolean) : Pending(aloud)
     /** Something in one of the user's apps. Hermes waits five minutes for the answer, and forgets it after that. */
@@ -62,12 +66,16 @@ class Jobs(private val app: GlassesApp, private val aloud: Boolean, private val 
 
     /** Rewrites a text that is waiting, and asks again. */
     suspend fun change(p: Pending.Text, said: String): String =
-        readBack(p.to, draft("Rewrite this text message to ${p.to.name}: \"${p.words}\". The change they want: \"$said\"").second)
+        readBack(p.to, by = p.by, words = draft("Rewrite this text message to ${p.to.name}: \"${p.words}\". The change they want: \"$said\"").second)
 
     suspend fun change(p: Pending.InApp, said: String): String { p.settled = true; pending = null; return app.apps.change(p, said) }
 
     private fun carryOut(p: Pending): String = when (p) {
-        is Pending.Text -> { phone.text(p.to.number, p.words); Diag.log("text sent"); "Sent to ${p.to.name}." }
+        is Pending.Text -> when (p.by) {
+            By.Sms -> { phone.text(p.to.number, p.words); Diag.log("text sent"); "Sent to ${p.to.name}." }
+            By.Chat -> if (app.whatsapp.send(p.to.number, p.words)) "Sent to ${p.to.name} on WhatsApp." else "WhatsApp didn't take that. Open the chat on your phone and send it there."
+            By.WhatsApp -> { endThen { if (!app.whatsapp.open(p.to.number, p.words)) CallService.say("WhatsApp didn't open.") }; "It's in WhatsApp${if (app.whatsapp.locked) ". Unlock your phone" else ""}, tap the arrow there to send it." }
+        }
         is Pending.Call -> { endThen { phone.call(p.to.number) }; "Calling ${p.to.name}." }
         is Pending.Choose, is Pending.InApp -> error("needs more than a yes")
     }
@@ -125,17 +133,33 @@ class Jobs(private val app: GlassesApp, private val aloud: Boolean, private val 
     // ---------- texts and calls ----------
 
     private suspend fun message(words: String): String {
-        if (Regex("whats ?app|ವಾಟ್ಸ").containsMatchIn(words.lowercase())) return "I can't send WhatsApp messages, only ordinary texts. Say text, and their name, if that's fine."
+        val chats = app.whatsapp
+        val named = WhatsAppWords.about(words)
+        // "Tell her yes" is for whoever was just read out.
+        val just = chats.current?.takeIf { WhatsAppWords.isAnswer(words) }
+        if (just != null) {
+            val text = WhatsAppWords.exact(words) ?: draft("The user answers a WhatsApp message from ${just.name}. Their words: \"$words\"").second
+            return if (text.isEmpty()) "What should I tell ${just.name}?" else readBack(Person(just.name, just.key), text, By.Chat)
+        }
+        if (named && !WhatsApp.canRead(app)) return "I can't get into WhatsApp yet. In the app, go to Devices and tap Allow WhatsApp."
+        val sms = Regex("\\b(?:text|sms)\\b").containsMatchIn(words.lowercase()) && !named
+        if (!sms && WhatsApp.canRead(app)) {
+            val (to, text) = draft("The user wants to send a message. Their words: \"$words\"")
+            if (to.isEmpty() || text.isEmpty()) return "Who is it for, and what should I say?"
+            chats.find(to)?.let { return readBack(Person(it.name, it.key), text, By.Chat) }
+            if (named) return if (!phone.canText) "${to.replaceFirstChar { it.uppercase() }} hasn't written on WhatsApp lately. To start a chat I need your contacts: go to Devices and allow calls and texts." else pick(to) { readBack(it, text, By.WhatsApp) }
+            if (phone.canText) return pick(to) { readBack(it, text) }
+        }
         if (!phone.canText) return "I can't send texts yet. In the app, go to Devices and allow calls and texts."
         val (to, text) = draft("The user wants to send a text message. Their words: \"$words\"")
         if (to.isEmpty() || text.isEmpty()) return "Who should I text, and what should I say?"
         return pick(to) { readBack(it, text) }
     }
 
-    private fun readBack(to: Person, words: String): String {
+    private fun readBack(to: Person, words: String, by: By = By.Sms): String {
         if (words.isBlank()) return "Sorry, I couldn't word that. Say it again?"
-        pending = Pending.Text(to, words, aloud)
-        return "To ${to.name}: \"$words\" Shall I send it?"
+        pending = Pending.Text(to, words, aloud, by)
+        return if (by == By.Sms) "To ${to.name}: \"$words\" Shall I send it?" else "WhatsApp to ${to.name}: \"$words\" Shall I send it?"
     }
 
     private suspend fun draft(request: String): Pair<String, String> {

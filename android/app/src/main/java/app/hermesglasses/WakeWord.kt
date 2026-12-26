@@ -20,7 +20,8 @@ import kotlin.concurrent.thread
  */
 class WakeWord(private val context: Context, private val phrase: WakePhrase, private val onGlasses: Boolean, private val source: Int,
     private val onReady: () -> Unit, private val onWake: () -> Unit, private val onError: (String) -> Unit,
-    /** Everything the microphone hears, for the notes the user asked for. */ private val onSound: (ByteArray, Int) -> Unit = { _, _ -> }) {
+    /** Everything the microphone hears, for the notes the user asked for. */ private val onSound: (ByteArray, Int) -> Unit = { _, _ -> },
+    /** While notes are made: "take this photo" works without the wake phrase. */ private val onPhoto: (() -> Unit)? = null) {
     private val stopped = AtomicBoolean(false)
     private var worker: Thread? = null
 
@@ -43,7 +44,7 @@ class WakeWord(private val context: Context, private val phrase: WakePhrase, pri
     @SuppressLint("MissingPermission") // the service only starts once the microphone is allowed
     private fun listen() {
         val model = model(context)
-        val recognizer = Recognizer(model, RATE.toFloat(), grammar(phrase)).apply { setWords(true) }
+        val recognizer = Recognizer(model, RATE.toFloat(), grammar(phrase, if (onPhoto != null) NoteWords.PHOTO else emptyList())).apply { setWords(true) }
         val size = maxOf(AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), CHUNK * 4)
         val mic = AudioRecord(source, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size)
         var woke = false
@@ -96,6 +97,7 @@ class WakeWord(private val context: Context, private val phrase: WakePhrase, pri
     private fun wakes(result: String): Boolean {
         val said = runCatching { JSONObject(result).optString("text") }.getOrDefault("").replace("[unk]", "").trim()
         if (said.isNotEmpty()) Mic.heard.value = said
+        if (onPhoto != null && NoteWords.isPhoto(result)) { onPhoto.invoke(); return false }
         return isWake(result, phrase.word, *phrase.also.toTypedArray())
     }
 
@@ -110,7 +112,7 @@ class WakeWord(private val context: Context, private val phrase: WakePhrase, pri
         @Volatile var testAudio: File? = null
         @Volatile private var loaded: Model? = null
 
-        fun grammar(phrase: WakePhrase) = ((listOf(phrase.word) + phrase.also + phrase.alike).flatMap { w -> CALLS.map { "$it $w" } + w } + "[unk]").joinToString(",", "[", "]") { "\"$it\"" }
+        fun grammar(phrase: WakePhrase, more: List<String> = emptyList()) = ((listOf(phrase.word) + phrase.also + phrase.alike).flatMap { w -> CALLS.map { "$it $w" } + w } + more + "[unk]").joinToString(",", "[", "]") { "\"$it\"" }
 
         /** True when a recognised sentence has the wake word right after a calling word, heard clearly enough. */
         fun isWake(result: String, vararg word: String): Boolean {

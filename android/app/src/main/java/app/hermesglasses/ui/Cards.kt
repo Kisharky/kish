@@ -4,9 +4,11 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,11 +25,13 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Power
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -47,21 +51,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.hermesglasses.Actions
+import app.hermesglasses.Aloud
 import app.hermesglasses.AppWords
 import app.hermesglasses.CallService
 import app.hermesglasses.Check
 import app.hermesglasses.Fix
 import app.hermesglasses.Found
 import app.hermesglasses.GlassesApp
+import app.hermesglasses.InterpretWords
+import app.hermesglasses.Interpreting
 import app.hermesglasses.Lamp
 import app.hermesglasses.Link
 import app.hermesglasses.MainActivity
 import app.hermesglasses.Mic
+import app.hermesglasses.NoteWords
+import app.hermesglasses.Shot
 import app.hermesglasses.Note as Talk // this package has a Note of its own
 import app.hermesglasses.Status
+import app.hermesglasses.WhatsApp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -153,6 +165,86 @@ internal fun AppsSection(app: GlassesApp, screen: MainActivity) {
             GhostPill("Connectors", { runCatching { screen.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://portal.nousresearch.com/connectors"))) } }, Modifier.weight(1f))
         }
         note?.let { Spacer(Modifier.height(8.dp)); Note(it) }
+    }
+}
+
+/** What is being said, large enough for the other person to read along. */
+@Composable
+internal fun InterpretBar(app: GlassesApp) {
+    val on by app.interpreting.collectAsState()
+    val lines by app.subtitles.collectAsState()
+    val i = on ?: return
+    GlowCard(Modifier.fillMaxWidth(), glow = Glows.Mint, from = GlowFrom.TopRight, strength = 0.7f, padding = 16.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconBadge(Icons.Outlined.Translate, bg = Color.Black.copy(alpha = 0.35f))
+            Column(Modifier.weight(1f)) {
+                Text("Translating", style = MaterialTheme.typography.titleMedium, color = Look.ink.onCard)
+                Text(i.label, style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
+            }
+            GhostPill("Stop", { CallService.interpret(app, null) })
+        }
+        lines.takeLast(2).forEach { l ->
+            Spacer(Modifier.height(10.dp))
+            Text(l.text.takeLast(260), style = if (l.mine) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge, color = if (l.mine) Look.ink.onCard2 else Look.ink.onCard)
+        }
+    }
+}
+
+/** Starting it with a tap. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+internal fun InterpretSection(app: GlassesApp, screen: MainActivity, act: Actions) {
+    val on by app.interpreting.collectAsState()
+    val language by app.settings.language.collectAsState()
+    var theirs by remember { mutableStateOf("") }
+    val mine = InterpretWords.mine(language)
+    SectionLabel("Live translation")
+    GlowCard(Modifier.fillMaxWidth(), glow = Glows.Mint, from = GlowFrom.BottomLeft, strength = if (on != null) 0.6f else 0.25f, padding = 16.dp) {
+        SettingRow(Icons.Outlined.Translate, "Talk with anyone", "They talk, and you hear it in $mine while they're talking. You answer, and the phone says it out loud in their language. Or say \"live translate\" and the language.")
+        Spacer(Modifier.height(12.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            (InterpretWords.COMMON - mine).forEach { l -> Chip(l.ifEmpty { "Any language" }, l == theirs, { theirs = l }) }
+        }
+        Spacer(Modifier.height(12.dp))
+        PillAction(if (on != null) "Stop translating" else "Start translating", {
+            if (on != null) CallService.interpret(app, null)
+            else if (screen.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) act.allowMic()
+            else CallService.interpret(app, Interpreting(mine, theirs))?.let { Status.problem.value = it }
+        }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Translate, light = on != null)
+    }
+}
+
+/** Reading and answering WhatsApp, through its notifications. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+internal fun WhatsAppSection(app: GlassesApp, screen: MainActivity, act: Actions) {
+    val on = remember(screen.version) { WhatsApp.canRead(screen) }
+    val aloud by app.settings.aloud.collectAsState()
+    SectionLabel("WhatsApp")
+    GlowCard(Modifier.fillMaxWidth(), glow = Glows.Mint, from = GlowFrom.TopRight, strength = if (on) 0.55f else 0.25f) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(Icons.Outlined.Forum, bg = Color.Black.copy(alpha = 0.35f))
+            StatusPill(if (on) "Allowed" else "Not allowed", ok = on)
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("Messages in your ear", style = MaterialTheme.typography.titleLarge, color = Look.ink.onCard)
+        Text(if (on) "Say \"read my WhatsApp\", \"what did Priya say?\" or \"tell her I'm on my way\". You hear the answer first, and it goes only after your yes."
+            else "Kish reads your WhatsApp messages from the phone's notifications, and answers after your yes. Android can't limit that to one app, so Kish drops everything that isn't WhatsApp unread.",
+            style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
+        Spacer(Modifier.height(14.dp))
+        if (!on) {
+            PillAction("Allow WhatsApp", act.allowWhatsApp, Modifier.fillMaxWidth(), light = true)
+            Spacer(Modifier.height(8.dp))
+            Note("If the switch is grey, open Kish in the phone's app settings, tap the three dots and allow restricted settings.")
+        } else {
+            Text("Read new ones out by itself", style = MaterialTheme.typography.titleMedium, color = Look.ink.onCard)
+            Spacer(Modifier.height(8.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Aloud.entries.forEach { a -> Chip(a.label, a == aloud, { app.settings.setAloud(a) }) }
+            }
+            Spacer(Modifier.height(8.dp))
+            Note("Only in your glasses, never from the phone's speaker, and not while the phone is on Do not disturb. Messages stay in the phone's memory for reading and aren't saved.")
+        }
     }
 }
 
@@ -260,8 +352,9 @@ internal fun NotesBar(app: GlassesApp, screen: MainActivity, act: Actions) {
             IconBadge(Icons.Outlined.EditNote, bg = Color.Black.copy(alpha = 0.35f))
             Column(Modifier.weight(1f)) {
                 Text("Making notes", style = MaterialTheme.typography.titleMedium, color = Look.ink.onCard)
-                Text("${noteTime(n)}, ${if (mic == Mic.Of.Glasses) "through your glasses" else "through the phone"}", style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
+                Text("${noteTime(n)}, ${if (mic == Mic.Of.Glasses) "through your glasses" else "through the phone"}${if (n.shots.isEmpty()) "" else ", ${n.shots.size} ${if (n.shots.size == 1) "photo" else "photos"}"}", style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
             }
+            GhostPill("Photo", { CallService.addPhoto(app) })
             GhostPill("Finish", { notesButton(app, screen, act) })
         }
     }
@@ -276,8 +369,8 @@ internal fun NotesSection(app: GlassesApp, screen: MainActivity, act: Actions) {
     var more by remember { mutableStateOf(false) }
     SectionLabel("Notes" + if (all.isEmpty()) "" else " · ${all.size}")
     GlowCard(Modifier.fillMaxWidth(), glow = Glows.Mint, from = GlowFrom.TopRight, strength = if (on != null) 0.6f else 0.25f, padding = 16.dp) {
-        SettingRow(Icons.Outlined.EditNote, on?.let { "Making notes, ${noteTime(it)}" } ?: "Notes of what people say", "Say \"make notes\", and \"finish the notes\" when it's over. Hermes writes down what was said, with your to-dos on top. " +
-            "Your glasses show no light for this, because the camera stays off, so tell people you're doing it.")
+        SettingRow(Icons.Outlined.EditNote, on?.let { "Making notes, ${noteTime(it)}" } ?: "Notes of what people say", "Say \"make notes\", and \"finish the notes\" when it's over. Hermes writes down what was said, with your to-dos on top. In between, \"take this photo\" puts a photo in the right place. " +
+            "Your glasses only light up for a photo, not while they listen, so tell people you're doing it.")
         Spacer(Modifier.height(12.dp))
         PillAction(if (on != null) "Finish the notes" else "Make notes", { notesButton(app, screen, act) }, Modifier.fillMaxWidth(), icon = if (on != null) Icons.Outlined.Check else Icons.Outlined.EditNote, light = on != null)
         all.take(if (more) 200 else 5).forEach { n ->
@@ -311,16 +404,40 @@ private fun NoteRow(app: GlassesApp, screen: MainActivity, n: Talk, open: Boolea
         if (n.tasks.isNotEmpty()) Points("For you", n.tasks)
         if (n.facts.isNotEmpty()) Points("Worth keeping", n.facts)
         if (n.unclear.isNotEmpty()) Note(n.unclear)
-        text?.let { SelectionContainer { Text(it.ifEmpty { "Nothing was written down." }, style = MaterialTheme.typography.bodyMedium, color = Look.ink.onCard2) } }
+        // Every word has the photos where they were taken; until that's opened, they're here.
+        if (text == null) n.shots.forEach { s -> NotePhoto(app, n, s) }
+        else text?.let { all ->
+            if (all.isEmpty()) Note("Nothing was written down.")
+            NoteWords.parts(all).forEach { p ->
+                when (p) {
+                    is NoteWords.Part.Words -> SelectionContainer { Text(p.text, style = MaterialTheme.typography.bodyMedium, color = Look.ink.onCard2) }
+                    is NoteWords.Part.Photo -> n.shots.firstOrNull { it.n == p.n }?.let { NotePhoto(app, n, it) }
+                }
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (n.state == Talk.State.Done) GhostPill(if (text == null) "Every word" else "Less", { if (text != null) text = null else scope.launch { text = app.notes.text(n) } }, Modifier.weight(1f))
             if (remember(n.id, n.state, playing) { app.notes.sound(n).isNotEmpty() }) GhostPill(if (playing == n.id) "Stop" else "Listen", { if (playing == n.id) app.notes.stopPlaying() else app.notes.play(n) }, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (n.state == Talk.State.Done) GhostPill("Document", { scope.launch { runCatching { screen.startActivity(app.notes.document(n)) } } }, Modifier.weight(1f))
             if (n.state == Talk.State.Done) GhostPill("Share", { scope.launch { runCatching { screen.startActivity(app.notes.sharing(n)) } } }, Modifier.weight(1f), icon = Icons.Outlined.Share)
-            SurePill("Delete", { app.notes.delete(n) }, Modifier.weight(1f))
         }
+        SurePill("Delete", { app.notes.delete(n) }, Modifier.fillMaxWidth())
+        if (n.shots.isNotEmpty()) Note("Document makes a Word file with the photos in it. Pick Drive to open it in Google Docs.")
         Note("The sound is kept for a week, in case you want to hear something again. The notes stay until you delete them.")
+    }
+}
+
+@Composable
+private fun NotePhoto(app: GlassesApp, n: Talk, s: Shot) {
+    var seen by remember(n.id, s.n) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(n.id, s.n) {
+        seen = app.notes.picture(n, s.n)?.let { b -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap() }.getOrNull() } }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        seen?.let { Image(it, contentDescription = "Photo ${s.n}", modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.FillWidth) }
+        Text(if (s.says.isEmpty()) "Photo ${s.n}" else "Photo ${s.n}: ${s.says}", style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
     }
 }
 

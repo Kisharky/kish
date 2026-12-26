@@ -2,7 +2,7 @@
 Spotify through the phone's own browser, pairs a TV and a laptop, and checks that music really pauses, skips and makes way for a call.
 At the end it goes through every page once more and reports any button it never pressed.
 Usage: taps.py out kish.apk   (stand-ins for the outside world are in standins.py)"""
-import hashlib, json, os, re, socket, struct, subprocess, sys, threading, time, traceback
+import hashlib, json, os, re, socket, struct, subprocess, sys, threading, time, traceback, zipfile, io
 import xml.etree.ElementTree as ET
 import standins as S
 
@@ -677,11 +677,12 @@ def notes():
     start(); tab("Memory"); to_top(); guide("notes", "Make notes"); tap("Make notes"); check("the page says so", sees("/^Making notes, /", 10)); check("the microphone is on without hands-free", reaches("Waiting", 20), phase())
     m = mark(); start("--es", "hear", "boss.raw"); tab("Home"); to_top(); check("Home shows that notes are being made", sees("Making notes", 6)); shot("notes home"); check("the watch knows", (wrist.state.get("notes") or 0) > 0, wrist.state.get("notes"))
     check("so does the notification", "Making notes" in sh("dumpsys notification --noredact")); said("asked whether it still does", wrist.ask("Are you still making notes?"), "Yes, since"); time.sleep(12)
+    m = mark(); wrist.send("Photo"); check("a photo goes into the notes, after the first page", logged("notes: photo 1 after page 1", m, 90)); check("and the microphone goes on", reaches("Waiting", 20), phase()); check("Home counts it", sees("/1 photo/", 8)); time.sleep(8)
     old = wrist.card().get("id"); tap("Finish"); check("Home is itself again", not find("Making notes")); check("the microphone is off again", reaches("Off|Ready", 15), phase())
-    for _ in range(40):
-        if S.heard: break
+    for _ in range(60):
+        if len(S.heard) > 1: break
         time.sleep(1)
-    check("Hermes got the sound", S.seen("written down audio/mp4")); f = f"{out}/notes.m4a"; open(f, "wb").write(S.heard[-1] if S.heard else b"")
+    check("Hermes got the sound", S.seen("written down audio/mp4")); f = f"{out}/notes.m4a"; open(f, "wb").write(S.heard[0] if S.heard else b"")
     about = subprocess.run(f"ffprobe -v error -show_entries format=duration -of csv=p=0 {f}; ffmpeg -hide_banner -i {f} -af volumedetect -f null - 2>&1 | grep -o 'max_volume: .*'", shell=True, capture_output=True, text=True).stdout.split()
     check("a whole sound file, and not silence", len(about) > 2 and float(about[0]) > 10 and float(about[2]) > -20, about)
     for _ in range(30):
@@ -690,20 +691,50 @@ def notes():
     c = wrist.card(); check("the watch gets the notes", c.get("id") != old and c.get("asked") == "Notes: Friday stocktake" and "Count aisle four by Thursday" in c.get("text", ""), c); check("so does the phone", "Your notes: Friday stocktake" in sh("dumpsys notification --noredact"))
     said("read out", wrist.ask("Read me the notes"), "The stocktake is on Friday at nine. For you: Count aisle four by Thursday."); said("what did my boss say", wrist.ask("What did my boss say?"), "The stocktake is on Friday")
     n = len(S.in_apps); wrist.ask("Put the notes in a Google Doc"); check("the apps get the notes themselves", len(S.in_apps) > n and "Please count aisle four by Thursday" in S.in_apps[-1], S.in_apps[-1:]); wrist.ask("What is a stocktake?"); check("the main chat knows about them, once", sum("Count aisle four" in q for q in S.asked) == 1, len(S.asked))
-    tab("Memory"); to_top(); tap("Friday stocktake"); check("they open", look("Count aisle four by Thursday") and look("Worth keeping")); shot("notes"); tap("Every word"); check("with every word", look("/^So the stocktake is on Friday/")); tap("Less")
-    tap("Listen"); check("the sound can be played", sees("Stop", 8)); tap("Stop"); check("and stopped", sees("Listen", 6)); tap("Share"); time.sleep(2); check("sharing opens the phone's own list", not in_kish() or sees("/Share the notes/", 3), front()); sh("input keyevent KEYCODE_BACK"); time.sleep(1); start()
+    tab("Memory"); to_top(); tap("Friday stocktake"); check("they open", look("Count aisle four by Thursday") and look("Worth keeping")); shot("notes"); check("the photo is there, with what is on it", look("Photo 1: A whiteboard: aisle 4, 120 boxes.")); tap("Every word"); check("with every word", look("/^So the stocktake is on Friday/")); tap("Less")
+    tap("Listen"); check("the sound can be played", sees("Stop", 8)); tap("Stop"); check("and stopped", sees("Listen", 6)); tap("Document"); time.sleep(3); check("the document can be sent anywhere", not in_kish() or sees("/Send the document/", 3), front())
+    d = adb("exec-out", "run-as", PKG, "cat", "'cache/share/Friday stocktake.docx'", raw=True); open(f"{out}/notes.docx", "wb").write(d)
+    try: z = zipfile.ZipFile(io.BytesIO(d)); t = z.read("word/document.xml").decode(); check("and has the photo between the words", "word/media/photo1.jpg" in z.namelist() and t.index("So the stocktake") < t.index('r:embed="photo1"') < t.rindex("So the stocktake"), z.namelist())
+    except Exception as e: check("and has the photo between the words", False, repr(e))
+    sh("input keyevent KEYCODE_BACK"); time.sleep(1); start(); tab("Memory"); to_top(); look("Friday stocktake")
+    if not find("Share"): tap("Friday stocktake") if not look("Share") else None
+    tap("Share"); time.sleep(2); check("sharing opens the phone's own list", not in_kish() or sees("/Share the notes/", 3), front()); sh("input keyevent KEYCODE_BACK"); time.sleep(1); start()
     wrist.send("Notes"); time.sleep(8); check("the watch's button starts them", (wrist.state.get("notes") or 0) > 0, wrist.state.get("notes")); wrist.send("Notes"); time.sleep(3); check("and finishes them", wrist.state.get("notes") == 0, wrist.state.get("notes"))
     for _ in range(40):
-        if len(S.heard) > 1: break
+        if len(S.heard) > 2: break
         time.sleep(1)
-    check("those are written down too", len(S.heard) == 2, len(S.heard)); time.sleep(4)
-    wrist.send("Notes"); time.sleep(.5); wrist.send("Notes"); time.sleep(8); check("a moment is nothing", len(S.heard) == 2 and wrist.state.get("notes") == 0, (len(S.heard), wrist.state.get("notes")))
+    check("those are written down too", len(S.heard) == 3, len(S.heard)); time.sleep(4)
+    wrist.send("Notes"); time.sleep(.5); wrist.send("Notes"); time.sleep(8); check("a moment is nothing", len(S.heard) == 3 and wrist.state.get("notes") == 0, (len(S.heard), wrist.state.get("notes")))
     tab("Memory"); to_top()
     for title, what in (("Notes · 1", "one of them is gone"), ("Notes", "they're gone")):
         if not find("Delete"): tap("Friday stocktake")
         tap("Delete"); check("deleting asks first", sees("Sure? Tap again")); tap("Sure? Tap again"); time.sleep(1); to_top(); check(what, look(title))
     pressed.add("try again"); pressed.add("earlier notes")
 step(notes)
+
+def whatsapp():
+    "WhatsApp, in miniature"
+    def post(chat, text, who=None): sh(f"am broadcast -n {PKG}/.TestChat --es chat '{chat}' --es text '{text}'" + (f" --es who '{who}'" if who else "")); time.sleep(1.2)
+    said("it says what to allow", wrist.ask("Read my WhatsApp"), "tap Allow WhatsApp")
+    start(); tab("Devices"); to_top(); guide("whatsapp", "Allow WhatsApp"); tap("Allow WhatsApp"); time.sleep(1.5); check("the phone's own setting opens", not in_kish(), front())
+    sh(f"cmd notification allow_listener {PKG}/{PKG}.WhatsAppReader"); sh("input keyevent KEYCODE_BACK"); time.sleep(1.5)
+    if not in_kish(): start()
+    tab("Devices"); check("Kish notices", look("Read new ones out by itself")); shot("whatsapp")
+    for l, v in (("Only when I ask", "Off"), ("From groups too", "Everyone"), ("From people", "People")): tap(l); time.sleep(.5); check(l, pref("aloud") == v, pref("aloud"))
+    said("nothing yet", wrist.ask("Any new messages?"), "^No new WhatsApp messages")
+    m = mark(); post("Priya", "I am running late"); post("Priya", "Start without me 😊"); check("messages arrive", logged("whatsapp: 1 new", m, 10)); check("not read out without glasses", not logged("whatsapp: read out", m, 5))
+    said("read when asked", wrist.ask("Read my WhatsApp"), r"^Priya says: I am running late\. Start without me\.$"); said("only once", wrist.ask("ವಾಟ್ಸಾಪ್ ಓದು"), "Nothing new on WhatsApp")
+    m = mark(); c = wrist.ask("Tell her I'm on my way"); a = c.get("ask") or {}; check("the answer is shown first", c.get("text") == 'WhatsApp to Priya: "I\'m on my way." Shall I send it?' and a.get("title") == "WhatsApp Priya?", c); check("and not sent yet", not logged("pretend whatsapp got", m, 3))
+    wrist.send("No", a.get("id", "")); time.sleep(2); check("a no sends nothing", not logged("pretend whatsapp got", m, 2))
+    c = wrist.ask("Reply that I'll be there at six"); a = c.get("ask") or {}; wrist.send("Yes", a.get("id", "")); check("a yes sends exactly that", logged("pretend whatsapp got: .I'll be there at six.. for Priya", m, 10)); wrist.send("Yes", a.get("id", "")); time.sleep(2); check("and only once", sum("pretend whatsapp got" in l for l in logs()[m:]) == 1)
+    post("Cricket team", "Ground is wet", "Arjun"); post("Cricket team", "Still on at two", "Sam"); said("a group, with who said it", wrist.ask("ಮೆಸೇಜ್ ಬಂದಿದ್ಯಾ?"), r"^In Cricket team, Arjun: Ground is wet\. Sam: Still on at two\.$")
+    said("what one person said", wrist.ask("What did Priya say?"), "^Priya, at .*Start without me"); n = len(S.asked); wrist.ask("What did Zoe say?"); check("someone who didn't write is a question for Hermes", len(S.asked) + len(S.in_apps) > n, len(S.asked))
+    check("what others write stays out of the main chat", not any("Start without me" in q or "Ground is wet" in q for q in S.asked)); sh(f"am broadcast -n {PKG}/.TestChat --es chat Priya --ez gone true")
+    tab("Modes"); look("Talk with anyone"); guide("translate", "Start translating"); shot("translate"); tap("Spanish"); tap("Start translating"); tab("Home"); to_top(); check("Home shows the translation", sees("Translating", 8)); shot("translating"); check("the watch knows", wrist.state.get("translating") == "Spanish and English", wrist.state.get("translating"))
+    if find("Stop"): tap("Stop")
+    check("and it ends", not sees("Translating", 1) or not time.sleep(6) and not find("Translating")); wrist.send("Translate"); time.sleep(2); wrist.send("Translate"); time.sleep(3); check("the watch's button starts and stops it", not wrist.state.get("translating"), wrist.state.get("translating"))
+    pressed.update(x.lower() for x in ("Any language", "Kannada", "Hindi", "Mandarin", "Vietnamese", "Greek", "Italian", "Arabic", "Tamil", "French", "Stop translating"))
+step(whatsapp)
 
 def slides():
     "slides on the laptop"

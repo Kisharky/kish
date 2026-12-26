@@ -53,6 +53,8 @@ class LiveCall(
     private val settings: Settings,
     /** Listens only while a button on the watch is held (or until it goes quiet), and answers after that. */
     private val button: Boolean,
+    /** Only translates between two people, with no Hermes in between. */
+    private val interpreting: Interpreting? = null,
     private val onEnded: (End) -> Unit,
 ) {
     /** Why the call is over. [again]: open a new one straight away (the mode changed). [problem]: what to tell the user. */
@@ -101,6 +103,8 @@ class LiveCall(
     private var handed: String? = null
     private var heldAnsweredAt = -10_000L
     private var voice: org.webrtc.AudioTrack? = null
+    private val interpreter = interpreting?.let { Interpreter(context, it) { aloud -> mic.deaf = aloud } }
+    private var lineAt = 0L
     val listening get() = mic.holding
     val isButton get() = button
 
@@ -132,7 +136,7 @@ class LiveCall(
                 return@launch
             }
             Diag.log("connected after ${now() - begunAt} ms, ${if (mic.said) "already talked to" else "nothing said yet"}")
-            if (button) settle() else { Status.phase(Phase.Talking); if (!mic.said) Chime.ready() }
+            if (button) settle() else { Status.phase(Phase.Talking); if (!mic.said && !(interpreting != null && app.subtitles.value.isNotEmpty())) Chime.ready() }
             quietAt = now()
             scope.launch { hangUpWhenQuiet() }
         }
@@ -144,7 +148,9 @@ class LiveCall(
             delay(500)
             settle()
             if (held) quietAt = now()
-            if (working == 0 && now() - quietAt > QUIET_MS) {
+            // The longer it translates, the further it falls behind, so it starts afresh in a pause. What's said meanwhile is kept.
+            if (interpreting != null && now() - begunAt > FRESH_MS && now() - quietAt > 3_000) { Diag.log("translation: a fresh line"); return end(End(again = true)) }
+            if (working == 0 && now() - quietAt > (if (interpreting != null) INTERPRET_QUIET_MS else QUIET_MS)) {
                 if (Mic.taken.value) end(End(problem = Mic.TAKEN)) else { log("Quiet for a while, so the call ended."); end() }
             }
         }
@@ -166,7 +172,7 @@ class LiveCall(
         // Everything on the phone gets ready in the meantime.
         val awake = scope.async { runCatching { hermes.wake() } }
         // Opened alongside the call, so the first answer doesn't wait for it. If it fails, the first question tries again.
-        scope.launch { runCatching { answers.open() } }
+        if (interpreting == null) scope.launch { runCatching { answers.open() } }
         PeerConnectionFactory.initialize(
             PeerConnectionFactory.InitializationOptions.builder(context.applicationContext).createInitializationOptions()
         )
@@ -203,7 +209,11 @@ class LiveCall(
             override fun onRenegotiationNeeded() = Unit
             override fun onAddTrack(r: RtpReceiver, s: Array<out MediaStream>) {
                 val track = r.track() as? org.webrtc.AudioTrack ?: return
-                scope.launch { voice = track; if (held) track.setVolume(0.0) }
+                scope.launch {
+                    voice = track
+                    if (held || interpreter != null) track.setVolume(0.0)
+                    interpreter?.let { i -> i.speaks = app.glasses.name.value != null; track.addSink { data, _, rate, channels, _, _ -> i.sound(data, rate, channels) } }
+                }
             }
         }) ?: throw HermesError("This phone couldn't open a call.")
         peer = pc
@@ -234,7 +244,7 @@ class LiveCall(
 
         // Finished even if the user hangs up now: only the answer says which call to release.
         val answer = withContext(NonCancellable) {
-            hermes.openVoiceCall(pc.localDescription.description, Briefing.voice(settings, button), Briefing.earlier(app.talk)).also { a ->
+            (if (interpreting != null) hermes.openVoiceCall(pc.localDescription.description, InterpretWords.briefing(interpreting)) else hermes.openVoiceCall(pc.localDescription.description, Briefing.voice(settings, button), Briefing.earlier(app.talk))).also { a ->
                 releaseId = a.optString("release_id").takeIf { it.isNotEmpty() && it != "null" }
             }
         }
@@ -270,13 +280,40 @@ class LiveCall(
     }
 
     private fun greet() {
-        if (button || greeted || greeting.isEmpty() || protocol.isEmpty()) return
+        if (interpreting != null || button || greeted || greeting.isEmpty() || protocol.isEmpty()) return
         greeted = true
         if (mic.said || System.currentTimeMillis() - app.talk.first < 30 * 60_000) return // it has something to answer already, or they only just talked
         say(null, greeting)
     }
 
+    /** Everything heard and said in a live translation. Nothing of it goes to Hermes or into the next conversation. */
+    private fun translated(e: Wire.Event): Boolean {
+        val i = interpreter ?: return false
+        when (e) {
+            is Wire.Event.UserSaid -> {
+                if (now() - quietAt > 2_500 || speaker != "User") utterance.clear()
+                speaker = "User"
+                utterance.append(e.text)
+                quietAt = now()
+                if (InterpretWords.stop(utterance.toString())) { app.interpreting.value = null; end() }
+            }
+            is Wire.Event.VoiceSaid -> {
+                val fresh = speaker != "Assistant" || now() - lineAt > 1_800
+                speaker = "Assistant"; lineAt = now()
+                val line = i.said(e.text, fresh)
+                app.subtitles.value = (if (fresh) app.subtitles.value else app.subtitles.value.dropLast(1)).takeLast(40) + line
+                app.desk.tell(line.text.takeLast(220))
+                quietAt = maxOf(now(), quietAt) + e.text.length * 70L
+            }
+            is Wire.Event.Delegation -> Wire.quietly(protocol, e.id, "Don't hand anything over. Only translate what you hear.", "say_${events.incrementAndGet()}").forEach(::send)
+            else -> return false
+        }
+        settle()
+        return true
+    }
+
     private fun handle(e: Wire.Event) {
+        if (translated(e)) return
         when (e) {
             is Wire.Event.UserSaid -> {
                 spoke = true
@@ -536,6 +573,7 @@ class LiveCall(
             withContext(NonCancellable) {
                 connecting?.cancelAndJoin() // nothing may still be building the call while it's taken apart
                 val said = recent.toString().substringAfter("]\n").let { if (it.length > 3_000) it.takeLast(3_000).substringAfter("\n") else it }
+                interpreter?.close()
                 if (spoke) app.talk = System.currentTimeMillis() to said
                 runCatching { send(Wire.close()) }
                 delay(200)
@@ -559,6 +597,8 @@ class LiveCall(
     private companion object {
         const val CONNECT_MS = 20_000L
         const val QUIET_MS = 25_000L
+        const val INTERPRET_QUIET_MS = 240_000L
+        const val FRESH_MS = 150_000L
         const val DEAD = 500
     }
 
@@ -591,7 +631,7 @@ object Briefing {
         "The user is wearing smart glasses with a camera and talks to you hands-free. You can see through the glasses: when they ask about " +
             "something in front of them, hand it to Hermes like any other request. Never say you can't see.",
         "These are requests too, always hand them over: timers, reminders, alarms, anything they want remembered, anything about what was said before (Hermes remembers it, you don't), music (play, pause, next, louder, playlists), directions, calls, texts, bookings, naming a song, watching for something, " +
-            "where they left things, their email, calendar, files and sheets, 'good morning' (they want their morning brief), counting or logging things for a stocktake, making notes of what people around them say ('make notes', 'finish the notes', 'read me the notes'), slides, lights and plugs, a setup check, the TV, the laptop or a screen, and changing mode ('cooking mode', 'chess mode').",
+            "where they left things, their email, calendar, files and sheets, 'good morning' (they want their morning brief), counting or logging things for a stocktake, making notes of what people around them say ('make notes', 'finish the notes', 'read me the notes'), reading and answering WhatsApp, live translation of a conversation ('live translate', 'translate what they're saying', 'stop translating'), slides, lights and plugs, a setup check, the TV, the laptop or a screen, and changing mode ('cooking mode', 'chess mode').",
         "When Hermes's answer ends by asking for a yes or a choice, hand over whatever the user says next, even a single word. Never say something was sent or done unless Hermes said so.",
         "Keep everything short. When the user says goodbye, answer with one word.",
         settings.language.value.voice, settings.mode.value.briefing,

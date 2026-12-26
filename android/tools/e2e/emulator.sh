@@ -88,6 +88,11 @@ open --es hear wake.raw
 for _ in $(seq 200); do grep -q "BYE\|DONE" "$out/results.txt" && break; sleep 1; done
 await Waiting 40
 open --es hear wake.raw
+for _ in $(seq 200); do grep -q "SUBTITLES\|TRANSLATED\|DONE" "$out/results.txt" && break; sleep 1; done
+adb shell uiautomator dump /sdcard/s.xml >/dev/null 2>&1; adb shell cat /sdcard/s.xml | grep -q "Where is the station?" && say "PASS subtitles on the phone" || { say "FAIL no subtitles"; ok=1; }; shot 7c-translating
+for _ in $(seq 200); do grep -q "TRANSLATED\|DONE" "$out/results.txt" && break; sleep 1; done
+await Waiting 40
+open --es hear wake.raw
 for _ in $(seq 200); do grep -q DONE "$out/results.txt" && break; sleep 1; done
 shot 8-after-call
 wait $voice || ok=1

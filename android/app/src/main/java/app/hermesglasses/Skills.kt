@@ -60,13 +60,17 @@ sealed interface Skill {
     /** [what]: which light or plug, as it was said. [on] is null when only the brightness changes. */
     data class Light(val what: String, val on: Boolean?, val percent: Int? = null) : Skill
     data object SetupCheck : Skill
+    /** Live translation, on or off. */
+    data class Interpret(val how: Interpreting?) : Skill
+    /** Reading WhatsApp. Answering is a [Message]. */
+    data class Chats(val act: ChatAct, val who: String = "") : Skill
     data class Notes(val act: NoteAct, /** With the phone's own microphone. */ val phone: Boolean = false) : Skill
 }
 
 enum class StockAct { Count, Log, Undo, Fix, Total, Sheet, Share, Clear }
 enum class SlideAct { Next, Back, Start, End }
 /** [Asked]: "what did my boss want?", which is only about the notes if there are any. */
-enum class NoteAct { Start, Finish, Read, Asked, Still }
+enum class NoteAct { Photo, Start, Finish, Read, Asked, Still }
 
 enum class TvAction { VolumeUp, VolumeDown, Mute, On, Off, PlayPause, Home, Back, Play, OpenApp, Hdmi, Console }
 enum class ScreenAct { Play, Show, Pause, Louder, Quieter, Mute }
@@ -74,9 +78,9 @@ enum class Where(val label: String) { Laptop("laptop"), Monitor("monitor"), Both
 
 object Skills {
     /** In translator mode ordinary requests are words to translate, so only a goodbye, a mode or an explicit "read this" count. */
-    fun parse(said: String, mode: Mode = Mode.Assistant): Skill? {
-        val skill = parse(said)
-        val explicit = skill == Skill.Goodbye || skill is Skill.SwitchMode || (skill is Skill.Notes && skill.act != NoteAct.Asked) || (skill == Skill.Look && READ.containsMatchIn(said.lowercase()))
+    fun parse(said: String, mode: Mode = Mode.Assistant, chats: Boolean = true): Skill? {
+        val skill = parse(said, chats)
+        val explicit = skill == Skill.Goodbye || skill is Skill.SwitchMode || skill is Skill.Interpret || (skill is Skill.Notes && skill.act != NoteAct.Asked) || (skill is Skill.Chats && skill.act != ChatAct.From) || (skill == Skill.Look && READ.containsMatchIn(said.lowercase()))
         // "Play knight f3" is a move, and "skip this one" a question or a step: there, music has to be mentioned.
         val elsewhere = mode in listOf(Mode.Games, Mode.Cooking, Mode.Interview, Mode.Fitness, Mode.Coding) && (skill is Skill.Play || skill is Skill.Music) &&
             !ABOUT_MUSIC.containsMatchIn(said.lowercase())
@@ -89,10 +93,13 @@ object Skills {
 
     private val READ = Regex("\\b(?:read|translate|look at|photo|picture)\\b")
 
-    private fun parse(said: String): Skill? {
+    /** [chats]: whether "any reply from Priya?" may be about WhatsApp. If she didn't write there, it's asked again without. */
+    private fun parse(said: String, chats: Boolean): Skill? {
         val t = said.lowercase().replace(Regex("[^\\p{L}\\p{M}\\p{N}' ]"), " ").replace(Regex("\\s+"), " ").trim()
         if (t.isEmpty()) return null
         if (isGoodbye(t)) return Skill.Goodbye
+        if (InterpretWords.stop(said)) return Skill.Interpret(null)
+        InterpretWords.start(said, "")?.let { return Skill.Interpret(it) }
         mode(t)?.let { return Skill.SwitchMode(it) }
         if (CANCEL_TIMER.containsMatchIn(t)) return Skill.CancelTimers
         if (TIME_LEFT.containsMatchIn(t)) return Skill.TimeLeft
@@ -101,6 +108,7 @@ object Skills {
         if (MORNING.matches(plain)) return Skill.Morning
         if (CHECK.matches(plain)) return Skill.SetupCheck
         NOTES.firstOrNull { it.second.matches(plain) }?.let { return Skill.Notes(it.first, it.first == NoteAct.Start && Regex("\\bphone\\b|ಫೋನ್|फोन|फ़ोन").containsMatchIn(plain)) }
+        if (chats) WhatsAppWords.parse(plain)?.let { return Skill.Chats(it.first, it.second) }
         SLIDES.firstOrNull { it.second.containsMatchIn(plain) }?.let { return Skill.Slides(it.first) }
         stock(plain)?.let { return it }
         light(plain)?.let { return it }

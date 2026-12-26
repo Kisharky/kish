@@ -20,6 +20,8 @@ class HeldMic(private val onSound: (ShortArray, Int) -> Unit = { _, _ -> }, priv
     /** Something was said before the line was open. */
     @Volatile var said = false; private set
     @Volatile private var deafUntil = 0L
+    /** The phone says something out loud for somebody else: the line shouldn't hear that and translate it back. */
+    @Volatile var deaf = false
     private var loud = 0
     private var peak = 0.0
     private var pause = 0
@@ -101,7 +103,8 @@ class HeldMic(private val onSound: (ShortArray, Int) -> Unit = { _, _ -> }, priv
         val frame = ShortArray(bytes / 2).also { sound.duplicate().get(it) }
         onSound(frame, sampleRate)
         add(frame, sampleRate)
-        if (!conversation) sound.put(next(frame.size, sampleRate))
+        if (deaf) sound.put(ShortArray(frame.size))
+        else if (!conversation) sound.put(next(frame.size, sampleRate))
         else late(frame, sampleRate)?.let { sound.put(it) } ?: run { if (testAudio != null) sound.put(frame) }
     }
 

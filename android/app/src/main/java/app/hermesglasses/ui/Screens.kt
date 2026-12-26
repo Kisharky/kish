@@ -161,7 +161,7 @@ private fun KishApp(app: GlassesApp, screen: MainActivity, act: Actions) {
                             when (shownTab) {
                                 Tab.Home -> HomeScreen(app, screen, screen.version, mode, act, onOpenModes = { screen.tab = Tab.Modes }, firstScreen = firstScreen,
                                     onOpenMemory = { screen.tab = Tab.Memory }, onOpenDevices = { screen.tab = Tab.Devices })
-                                Tab.Modes -> ModesScreen(mode, app.settings::setMode)
+                                Tab.Modes -> { ModesScreen(mode, app.settings::setMode); InterpretSection(app, screen, act) }
                                 Tab.Memory -> MemoryScreen(app, screen, act)
                                 Tab.Devices -> {
                                     ScreenTitle("Devices", "Your glasses, phone, TV and the Hermes they all talk to.")
@@ -170,6 +170,7 @@ private fun KishApp(app: GlassesApp, screen: MainActivity, act: Actions) {
                                     GlassesCameraSection(screen, act)
                                     WatchSection(app, act)
                                     AppsSection(app, screen)
+                                    WhatsAppSection(app, screen, act)
                                     SpotifySection(app, screen, act)
                                     PhoneSection(screen, act)
                                     PeopleSection(screen, act)
@@ -637,6 +638,7 @@ fun HomeScreen(
     }
     Column(Modifier.fillMaxWidth().height(firstScreen.coerceAtLeast(600.dp)), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     NotesBar(app, screen, act)
+    InterpretBar(app)
     GlowCard(
         Modifier.fillMaxWidth().weight(1f), glow = glow, from = GlowFrom.Center,
         strength = when { live -> 1f; status != VoiceStatus.Off -> 0.75f; else -> 0.5f }, padding = 22.dp, driftMs = 36000, orbit = true,

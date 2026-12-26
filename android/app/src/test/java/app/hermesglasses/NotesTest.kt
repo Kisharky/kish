@@ -49,4 +49,41 @@ class NotesTest {
         assertTrue(NoteWords.why("Speech-to-text is not set to OpenAI and no Nous Portal sign-in serves it").startsWith("Your Hermes has no speech-to-text yet"))
         assertTrue(NoteWords.finished(n).startsWith("Finished after 13 minutes")); assertEquals("That was too short for notes.", NoteWords.finished(n.copy(seconds = 2)))
     }
+
+    @Test fun `photos sit where they were taken`() {
+        val shots = listOf(Shot(1, 1, 40, "A whiteboard: aisle 4, 120 boxes"), Shot(2, 2, 300), Shot(3, 2, 310))
+        val text = NoteWords.together(mapOf(1 to "The stocktake is on Friday. This is the plan. Take this photo.", 2 to "Count aisle four first.", 3 to "And call Priya."), shots)
+        assertEquals("The stocktake is on Friday. This is the plan.\n\n[Photo 1]\n\nCount aisle four first.\n\n[Photo 2]\n\n[Photo 3]\n\nAnd call Priya.", text)
+        assertEquals(listOf("The stocktake is on Friday. This is the plan.", 1, "Count aisle four first.", 2, 3, "And call Priya."), NoteWords.parts(text).map { if (it is NoteWords.Part.Words) it.text else (it as NoteWords.Part.Photo).n })
+        assertTrue("[Photo 1: A whiteboard: aisle 4, 120 boxes]" in NoteWords.described(text, shots))
+        assertEquals("[Photo 1]\n\nHello", NoteWords.together(mapOf(1 to "Hello"), listOf(Shot(1, 0, 0))))
+        assertEquals("Hello\n\n[Photo 1]", NoteWords.together(mapOf(1 to "Hello", 2 to " "), listOf(Shot(1, 1, 5))))
+        val n = Note("a", 0, 60, Note.State.Done, "Friday", "Short.", listOf("Count aisle four"), listOf("Friday, 9 am"), "", "", shots)
+        assertEquals(n, NoteWords.fromJson(NoteWords.toJson(n)))
+        assertEquals(emptyList<Shot>(), NoteWords.fromJson(org.json.JSONObject("{\"id\":\"b\",\"at\":1,\"state\":\"Done\"}")).shots)
+    }
+
+    @Test fun `take this photo in three languages`() {
+        for (s in listOf("Take this photo", "take a picture", "Add this photo to the notes", "take a photo of the whiteboard", "ಫೋಟೋ ತಗೋ", "ಇದರ ಫೋಟೋ ತೆಗಿ", "photo tago", "फोटो खींचो", "इसकी फोटो ले लो", "photo le lo"))
+            assertTrue(s, NoteWords.asksPhoto(s))
+        for (s in listOf("What's in this photo?", "take a break", "photos of the whiteboard are in my email")) assertFalse(s, NoteWords.asksPhoto(s))
+        fun heard(vararg w: Pair<String, Double>) = "{\"result\":[" + w.joinToString { "{\"word\":\"${it.first}\",\"conf\":${it.second}}" } + "]}"
+        assertTrue(NoteWords.isPhoto(heard("take" to .9, "this" to .8, "photo" to 1.0)))
+        assertFalse(NoteWords.isPhoto(heard("take" to .9, "this" to .3, "photo" to 1.0)))
+        assertFalse(NoteWords.isPhoto(heard("hey" to 1.0, "kish" to 1.0)))
+    }
+
+    @Test fun `the document has the photos in it`() {
+        val jpeg = java.util.Base64.getDecoder().decode("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABsSFBcUERsXFhceHBsgKEIrKCUlKFE6PTBCYFVlZF9VXVtqeJmBanGQc1tdhbWGkJ6jq62rZ4C8ybqmx5moq6T/2wBDARweHigjKE4rK06kbl1upKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKT/wAARCAAwAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwBKKKK9UgKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD//Z")
+        assertEquals(64 to 48, NotesDoc.size(jpeg))
+        assertEquals(null, NotesDoc.size("not a photo at all".toByteArray()))
+        val n = Note("a", 0, 600, Note.State.Done, "Friday <stocktake> & more", "It's on Friday.\nAt nine.", listOf("Count aisle four", "ಪ್ರಿಯಾಗೆ ಹೇಳು"), listOf("Friday, 9 am"), "A name was unclear.", "", listOf(Shot(1, 1, 40, "A whiteboard: \"120 boxes\""), Shot(2, 2, 90, "")))
+        val doc = NotesDoc.make(n, "So the stocktake is on Friday.\n\n[Photo 1]\n\nCount aisle four.\n\n[Photo 2]\n\nThat's all.", mapOf(1 to jpeg))
+        val parts = java.util.zip.ZipInputStream(doc.inputStream()).use { z -> generateSequence { z.nextEntry }.associate { it.name to z.readBytes() } }
+        assertTrue(jpeg.contentEquals(parts["word/media/photo1.jpg"]))
+        for ((name, bytes) in parts) if (name.endsWith(".xml") || name.endsWith(".rels")) javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(bytes.inputStream())
+        val body = String(parts["word/document.xml"]!!)
+        assertTrue(body.indexOf("on Friday.</w:t>") < body.indexOf("r:embed=\"photo1\"") && body.indexOf("r:embed=\"photo1\"") < body.indexOf("Count aisle four.</w:t>"))
+        System.getenv("NOTES_DOC")?.let { java.io.File(it).writeBytes(doc) }
+    }
 }

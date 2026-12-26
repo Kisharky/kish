@@ -9,7 +9,7 @@ import org.junit.Test
 import java.time.ZoneId
 
 class AppsTest {
-    private fun all(skill: Skill?, vararg said: String) = said.forEach { assertEquals(it, skill, Skills.parse(it)) }
+    private fun all(skill: Skill?, vararg said: String) = said.forEach { assertEquals(it, skill, Skills.parse(it, chats = false)) }
 
     @Test fun `email and calendar in three languages`() = all(Skill.Apps, "What's on tomorrow?", "Hey Kish, what's on my calendar today", "Any reply from the recruiter?", "Did Priya reply?", "Move my 3 pm to 4", "Move my 3 p.m. meeting to Monday",
         "Cancel my dentist appointment", "Do I have any unread emails?", "Email Priya that I'll be there at five", "Am I free on Friday?", "What do I have on Monday", "Reschedule the interview to Tuesday, please", "Book a meeting with Sam tomorrow at 3",

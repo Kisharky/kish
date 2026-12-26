@@ -48,6 +48,46 @@ class Notes(private val app: GlassesApp, private val store: SecureStore) {
     @Volatile var byPhone = false
         private set
 
+    // ---------- photos ----------
+
+    /** A photo is being taken, so the glasses can't listen. */
+    @Volatile var looking = false
+        private set
+    private var marked: Shot? = null
+
+    /** Keeps the place: what is said from here on comes after the photo. */
+    fun mark() = synchronized(this) {
+        val n = _now.value ?: return@synchronized
+        looking = true
+        if (marked != null) return@synchronized
+        turn()
+        marked = Shot((n.shots.maxOfOrNull { it.n } ?: 0) + 1, pages, (heard / RATE).toInt())
+    }
+
+    /** Takes it with the glasses and puts it in the notes. What to tell the user. */
+    suspend fun photo(): String {
+        val id = _now.value?.id ?: return "Kish isn't making notes."
+        mark()
+        return try {
+            val jpeg = GlassesCamera.takePhoto(maxSide = 1600)
+            withContext(Dispatchers.IO) { File(folder, id).apply { mkdirs() }.resolve(shotFile(marked!!.n)).writeBytes(store.seal(jpeg)) }
+            synchronized(this) {
+                val shot = marked!!
+                // The notes may have been finished while the glasses were at it.
+                _now.value?.takeIf { it.id == id }?.let { _now.value = it.copy(shots = it.shots + shot) } ?: change(id) { it.copy(shots = it.shots + shot) }
+            }
+            Diag.log("notes: photo ${marked?.n} after page ${marked?.after}")
+            ADDED
+        } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            Diag.log("notes: no photo, ${e.message}")
+            "No photo. ${if (e is CameraException) e.message else "The glasses' camera didn't answer."}"
+        } finally { synchronized(this) { marked = null; looking = false } }
+    }
+
+    private fun shotFile(n: Int) = "photo-$n.sealed"
+    /** The photo itself. From a file, so not on the main thread. */
+    suspend fun picture(n: Note, shot: Int): ByteArray? = withContext(Dispatchers.IO) { File(File(folder, n.id), shotFile(shot)).takeIf { it.exists() }?.let { store.unseal(it.readBytes()) } }
+
     private var page: Page? = null
     private var pages = 0
     private var heard = 0L // samples, so that breaks don't count
@@ -157,24 +197,35 @@ class Notes(private val app: GlassesApp, private val store: SecureStore) {
         }
     }
 
-    private suspend fun write(n: Note) {
-        change(n.id) { it.copy(state = Note.State.Writing, why = "") }
+    private suspend fun write(waiting: Note) {
+        while (looking) delay(100) // the last photo is still on its way from the glasses
+        change(waiting.id) { it.copy(state = Note.State.Writing, why = "") }
+        val n = _all.value.firstOrNull { it.id == waiting.id } ?: return
         synchronized(this) { closing.toList() }.joinAll()
         synchronized(this) { closing.removeAll { it.isCompleted } }
         app.hermes.wake()
         val dir = File(folder, n.id)
         val said = withContext(Dispatchers.IO) {
-            sound(n).map { f ->
+            NoteWords.together(sound(n).associate { f ->
                 // Each page is written down once, also when a later one fails.
                 val done = File(dir, f.nameWithoutExtension + ".said")
-                read(done) ?: app.hermes.transcribe(store.unseal(f.readBytes()) ?: return@map "", "audio/mp4").also { done.writeBytes(store.seal(it.toByteArray())) }
-            }.filter { it.isNotBlank() }.joinToString("\n\n").also { if (it.isNotBlank()) File(dir, TEXT).writeBytes(store.seal(it.toByteArray())) }
+                val words = read(done) ?: store.unseal(f.readBytes())?.let { app.hermes.transcribe(it, "audio/mp4") }?.also { done.writeBytes(store.seal(it.toByteArray())) }.orEmpty()
+                (f.nameWithoutExtension.toIntOrNull() ?: 0) to words
+            }, n.shots).also { if (it.isNotBlank()) File(dir, TEXT).writeBytes(store.seal(it.toByteArray())) }
         }
         if (said.isBlank()) return change(n.id) { it.copy(state = Note.State.Done, title = "Nothing heard", summary = "No words could be made out.") }
         val chat = app.hermes.openChat(app.settings.model.value)
-        val answer = try { chat.ask(NoteWords.ask(said, n, app.settings.language.value), "", shown = "Notes, ${n.whenItWas()}") } finally { chat.close() }
+        var seen = n
+        val answer = try {
+            for (s in n.shots.filter { it.says.isEmpty() }) {
+                val says = picture(n, s.n)?.let { chat.ask(NoteWords.look(app.settings.language.value), "", it, "Photo ${s.n}, ${n.whenItWas()}") }?.takeIf { !it.startsWith("Sorry, ") } ?: continue
+                seen = seen.copy(shots = seen.shots.map { if (it.n == s.n) it.copy(says = says.trim().take(1_200)) else it })
+                change(n.id) { it.copy(shots = seen.shots) }
+            }
+            chat.ask(NoteWords.ask(said, seen, app.settings.language.value), "", shown = "Notes, ${n.whenItWas()}")
+        } finally { chat.close() }
         if (answer.startsWith("Sorry, ")) throw HermesError(answer)
-        val read = NoteWords.read(answer, n)
+        val read = NoteWords.read(answer, seen)
         change(n.id) { read.copy(state = Note.State.Done, why = "") }
         dir.listFiles { f -> f.extension == "said" }.orEmpty().forEach { it.delete() }
         Diag.log("notes: written, ${said.length} letters")
@@ -236,6 +287,16 @@ class Notes(private val app: GlassesApp, private val store: SecureStore) {
         }
     }
 
+    /** The notes as a Word document with the photos in their places, for Drive, email or wherever the user sends it. */
+    suspend fun document(n: Note): Intent = withContext(Dispatchers.IO) {
+        val doc = NotesDoc.make(n, text(n), n.shots.mapNotNull { s -> picture(n, s.n)?.let { s.n to it } }.toMap())
+        val name = n.title.replace(Regex("[^\\p{L}\\p{M}\\p{N} ._-]"), "").trim().take(60).ifEmpty { "Notes" }
+        val file = File(app.cacheDir, "share").apply { mkdirs() }.resolve("$name.docx").apply { writeBytes(doc) }
+        val uri = androidx.core.content.FileProvider.getUriForFile(app, "${app.packageName}.share", file)
+        Intent.createChooser(Intent(Intent.ACTION_SEND).setType(NotesDoc.TYPE).putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, n.title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .apply { clipData = android.content.ClipData.newRawUri("", uri) }, "Send the document")
+    }
+
     suspend fun sharing(n: Note): Intent = Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, n.title).putExtra(Intent.EXTRA_TEXT, NoteWords.page(n, text(n))), "Share the notes")
 
     /** When Kish is opened: goes on with what was left, and throws away sound that has been written down for a week. */
@@ -252,7 +313,8 @@ class Notes(private val app: GlassesApp, private val store: SecureStore) {
             d.listFiles().orEmpty().filter { it.extension == "m4a" }.forEach { if (Page.isWhole(it)) put(it) else it.delete() }
             val whole = d.listFiles { f -> f.extension == "sound" }.orEmpty()
             if (whole.isEmpty()) d.deleteRecursively()
-            else save((_all.value + Note(d.name, whole.minOf { it.lastModified() } - PAGE * 1_000L, whole.size * PAGE, Note.State.Waiting)).sortedByDescending { it.at })
+            else save((_all.value + Note(d.name, whole.minOf { it.lastModified() } - PAGE * 1_000L, whole.size * PAGE, Note.State.Waiting,
+                shots = d.listFiles { f -> f.name.startsWith("photo-") }.orEmpty().mapNotNull { f -> f.name.filter { it.isDigit() }.toIntOrNull() }.sorted().map { Shot(it, whole.size, 0) })).sortedByDescending { it.at })
         }
         val old = System.currentTimeMillis() - KEEP
         _all.value.filter { it.state == Note.State.Done && it.at < old }.forEach { n -> sound(n).forEach { it.delete() } }
@@ -271,6 +333,7 @@ class Notes(private val app: GlassesApp, private val store: SecureStore) {
     }.getOrDefault(emptyList())
 
     companion object {
+        const val ADDED = "Photo added."
         const val RATE = 16_000
         private const val PAGE = 240
         private const val PAGE_MOST = 360

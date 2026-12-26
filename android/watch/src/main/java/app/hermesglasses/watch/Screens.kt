@@ -172,6 +172,16 @@ private fun Home(watch: MainActivity, s: WristState, found: Boolean, lost: Boole
                 Words("Since ${android.text.format.DateFormat.getTimeFormat(LocalContext.current).format(java.util.Date(s.notes))}", 15.sp, align = TextAlign.Start)
                 Spacer(Modifier.height(10.dp))
                 Pill("Finish the notes", { watch.press(Act.Notes) })
+                Spacer(Modifier.height(6.dp))
+                Pill("Add a photo", { watch.press(Act.Photo) })
+            }
+        }
+        if (s.translating.isNotEmpty()) item {
+            Card(glow = Glow.Mint) {
+                Words("Translating", 10.sp, weight = Weight.Mono, color = Ink.text2, align = TextAlign.Start)
+                Words(s.note.ifEmpty { s.translating }, 15.sp, lines = 6, align = TextAlign.Start)
+                Spacer(Modifier.height(10.dp))
+                Pill("Stop translating", { watch.press(Act.Translate) })
             }
         }
         if (s.timers.isNotEmpty()) item { Timers(watch, s) }
@@ -187,6 +197,7 @@ private fun Home(watch: MainActivity, s: WristState, found: Boolean, lost: Boole
         items(if (earlier) answers else answers.take(NEWEST), key = { it.id }) { CardRow(watch, it) }
         if (!earlier && answers.size > NEWEST) item { Pill("Earlier answers", { earlier = true }) }
         if (found && s.notes == 0L) item { Pill("Make notes", { watch.press(Act.Notes) }, enabled = !lost && s.canTalk) }
+        if (found && s.translating.isEmpty()) item { Pill("Live translation", { watch.press(Act.Translate) }, enabled = !lost && s.canTalk) }
         if (found && s.laptop) item { Pill("Slides", { watch.page = Page.Slides }, icon = Icons.Outlined.Slideshow) }
         if (found) item { Pill("Mode: ${s.mode}", { watch.page = Page.Modes }) }
         item {
