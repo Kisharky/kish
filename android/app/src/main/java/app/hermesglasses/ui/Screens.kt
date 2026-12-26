@@ -638,6 +638,7 @@ fun HomeScreen(
     }
     Column(Modifier.fillMaxWidth().height(firstScreen.coerceAtLeast(600.dp)), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     NotesBar(app, screen, act)
+    WhisperBar(app)
     InterpretBar(app)
     GlowCard(
         Modifier.fillMaxWidth().weight(1f), glow = glow, from = GlowFrom.Center,

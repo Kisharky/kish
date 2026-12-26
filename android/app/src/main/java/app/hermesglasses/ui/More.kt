@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Hearing
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material3.CircularProgressIndicator
@@ -121,4 +122,21 @@ private fun Kept(app: GlassesApp, id: String, says: String) {
     var seen by remember(id) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(id) { seen = app.samples.photo(id)?.let { b -> withContext(Dispatchers.Default) { runCatching { android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap() }.getOrNull() } } }
     seen?.let { Image(it, contentDescription = says, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.FillWidth) }
+}
+
+/** On Home while Kish whispers. */
+@Composable
+internal fun WhisperBar(app: GlassesApp) {
+    val on by app.whisper.now.collectAsState()
+    val w = on ?: return
+    GlowCard(Modifier.fillMaxWidth(), glow = Glows.Mint, from = GlowFrom.TopRight, strength = 0.5f, padding = 16.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconBadge(Icons.Outlined.Hearing, bg = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f))
+            Column(Modifier.weight(1f)) {
+                Text("Whispering", style = MaterialTheme.typography.titleMedium, color = Look.ink.onCard)
+                Text(w.problem.ifEmpty { w.hints.lastOrNull() ?: if (w.topic.isEmpty()) "Hints come when they'd help" else "About ${w.topic}" }, style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
+            }
+            GhostPill("Hush", { app.whisper.stop() })
+        }
+    }
 }

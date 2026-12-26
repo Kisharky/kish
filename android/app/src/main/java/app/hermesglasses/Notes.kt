@@ -158,6 +158,7 @@ class Notes(private val app: GlassesApp, private val store: SecureStore) {
     /** Stops listening and has it written down. Null when no notes were being made. */
     fun finish(): Note? {
         val n = _now.value ?: return null
+        app.whisper.stop()
         val seconds = synchronized(this) { turn(); _now.value = null; (heard / RATE).toInt() }
         Diag.log("notes: finished after $seconds s")
         val done = n.copy(seconds = seconds, state = Note.State.Waiting)

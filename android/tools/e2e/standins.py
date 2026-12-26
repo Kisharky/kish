@@ -80,12 +80,24 @@ def answer(q):
     if "Stocktake. Count" in q: return 'Sure: {"items": [{"what": "Cable ties 200 mm", "count": 12, "code": "CT-200"}], "unsure": ""}'
     if "took this photo for their notes" in q: return "A whiteboard: aisle 4, 120 boxes."
     if "These are notes of a conversation" in q: return 'Here: {"title": "Friday stocktake", "summary": "The stocktake is on Friday at nine.", "tasks": ["Count aisle four by Thursday"], "facts": ["Friday, 9 am"], "unclear": ""}'
+    if "You whisper hints into the user's ear" in q: return "Aisle four is yours, by Thursday."
+    if q.startswith("[From") is False and "[Just said:]" in q: return "-"
+    if "keeps this as an approved sample" in q: return "A navy polo shirt with a white collar and a small chest print."
+    if "two pictures side by side" in q: return '{"same": false, "says": "The chest print sits lower than on the sample.", "differences": ["Chest print about a hand lower, fairly sure"], "by_hand": ["Chest width", "Sleeve length"]}'
+    if "Answer only from these notes" in q: return "In Friday stocktake, today: it starts at nine."
+    if "The user says good night" in q: return "Today was about the stocktake. Sleep well!"
+    if "asked to be roasted" in q: return "That shirt has been to more meetings than you."
+    if "what the user has: a fridge" in q: return "Eggs, spinach and rice: make egg fried rice. Do you want it step by step?"
     if "Their morning brief, spoken" in q: return "Good morning! 24 degrees and sunny."
     if "anything new from Dana" in q: return "APPS"
     if "Automatic note" in q: return "Keys on the kitchen table."
     if "hearing Rajkumar tonight" in q: return "Sure.\nPLAY: Rajkumar"
     if "skip the song for me" in q: return "Sure.\nMUSIC: next"
     return f"Stand-in answer {len(asked)}."
+
+async def slowly(q):
+    if "to be done in the background" not in q: return answer(q)
+    await asyncio.sleep(10); return "Two suppliers look good.\n\nTiruppur Knits: from 300 pieces, answers within a day.\nSource: their own site."
 
 heard = [] # the recordings that were to be written down
 async def transcribe(request):
@@ -121,7 +133,7 @@ async def chat(request):
             text = p.get("api_text") or p["text"]; asked.append(text); elsewhere.append(text + str(p.get("voice_context"))); r = {"admission_id": f"a{len(asked)}"}
             note("asked", p["text"][:90].replace("\n", " "), json.dumps(p.get("model_override", {})))
         await ws.send_str(json.dumps({"jsonrpc": "2.0", "id": q["id"], "result": r}))
-        if "admission_id" in r: await ws.send_str(json.dumps({"jsonrpc": "2.0", "method": "event", "params": {"type": "message.complete", **r, "payload": {"text": answer(asked[-1])}}}))
+        if "admission_id" in r: await ws.send_str(json.dumps({"jsonrpc": "2.0", "method": "event", "params": {"type": "message.complete", **r, "payload": {"text": await slowly(asked[-1])}}}))
     return ws
 
 async def session(request):

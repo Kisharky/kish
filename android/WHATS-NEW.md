@@ -1,3 +1,9 @@
+- Quality checks: look at the approved piece and say "save this as R26-003". Later, "compare this with R26-003" tells you what's different and what to measure by hand. "Make the quality report" makes a Word file with the photos for the supplier
+- Ask your notes: "what have I promised this week?", "what did Felix say about the denim jacket?", "show me the whiteboard from yesterday"
+- Background jobs: "find the best polo suppliers and tell me later". Your watch buzzes when Hermes is done, and all of it is on the Memory page
+- Say "good night": what today was about, what's still open and what comes first tomorrow
+- Whisper: say "whisper" in a meeting, or "whisper about the supplier meeting". Kish makes notes and puts a short hint in your ear and on your watch when it has one. "Stop whispering" ends it. Good for practice talks too, but it stays quiet in real interviews and exams
+- For fun: "roast me" in front of a mirror, and "what can I cook?" in front of the fridge
 - WhatsApp: Kish reads new messages in your ear and answers after your yes. Tap Allow WhatsApp in Devices once. Then say "read my WhatsApp", "what did Priya say?" or "tell her I'm on my way"
 - Photos in your notes: say "take this photo" while Kish makes notes. It goes in exactly where you said it, with what's written on it. Document makes a Word file with the photos, for Google Docs or email
 - Live translation: say "live translate" and the language. You hear them in your language while they talk, and the phone says your answer out loud in theirs. Also on the watch and on the Modes page

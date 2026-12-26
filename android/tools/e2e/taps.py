@@ -671,6 +671,35 @@ def stocktake():
     tab("Memory"); to_top(); tap("Remove this line"); check("a line can be removed", sees("/^Look at a shelf or a label/", 6)); wrist.ask("Count these"); time.sleep(1); tap("Start over"); check("starting over asks first", sees("Sure? Tap again")); tap("Sure? Tap again"); check("the list is empty", look("/^Look at a shelf or a label/"))
 step(stocktake)
 
+def quality():
+    "quality checks against a sample"
+    said("nothing to compare with yet", wrist.ask("Compare this with the sample"), "There's no sample yet"); said("a sample is saved", wrist.ask("Save this as R twenty six double oh three"), r"^Saved as R26-003\. A navy polo shirt"); said("another one isn't guessed", wrist.ask("Compare this with R99-001"), "I don't have a sample called R99-001. I have R26-003")
+    c = wrist.ask("Compare this with R26-003"); check("the difference is told", c.get("text") == "The chest print sits lower than on the sample. Check by hand: Chest width, Sleeve length.", c); said("ಕನ್ನಡ counts too", wrist.ask("ಇದನ್ನ R26 003 ಜೊತೆ ಕಂಪೇರ್ ಮಾಡು"), "^The chest print sits lower")
+    said("the report by voice", wrist.ask("Make the quality report"), "The report is on your phone, with 2 pieces"); check("leaves a notification", "Your quality report is ready" in sh("dumpsys notification --noredact"))
+    tab("Memory"); to_top(); guide("quality", "Compare with the approved sample"); tap("R26-003: different"); check("the check opens", look("Chest print about a hand lower, fairly sure") and look("Sleeve length")); shot("quality"); tap("Report for the supplier"); time.sleep(3); check("it can be sent anywhere", not in_kish() or sees("/Send the report/", 3), front())
+    d = adb("exec-out", "sh", "-c", f"'run-as {PKG} sh -c \"cat cache/share/Quality*.docx\"'", raw=True); open(f"{out}/quality.docx", "wb").write(d)
+    try: z = zipfile.ZipFile(io.BytesIO(d)); t = z.read("word/document.xml").decode(); check("with both photos and what's different", {"word/media/photo1.jpg", "word/media/photo2.jpg"} <= set(z.namelist()) and "Chest print about a hand lower" in t and "Still to check by hand" in t, z.namelist())
+    except Exception as e: check("with both photos and what's different", False, repr(e))
+    sh("input keyevent KEYCODE_BACK"); time.sleep(1); start(); tab("Memory"); to_top(); look("Compare with the approved sample")
+    if not look("Delete the check"): tap("R26-003: different")
+    for _ in range(2):
+        if not look("Delete the check"): tap("R26-003: different")
+        tap("Delete the check"); check("deleting asks first", sees("Sure? Tap again")); tap("Sure? Tap again"); time.sleep(1)
+    tap("R26-003"); tap("Delete the sample"); tap("Sure? Tap again"); time.sleep(1); to_top(); check("the sample is gone", look("Quality checks"))
+step(quality)
+
+def errands():
+    "work in the background, and the fun ones"
+    said("nothing yet", wrist.ask("What did you find?"), "Stand-in answer"); t = time.time(); c = wrist.ask("Find the best polo suppliers and tell me later"); check("it doesn't keep you waiting", c.get("text") == "I'm on it. I'll tell you when it's done." and time.time() - t < 7, (c, time.time() - t))
+    said("asked too early", wrist.ask("What did you find?"), "still looking into it"); tab("Memory"); to_top(); check("Memory shows it", look("Find the best polo suppliers") and look("Hermes is working on it")); shot("background")
+    for _ in range(25):
+        if "Two suppliers look good" in wrist.card().get("text", ""): break
+        time.sleep(1)
+    check("the watch gets the result", "Two suppliers look good" in wrist.card().get("text", ""), wrist.card()); check("so does the phone", "Two suppliers look good" in sh("dumpsys notification --noredact")); said("asked for it again", wrist.ask("What did you find?"), "^Two suppliers look good")
+    tap("Find the best polo suppliers"); check("all of it is there", look("/Tiruppur Knits/")); tap("Delete"); tap("Sure? Tap again"); time.sleep(1); to_top(); check("and can go", look("Background jobs")); pressed.add("never mind")
+    said("good night", wrist.ask("Good night"), "Today was about the stocktake. Sleep well!"); said("roast me", wrist.ask("Roast me"), "more meetings than you"); check("with a photo", "The attached photo" in S.asked[-1], S.asked[-1][:200]); said("what to cook", wrist.ask("What can I cook with this?"), "egg fried rice")
+step(errands)
+
 def notes():
     "notes of what people say"
     said("no notes yet", wrist.ask("Read me the notes"), "There are no notes yet"); said("nothing to finish", wrist.ask("Finish the notes"), "Kish isn't making notes")
@@ -691,6 +720,8 @@ def notes():
     c = wrist.card(); check("the watch gets the notes", c.get("id") != old and c.get("asked") == "Notes: Friday stocktake" and "Count aisle four by Thursday" in c.get("text", ""), c); check("so does the phone", "Your notes: Friday stocktake" in sh("dumpsys notification --noredact"))
     said("read out", wrist.ask("Read me the notes"), "The stocktake is on Friday at nine. For you: Count aisle four by Thursday."); said("what did my boss say", wrist.ask("What did my boss say?"), "The stocktake is on Friday")
     n = len(S.in_apps); wrist.ask("Put the notes in a Google Doc"); check("the apps get the notes themselves", len(S.in_apps) > n and "Please count aisle four by Thursday" in S.in_apps[-1], S.in_apps[-1:]); wrist.ask("What is a stocktake?"); check("the main chat knows about them, once", sum("Count aisle four" in q for q in S.asked) == 1, len(S.asked))
+    said("what was promised", wrist.ask("What have I promised this week?"), r"^1 thing from your notes in the last seven days\. From Friday stocktake: Count aisle four by Thursday"); n = len(S.asked); said("who said what", wrist.ask("What did they say about the stocktake?"), "^In Friday stocktake, today"); check("only from the notes", "Please count aisle four by Thursday" in S.asked[-1] and len(S.asked) == n + 1, S.asked[-1][-300:])
+    c = wrist.ask("Show me the whiteboard from today"); check("a photo from the notes is found", c.get("text", "").startswith("Here it is, from Friday stocktake") and "aisle 4, 120 boxes" in c["text"], c); check("and shown on the phone", "A whiteboard" in c.get("text", "") and "Photos you asked for" in sh("dumpsys notification --noredact"))
     tab("Memory"); to_top(); tap("Friday stocktake"); check("they open", look("Count aisle four by Thursday") and look("Worth keeping")); shot("notes"); check("the photo is there, with what is on it", look("Photo 1: A whiteboard: aisle 4, 120 boxes.")); tap("Every word"); check("with every word", look("/^So the stocktake is on Friday/")); tap("Less")
     tap("Listen"); check("the sound can be played", sees("Stop", 8)); tap("Stop"); check("and stopped", sees("Listen", 6)); tap("Document"); time.sleep(3); check("the document can be sent anywhere", not in_kish() or sees("/Send the document/", 3), front())
     d = adb("exec-out", "run-as", PKG, "cat", "'cache/share/Friday stocktake.docx'", raw=True); open(f"{out}/notes.docx", "wb").write(d)
@@ -711,6 +742,26 @@ def notes():
         tap("Delete"); check("deleting asks first", sees("Sure? Tap again")); tap("Sure? Tap again"); time.sleep(1); to_top(); check(what, look(title))
     pressed.add("try again"); pressed.add("earlier notes")
 step(notes)
+
+def whisper():
+    "whispered hints"
+    said("never in a real interview", wrist.ask("Whisper in my job interview"), "^I stay quiet in a real interview"); said("nothing to stop", wrist.ask("Stop whispering"), "I'm not whispering")
+    said("it starts with the notes", wrist.ask("Whisper about the stocktake"), "^Okay, I'll whisper when"); check("notes are being made", reaches("Waiting", 20) and (wrist.state.get("notes") or 0) > 0, phase()); start("--es", "hear", "boss.raw"); tab("Home"); to_top(); check("Home says so", sees("Whispering", 6) and sees("About the stocktake", 3))
+    for _ in range(110):
+        if "Aisle four is yours" in wrist.card().get("text", ""): break
+        time.sleep(1)
+    check("the hint gets to the watch", wrist.card().get("text") == "Aisle four is yours, by Thursday." and wrist.card().get("asked") == "Whisper", wrist.card()); check("and to Home", sees("Aisle four is yours, by Thursday.", 5)); shot("whisper")
+    q = next((x for x in S.asked if "You whisper hints" in x), ""); check("Hermes knows what it's about and what was said", 'in their words: "the stocktake"' in q and "The stocktake is on Friday" not in q.split("Just said")[0].split("notes:")[0] and "Please count aisle four" in q.split("Just said")[1], q[-600:])
+    time.sleep(20); check("the same isn't said twice", sum(c.get("asked") == "Whisper" for c in wrist.state.get("cards") or []) == 1); tap("Hush"); check("hush keeps the notes going", not sees("Whispering", 2) and sees("Making notes", 3))
+    said("whispering again", wrist.ask("ವಿಸ್ಪರ್ ಮಾಡು"), "^Okay, I'll whisper"); said("the end of it is the end of the notes", wrist.ask("Stop whispering"), "^Finished after"); tab("Memory"); to_top()
+    for _ in range(40):
+        if "Friday" in wrist.card().get("asked", ""): break
+        time.sleep(1)
+    tap("Notes with whispered hints"); check("the button starts both", sees("/^Making notes, /", 10) and look("Stop whispering")); tap("Stop whispering"); check("and stops the hints only", look("Notes with whispered hints") and look("/^Making notes, /")); tap("Finish the notes"); time.sleep(12); to_top()
+    for _ in range(3):
+        if look("Friday stocktake"): tap("Friday stocktake"); tap("Delete"); tap("Sure? Tap again"); time.sleep(1); to_top()
+    check("the notes are gone", look("Notes"))
+step(whisper)
 
 def whatsapp():
     "WhatsApp, in miniature"

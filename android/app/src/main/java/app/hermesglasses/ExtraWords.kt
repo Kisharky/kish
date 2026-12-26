@@ -21,6 +21,9 @@ sealed interface Extra {
     data object Night : Extra
     data object Roast : Extra
     data object Cook : Extra
+    /** Hints in the ear while others talk. [topic]: what it's about, if that was said. */
+    data class Whisper(val topic: String) : Extra
+    data object Hush : Extra
 }
 
 /** How a sample compares with the next one. */
@@ -74,6 +77,8 @@ object ExtraWords {
 
     fun parse(said: String): Extra? {
         val t = flat(said)
+        if (WhisperWords.stop(said)) return Extra.Hush
+        WhisperWords.start(said)?.let { return Extra.Whisper(it) }
         SAVE.matchEntire(t)?.let { m -> first(m).takeIf { n -> n.any { it.isDigit() } || "sample" in t || code(n).any { it.isDigit() } }?.let { return Extra.SaveSample(it.removePrefix("sample ").trim()) } }
         COMPARE.matchEntire(t)?.let { m -> val n = first(m); if (n.isEmpty() || "sample" in t || "style" in t || code(n).any { it.isDigit() } || t.startsWith("compare this") || t.startsWith("compare it") || Regex("ಇದನ್ನ|idann|isko|इस").containsMatchIn(t)) return Extra.Compare(n) }
         if (REPORT.matches(t)) return Extra.Report

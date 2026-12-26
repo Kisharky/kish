@@ -151,7 +151,7 @@ class CallService : Service() {
                 onError = { why ->
                     Diag.log("wake word: $why")
                     scope.launch { if (call == null && wanted) listen(afterMs = if (app.notes.on) 500 else 5_000) }
-                }, onSound = { pcm, n -> app.notes.hear(pcm, n) }, onPhoto = if (app.notes.on) ({ scope.launch { addPhoto() } }) else null).also { it.start() }
+                }, onSound = { pcm, n -> app.notes.hear(pcm, n); app.whisper.hear(pcm, n) }, onPhoto = if (app.notes.on) ({ scope.launch { addPhoto() } }) else null).also { it.start() }
         }
     }
 
@@ -354,6 +354,14 @@ class CallService : Service() {
             app.notes.start(phone)
             if (s != null) { if (s.call == null) s.listen(); return null }
             return try { listen(app); null } catch (e: Exception) { app.notes.finish(); "Open Kish on your phone once. After that this works." }
+        }
+        /** Notes with hints in the user's ear. */
+        fun whisper(app: GlassesApp, topic: String): String {
+            if (WhisperWords.isUnfair(topic)) return WhisperWords.UNFAIR
+            if (app.whisper.on) return "I'm already whispering."
+            if (!app.notes.on) makeNotes(app)?.let { return it }
+            app.whisper.start(topic)
+            return "Okay, I'll whisper when I have something useful. Tell them you're making notes."
         }
         fun finishNotes(app: GlassesApp): String {
             val n = app.notes.finish() ?: return "Kish isn't making notes."

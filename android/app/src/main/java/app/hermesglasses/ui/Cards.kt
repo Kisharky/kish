@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.Hearing
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Power
@@ -373,6 +374,15 @@ internal fun NotesSection(app: GlassesApp, screen: MainActivity, act: Actions) {
             "Your glasses only light up for a photo, not while they listen, so tell people you're doing it.")
         Spacer(Modifier.height(12.dp))
         PillAction(if (on != null) "Finish the notes" else "Make notes", { notesButton(app, screen, act) }, Modifier.fillMaxWidth(), icon = if (on != null) Icons.Outlined.Check else Icons.Outlined.EditNote, light = on != null)
+        val hints by app.whisper.now.collectAsState()
+        Spacer(Modifier.height(8.dp))
+        GhostPill(if (hints != null) "Stop whispering" else "Notes with whispered hints", {
+            if (hints != null) app.whisper.stop()
+            else if (screen.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) act.allowMic()
+            else CallService.whisper(app, "").let { if (!it.startsWith("Okay")) Status.problem.value = it }
+        }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Hearing)
+        Spacer(Modifier.height(8.dp))
+        Note("Whispered hints: Kish listens along and puts a short hint in your ear and on your watch when it has one, such as a date you promised or a number you're looking for. It takes ten to thirty seconds, and more of your Hermes allowance than plain notes.")
         all.take(if (more) 200 else 5).forEach { n ->
             HorizontalDivider(color = Look.ink.line, modifier = Modifier.padding(vertical = 10.dp))
             NoteRow(app, screen, n, open == n.id) { open = if (open == n.id) null else n.id }

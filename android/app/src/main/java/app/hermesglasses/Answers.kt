@@ -198,6 +198,10 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         is Extra.ShowPhoto -> shotFor(question)?.let { show(it) } ?: "I can't find that photo in your notes."
         is Extra.Later -> { app.errands.add(x.what); "I'm on it. I'll tell you when it's done." }
         Extra.Found -> app.errands.last().let { if (aloud) it.substringBefore("\n\n") + (if ("\n\n" in it) " The rest is on your phone." else "") else it }
+        is Extra.Whisper -> if (WhisperWords.isUnfair(x.topic)) WhisperWords.UNFAIR
+            else if (!aloud) CallService.whisper(app, x.topic)
+            else { val first = !app.notes.on; if (first) app.notes.start(); val said = CallService.whisper(app, x.topic); endThen { }; said }
+        Extra.Hush -> if (!app.whisper.on) "I'm not whispering." else CallService.finishNotes(app)
         Extra.Night -> night(question)
         Extra.Roast -> ask("$question\n\n${ExtraWords.ROAST_ASK}", GlassesCamera.takePhoto())
         Extra.Cook -> ask("$question\n\n${ExtraWords.COOK_ASK}", GlassesCamera.takePhoto(maxSide = 1600))

@@ -51,7 +51,8 @@ class PhoneVoice(private val context: Context) {
         else -> null
     }
 
-    fun say(text: String) {
+    /** [soft]: only half as loud, for a hint while someone else is talking. */
+    fun say(text: String, soft: Boolean = false) {
         val tts = tts
         if (!ready || tts == null) { waiting = text; return }
         val wanted = language(text)
@@ -64,7 +65,7 @@ class PhoneVoice(private val context: Context) {
         tts.setAudioAttributes(AudioAttributes.Builder()
             .setUsage(if (onCall) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "phone")
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, if (soft) android.os.Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 0.6f) } else null, "phone")
     }
 
     fun close() { tts?.shutdown(); tts = null; ready = false }

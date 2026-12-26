@@ -48,6 +48,7 @@ class GlassesApp : Application() {
     val notes by lazy { Notes(this, store) }
     val samples by lazy { Samples(this, store) }
     val errands by lazy { Errands(this, store) }
+    val whisper by lazy { Whisper(this) }
 
     /** What the phone did by itself since Hermes last heard from the user, so that its one long chat has no gaps. */
     private val doings = ArrayDeque<String>()
