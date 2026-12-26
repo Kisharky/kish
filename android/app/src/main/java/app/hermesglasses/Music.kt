@@ -115,8 +115,12 @@ class Music(private val app: GlassesApp, store: Store) {
 
     // ---------- requests ----------
 
+    /** The second pause, a moment after the first. Anything asked for in between calls it off, or it would stop the music that was just started again. */
+    private var pausing: Job? = null
+
     /** [after]: runs something once nobody is talking any more, because music and a call can't share the glasses. [think] asks Hermes. */
     suspend fun play(what: String, after: (() -> Unit) -> Unit, shuffle: Boolean = false, think: suspend (String) -> String): String = honest {
+        pausing?.cancel()
         val wish = Wish.read(what)
         when {
             wish.kind == Wish.Kind.Anything && !spotify.connected -> {
@@ -145,10 +149,11 @@ class Music(private val app: GlassesApp, store: Store) {
     }
 
     suspend fun run(s: Skill.Music, after: (() -> Unit) -> Unit, think: suspend (String) -> String): String = honest {
+        if (s.act !in listOf(MusicAct.Louder, MusicAct.Quieter, MusicAct.Playing)) pausing?.cancel()
         when (s.act) {
             // Twice: a player that only fell silent for the call would start again by itself when the call ends.
-            MusicAct.Pause -> { key(KeyEvent.KEYCODE_MEDIA_PAUSE); after { scope.launch { delay(900); control(KeyEvent.KEYCODE_MEDIA_PAUSE) { it.pause() } } }; "Paused." }
-            MusicAct.Resume -> { after { scope.launch { control(KeyEvent.KEYCODE_MEDIA_PLAY) { sound() } } }; "Okay." }
+            MusicAct.Pause -> { key(KeyEvent.KEYCODE_MEDIA_PAUSE); after { pausing = scope.launch { delay(900); control(KeyEvent.KEYCODE_MEDIA_PAUSE) { it.pause() } } }; "Paused." }
+            MusicAct.Resume -> { after { pausing?.cancel(); scope.launch { control(KeyEvent.KEYCODE_MEDIA_PLAY) { sound() } } }; "Okay." }
             MusicAct.Next -> { after { scope.launch { delay(600); control(KeyEvent.KEYCODE_MEDIA_NEXT) { it.next() } } }; "Next one." }
             MusicAct.Previous -> { after { scope.launch { delay(600); control(KeyEvent.KEYCODE_MEDIA_PREVIOUS) { it.previous() } } }; "Going back." }
             MusicAct.Louder, MusicAct.Quieter -> {

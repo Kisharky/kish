@@ -214,9 +214,14 @@ def browser(what, secs=60):
         skip = next((n for n in nodes if n.click and n.label.lower() in ("accept & continue", "no thanks", "use without an account", "got it", "not now", "no, thanks")), None)
         if skip: touch(skip); continue
         n = next((n for n in nodes if n.label == what and n.cy > 0), None)
-        if n: time.sleep(0.5); touch(n); return
+        if n:
+            time.sleep(0.5); touch(n)
+            for _ in range(6): # a page that has only just loaded sometimes misses the tap
+                time.sleep(1)
+                if not any(x.label == what for x in screen()): return
+            continue
         time.sleep(1)
-    raise Exception(f'the browser never showed "{what}"')
+    raise Exception(f'the browser never showed "{what}", or did nothing with it')
 
 # ---------- results ----------
 
@@ -334,7 +339,9 @@ def glasses_step():
     check("a warning can be closed", n and not find(n.label), n)
 step(glasses_step)
 start()
-if not sees("Talk to Kish", 5): start("--es", "preview", HOST) # the rest can still be tried without the browser's sign-in
+if not sees("Talk to Kish", 5): # the rest can still be tried without the browser's sign-in
+    for p in ("BLUETOOTH_CONNECT", "BLUETOOTH_SCAN"): sh(f"pm grant {PKG} android.permission.{p}")
+    start("--es", "preview", HOST)
 
 # ---------- Home ----------
 
