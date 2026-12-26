@@ -55,11 +55,20 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         if (app.whatsapp.current != null && !app.apps.justUsed && WhatsAppWords.isAnswer(question) && (skill == null || skill == Skill.Apps)) skill = Skill.Message(question.trim())
         // "Tell her yes" right after an email was read is an answer to that email, not a text.
         if (skill is Skill.Message && app.apps.justUsed && Skills.followsUp(question)) skill = Skill.Apps
+        // The same for the notes: "what did Felix say about the jacket?" is a question for the rest of Kish if they say nothing about it.
+        var found = ""
+        (skill as? Skill.More)?.what?.let { x ->
+            if (x is Extra.FromNotes) found = notesAbout(question)
+            if (x is Extra.FromNotes && found.isEmpty() || x is Extra.Promises && app.notes.all.value.none { it.tasks.isNotEmpty() } || x is Extra.Compare && app.samples.all.value.isEmpty() && x.name.none { it.isDigit() } && "sample" !in question.lowercase() ||
+                x is Extra.Report && app.samples.checks.value.isEmpty() && !Regex("quality|sample|qc", RegexOption.IGNORE_CASE).containsMatchIn(question) || x is Extra.Found && app.errands.all.value.isEmpty())
+                skill = Skills.parse(question, settings.mode.value, more = false)
+        }
+        val shot = if (skill == null || skill == Skill.Look || skill == Skill.Apps) shotFor(question) else null
         apart = false
         photo = null
         saying = question
         var facts = ""
-        val text = try { when (skill) {
+        val text = try { if (shot != null) show(shot) else when (skill) {
             Skill.Goodbye -> return "Bye!"
             is Skill.SwitchMode -> { settings.setMode(skill.mode); Status.log("Mode: ${skill.mode.label}"); return "${skill.mode.label} mode." }
             is Skill.Timer -> { Timers.set(app, skill.seconds); "Timer set for ${Skills.spoken(skill.seconds)}." }
@@ -84,6 +93,7 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
             is Skill.Chats -> chats(skill)
             is Skill.Interpret -> interpret(skill, question)
             Skill.Morning -> morning(question)
+            is Skill.More -> more(skill.what, question, found)
             Skill.SetupCheck -> Check.spoken(app.check.run(quick = aloud))
             is Skill.Light -> app.lights.run(skill)
             is Skill.Stocktake -> stock(skill, question)
@@ -93,12 +103,16 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         } catch (e: CameraException) {
             Status.log("Camera: ${e.message}")
             "I couldn't take a photo. ${e.message}"
+        } catch (e: HermesError) {
+            Status.log("Hermes: ${e.message}")
+            e.message?.takeIf { it.startsWith("Sorry, ") } ?: "Sorry, I couldn't reach Hermes just now."
         }
         // What Spotify has or plays stays between the phone and the user: Spotify doesn't allow it to be passed to an AI.
         if (skill is Skill.Play || skill is Skill.Music || skill == Skill.Song && app.music.spotify.connected) app.did(question, "The phone's music app dealt with it.")
         // The same goes for what is in their email and calendar: this chat can look things up on the web, and what a stranger wrote shouldn't get in here.
         else if (skill is Skill.Chats) { apart = true; app.did(question, "The phone read that from WhatsApp.") } // what others write stays out of the main chat as well
         else if (apart) app.did(question, "Their connected apps answered that, in another chat.")
+        else if (shot != null || skill is Skill.More && skill.what !is Extra.Night && skill.what !is Extra.Roast && skill.what !is Extra.Cook) app.did(question, text)
         else if (skill is Skill.Light || skill is Skill.Slides || skill is Skill.Stocktake) app.did(question, text)
         else if (skill is Skill.Timer || skill is Skill.Navigate || skill is Skill.Video || skill in listOf(Skill.CancelTimers, Skill.Song, Skill.StopNavigating)) app.did(question, text)
         app.desk.show(question, listOf(text, facts).filter { it.isNotEmpty() }.joinToString("\n\n"), photo, jobs.takeLink(), apart)
@@ -157,6 +171,69 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         val rest = day.await()
         apart = rest.isNotEmpty()
         listOf(first, rest).filter { it.isNotEmpty() }.joinToString(" ")
+    }
+
+    private suspend fun more(x: Extra, question: String, found: String): String = when (x) {
+        is Extra.SaveSample -> {
+            val jpeg = GlassesCamera.takePhoto(maxSide = 1600)
+            val s = app.samples.add(x.name, aside(ExtraWords.DESCRIBE, jpeg), jpeg)
+            "Saved as ${s.name}. ${s.about.ifEmpty { "I kept the photo." }}"
+        }
+        is Extra.Compare -> {
+            val s = app.samples.find(x.name)
+            val kept = s?.let { app.samples.photo(it.id) }
+            if (s == null || kept == null) {
+                if (app.samples.all.value.isEmpty()) "There's no sample yet. Look at the approved one and say \"save this as sample one\"."
+                else "I don't have a sample called ${ExtraWords.label(x.name)}. I have ${app.samples.all.value.take(5).joinToString(", ") { it.name }}."
+            } else {
+                val both = app.samples.sideBySide(kept, GlassesCamera.takePhoto(maxSide = 1600))
+                val v = ExtraWords.verdict(aside(ExtraWords.compare(s.name, s.about), both))
+                app.samples.checked(s, v, both)
+                v.says + if (v.byHand.isEmpty()) "" else " Check by hand: ${v.byHand.joinToString(", ") { it.trimEnd('.') }}."
+            }
+        }
+        Extra.Report -> app.samples.leave()
+        is Extra.Promises -> ExtraWords.promises(app.notes.all.value, x.days)
+        is Extra.FromNotes -> aside(ExtraWords.fromNotes(question, found), null)
+        is Extra.ShowPhoto -> shotFor(question)?.let { show(it) } ?: "I can't find that photo in your notes."
+        is Extra.Later -> { app.errands.add(x.what); "I'm on it. I'll tell you when it's done." }
+        Extra.Found -> app.errands.last().let { if (aloud) it.substringBefore("\n\n") + (if ("\n\n" in it) " The rest is on your phone." else "") else it }
+        Extra.Night -> night(question)
+        Extra.Roast -> ask("$question\n\n${ExtraWords.ROAST_ASK}", GlassesCamera.takePhoto())
+        Extra.Cook -> ask("$question\n\n${ExtraWords.COOK_ASK}", GlassesCamera.takePhoto(maxSide = 1600))
+    }
+
+    /** In a chat of its own: what is in the notes or on a sample has no place in the one long chat. */
+    private suspend fun aside(question: String, photo: ByteArray?): String {
+        if (photo != null) this.photo = photo
+        return try {
+            val c = app.hermes.openChat(settings.model.value)
+            try { c.ask("$question\n\n[${settings.language.value.hermes}]", "", photo).trim() } finally { c.close() }
+        } catch (e: TimeoutCancellationException) { throw HermesError("Sorry, that took too long. Please try again.") }
+    }
+
+    /** What the day was, from here and from the calendar. After that, the call ends. */
+    private suspend fun night(question: String): String = coroutineScope {
+        val tomorrow = async { app.apps.evening() }
+        val day = ask("$question\n\n${ExtraWords.night(app.notes.all.value, app.stock.all.value.count { it.at > System.currentTimeMillis() - 16 * 3_600_000L }, app.reminders.briefing(), app.errands.all.value.filter { it.at > System.currentTimeMillis() - 16 * 3_600_000L })}", null, reminders = true)
+            .let { if (NEEDS_APPS.matches(it.trim()) || it.startsWith("Sorry, ")) "Good night!" else app.reminders.take(it) }
+        val rest = tomorrow.await()
+        apart = rest.isNotEmpty()
+        endThen { }
+        listOf(rest, day).filter { it.isNotEmpty() }.joinToString(" ") // the good night comes last
+    }
+
+    private suspend fun notesAbout(question: String): String = app.notes.all.value.filter { it.state == Note.State.Done }.take(60).map { it to app.notes.text(it) }.let { ExtraWords.relevant(question, it) }
+
+    /** "Show me the whiteboard from yesterday", if there is one in the notes. */
+    private fun shotFor(question: String): Pair<Note, Shot>? = app.notes.all.value.takeIf { l -> l.any { it.shots.isNotEmpty() } }?.let { all -> ExtraWords.photo(question)?.let { ExtraWords.shot(it, all) } }
+
+    private suspend fun show(s: Pair<Note, Shot>): String {
+        val (n, shot) = s
+        val jpeg = app.notes.picture(n, shot.n) ?: return "That photo is gone."
+        photo = jpeg
+        app.showPhoto(n.title.ifEmpty { "From your notes" }, jpeg)
+        return "Here it is, from ${n.title.ifEmpty { "your notes" }}, ${n.whenItWas()}. It's on your phone.${if (shot.says.isEmpty()) "" else " ${shot.says}"}"
     }
 
     /** "Put the notes in a Google Doc": the apps have a chat of their own, which can't see them otherwise. */

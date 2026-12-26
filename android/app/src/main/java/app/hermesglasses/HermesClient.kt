@@ -458,15 +458,15 @@ class HermesChat(private val http: OkHttpClient, private val url: String, privat
         store[size] = null
     }
 
-    /** Asks Hermes and returns its spoken-style answer. [shown]: what the chat shows as the user's words, when [text] has instructions around them. */
-    suspend fun ask(text: String, context: String, photo: ByteArray? = null, shown: String = text): String {
-        var t = turn(text, context, photo, shown)
+    /** Asks Hermes and returns its spoken-style answer. [shown]: what the chat shows as the user's words, when [text] has instructions around them. [most]: how long it may take. */
+    suspend fun ask(text: String, context: String, photo: ByteArray? = null, shown: String = text, most: Long = PATIENCE): String {
+        var t = turn(text, context, photo, shown, most)
         while (t is Turn.Asks) t = decide(t.what, yes = false) // only what was asked of the apps may wait for a yes
         return (t as Turn.Said).text
     }
 
     /** The same, but it can also come back with something that needs a yes. Then nothing happens until [decide]. */
-    suspend fun turn(text: String, context: String, photo: ByteArray? = null, shown: String = text): Turn {
+    suspend fun turn(text: String, context: String, photo: ByteArray? = null, shown: String = text, most: Long = PATIENCE): Turn {
         if (closed) throw HermesError("The connection to Hermes dropped.")
         synchronized(calls) { calls.clear() }
         val attached = photo?.let {
@@ -481,7 +481,7 @@ class HermesChat(private val http: OkHttpClient, private val url: String, privat
                 if ("|" in model) put("model_override", JSONObject().put("provider", model.substringBefore("|")).put("model", model.substringAfter("|")))
                 if (attached != null) put("attachments", attached) })
         val id = receipt.getString("admission_id")
-        return outcome(id).also {
+        return outcome(id, most).also {
             if (lasting) store[size] = ((store[size]?.toIntOrNull() ?: 0) + text.length + ((it as? Turn.Said)?.text?.length ?: 400) + 800).toString()
         }
     }
@@ -498,12 +498,12 @@ class HermesChat(private val http: OkHttpClient, private val url: String, privat
         call("approval.respond", JSONObject().put("session_id", session).put("prompt_id", a.prompt).put("execution_generation", a.generation).put("choice", "deny"))
     }
 
-    private suspend fun outcome(id: String): Turn {
+    private suspend fun outcome(id: String, most: Long = PATIENCE): Turn {
         val turn = turns.getOrPut(id) { CompletableDeferred() }
         done.remove(id)?.let { turn.complete(it) }
         var over = true
         try {
-            return withTimeout(180_000) {
+            return withTimeout(most) {
                 var t: Turn
                 do t = select {
                     turn.onAwait { Turn.Said(it) }
@@ -650,5 +650,6 @@ class HermesChat(private val http: OkHttpClient, private val url: String, privat
 
     private companion object {
         const val LONG = 100_000 // letters, about 50 questions
+        const val PATIENCE = 180_000L
     }
 }

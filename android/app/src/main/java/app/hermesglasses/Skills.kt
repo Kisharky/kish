@@ -64,6 +64,8 @@ sealed interface Skill {
     data class Interpret(val how: Interpreting?) : Skill
     /** Reading WhatsApp. Answering is a [Message]. */
     data class Chats(val act: ChatAct, val who: String = "") : Skill
+    /** Checks of samples, questions about the notes, work in the background and a bit of fun. */
+    data class More(val what: Extra) : Skill
     data class Notes(val act: NoteAct, /** With the phone's own microphone. */ val phone: Boolean = false) : Skill
 }
 
@@ -78,14 +80,14 @@ enum class Where(val label: String) { Laptop("laptop"), Monitor("monitor"), Both
 
 object Skills {
     /** In translator mode ordinary requests are words to translate, so only a goodbye, a mode or an explicit "read this" count. */
-    fun parse(said: String, mode: Mode = Mode.Assistant, chats: Boolean = true): Skill? {
-        val skill = parse(said, chats)
+    fun parse(said: String, mode: Mode = Mode.Assistant, chats: Boolean = true, more: Boolean = true): Skill? {
+        val skill = parse(said, chats, more)
         val explicit = skill == Skill.Goodbye || skill is Skill.SwitchMode || skill is Skill.Interpret || (skill is Skill.Notes && skill.act != NoteAct.Asked) || (skill is Skill.Chats && skill.act != ChatAct.From) || (skill == Skill.Look && READ.containsMatchIn(said.lowercase()))
         // "Play knight f3" is a move, and "skip this one" a question or a step: there, music has to be mentioned.
         val elsewhere = mode in listOf(Mode.Games, Mode.Cooking, Mode.Interview, Mode.Fitness, Mode.Coding) && (skill is Skill.Play || skill is Skill.Music) &&
             !ABOUT_MUSIC.containsMatchIn(said.lowercase())
         // "I planned the meetings" is an answer in a practice interview, not a question about the calendar.
-        val told = mode == Mode.Interview && (skill == Skill.Apps || skill is Skill.Stocktake || skill is Skill.Light)
+        val told = mode == Mode.Interview && (skill == Skill.Apps || skill is Skill.Stocktake || skill is Skill.Light || skill is Skill.More)
         return skill.takeIf { (mode != Mode.Translator || explicit) && !elsewhere && !told }
     }
 
@@ -93,10 +95,11 @@ object Skills {
 
     private val READ = Regex("\\b(?:read|translate|look at|photo|picture)\\b")
 
-    /** [chats]: whether "any reply from Priya?" may be about WhatsApp. If she didn't write there, it's asked again without. */
-    private fun parse(said: String, chats: Boolean): Skill? {
+    /** [chats]: whether "any reply from Priya?" may be about WhatsApp. If she didn't write there, it's asked again without. [more]: the same for what may be in the notes. */
+    private fun parse(said: String, chats: Boolean, more: Boolean): Skill? {
         val t = said.lowercase().replace(Regex("[^\\p{L}\\p{M}\\p{N}' ]"), " ").replace(Regex("\\s+"), " ").trim()
         if (t.isEmpty()) return null
+        if (more) ExtraWords.parse(said)?.let { return Skill.More(it) } // before goodbye, for "good night"
         if (isGoodbye(t)) return Skill.Goodbye
         if (InterpretWords.stop(said)) return Skill.Interpret(null)
         InterpretWords.start(said, "")?.let { return Skill.Interpret(it) }

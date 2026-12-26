@@ -907,6 +907,8 @@ fun MemoryScreen(app: GlassesApp, screen: MainActivity, act: Actions) {
     }
 
     NotesSection(app, screen, act)
+    ErrandsSection(app)
+    SamplesSection(app, screen)
     StockSection(app, screen)
 
     // What Kish calls you

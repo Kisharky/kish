@@ -52,6 +52,29 @@ object NotesDoc {
             is NoteWords.Part.Words -> part.text.split("\n").filter { it.isNotBlank() }.forEach { body.append(p(it)) }
             is NoteWords.Part.Photo -> { val says = n.shots.firstOrNull { it.n == part.n }?.says.orEmpty(); sized[part.n]?.let { body.append(picture(part.n, it.first, says)) } ?: body.append(p("Photo ${part.n}${if (says.isEmpty()) "" else ": $says"}", "Caption")) }
         }
+        return pack(body, sized)
+    }
+
+    /** One check of a piece against its sample, for [report]. [photo]: both next to each other. */
+    data class Checked(val sample: String, val about: String, val whenItWas: String, val verdict: Verdict, val photo: ByteArray?)
+
+    /** Checks of samples as a Word document for the supplier. */
+    fun report(title: String, day: String, all: List<Checked>): ByteArray {
+        val sized = all.mapIndexedNotNull { i, c -> c.photo?.let { jpeg -> size(jpeg)?.let { i + 1 to (it to jpeg) } } }.toMap()
+        val body = StringBuilder(p(title, "Title")).append(p("$day, ${all.size} ${if (all.size == 1) "piece" else "pieces"} checked against the approved sample", "Subtitle"))
+        all.forEachIndexed { i, c ->
+            body.append(p("${c.sample}, ${c.whenItWas}", "Heading1"))
+            if (c.about.isNotEmpty()) body.append(p("Approved sample: ${c.about}", "Subtitle"))
+            sized[i + 1]?.let { body.append(picture(i + 1, it.first, "approved sample on the left, checked piece on the right")) }
+            body.append(p(c.verdict.says))
+            c.verdict.differences.forEach { body.append(item(it, 2)) }
+            if (c.verdict.byHand.isNotEmpty()) { body.append(p("Still to check by hand:")); c.verdict.byHand.forEach { body.append(item(it, 1)) } }
+        }
+        body.append(p("Compared from photos by an AI, so measurements, exact colours and small details have to be confirmed by hand.", "Subtitle"))
+        return pack(body, sized)
+    }
+
+    private fun pack(body: CharSequence, sized: Map<Int, Pair<Pair<Int, Int>, ByteArray>>): ByteArray {
         val w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"; val r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"; val pkg = "http://schemas.openxmlformats.org/package/2006"
         val head = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
         fun style(id: String, name: String, para: String, look: String, base: String = "Normal") = "<w:style w:type=\"paragraph\" w:styleId=\"$id\"><w:name w:val=\"$name\"/><w:basedOn w:val=\"$base\"/><w:next w:val=\"Normal\"/><w:pPr>$para</w:pPr><w:rPr>$look</w:rPr></w:style>"

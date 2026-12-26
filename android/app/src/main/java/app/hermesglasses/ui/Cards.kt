@@ -442,7 +442,7 @@ private fun NotePhoto(app: GlassesApp, n: Talk, s: Shot) {
 }
 
 @Composable
-private fun Points(title: String, all: List<String>) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+internal fun Points(title: String, all: List<String>) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     Text(title, style = MaterialTheme.typography.titleSmall, color = Look.ink.onCard2)
     all.forEach { Row { Text("•", Modifier.padding(end = 8.dp), color = Look.ink.tick); Text(it, style = MaterialTheme.typography.bodyMedium, color = Look.ink.onCard) } }
 }

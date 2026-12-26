@@ -46,6 +46,8 @@ class GlassesApp : Application() {
     val subtitles = MutableStateFlow<List<Subtitle>>(emptyList())
     val check by lazy { Check(this) }
     val notes by lazy { Notes(this, store) }
+    val samples by lazy { Samples(this, store) }
+    val errands by lazy { Errands(this, store) }
 
     /** What the phone did by itself since Hermes last heard from the user, so that its one long chat has no gaps. */
     private val doings = ArrayDeque<String>()
@@ -89,6 +91,7 @@ class GlassesApp : Application() {
                 loadMemories()
                 refreshedAt = SystemClock.elapsedRealtime()
                 notes.write()
+                errands.go()
                 Link.Online
             } catch (e: CancellationException) {
                 throw e
