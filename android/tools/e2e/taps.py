@@ -116,6 +116,7 @@ def scroll(y1, y2, ms=450):
             time.sleep(0.4)
     return False
 def to_top():
+    for _ in range(4): swipe(700, 1900, 120)
     still = 0
     for _ in range(30):
         still = 0 if scroll(700, 1900, 120) else still + 1
@@ -202,7 +203,7 @@ def tab(name):
 def allow(times=1):
     """Android's own questions."""
     done = 0
-    for _ in range(times * 3):
+    for _ in range(times * 3 + 9):
         n = next((x for x in screen() if x.click and x.label.lower() in ("while using the app", "allow", "only this time")), None)
         if n: touch(n); done += 1; time.sleep(1)
         elif done >= times: break
@@ -329,7 +330,7 @@ def glasses_step():
     "first run: the glasses page"
     if not sees("Now, your glasses.", 4): tap("Continue")
     tap("Help with Developer Mode"); time.sleep(3); check("the help opens the guide", not in_kish(), front()); start()
-    guide("glasses", "Connect glasses"); tap("Connect glasses"); n = next((x for x in screen() if x.label.lower() in ("don’t allow", "don't allow")), None)
+    guide("glasses", "Connect glasses"); tap("Connect glasses"); n = sees("/^Don.t allow$/", 12)
     if n:
         touch(n); check("saying no to Nearby devices is explained", sees("/Allow Nearby devices so/", 6)); tap("Connect glasses"); allow()
     check("without Meta's app it says so", sees("/Meta AI app isn't on this phone|Meta didn't|Meta couldn't/", 15)); check("the old warning is gone", not find("/Allow Nearby devices so/"))
