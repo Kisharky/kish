@@ -508,7 +508,7 @@ That's it. Try *"play something calm"*. Spotify wants you to sign in again about
 <a href="docs/pictures/setup/laptop.webp"><img src="docs/pictures/setup/laptop.webp" width="260" alt="2. The laptop card in Devices, with a ring around Pair"></a>
 </p>
 
-It can only open https pages and press play, pause and volume. [More about Kish for PC](pc-helper).
+It can only open https pages, press play, pause and volume, and move slides. [More about Kish for PC](pc-helper).
 </details>
 
 ### Android or Google TV
