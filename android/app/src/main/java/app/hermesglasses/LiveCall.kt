@@ -135,8 +135,7 @@ class LiveCall(
             settle()
             if (held) quietAt = now()
             if (working == 0 && now() - quietAt > QUIET_MS) {
-                log("Quiet for a while, so the call ended.")
-                end()
+                if (Mic.taken.value) end(End(problem = Mic.TAKEN)) else { log("Quiet for a while, so the call ended."); end() }
             }
         }
     }
@@ -243,7 +242,7 @@ class LiveCall(
     /** Shows how loud it is, and notices a microphone that stopped sending. */
     private fun listenIn(buffer: ByteBuffer, bytes: Int) {
         val pcm = ByteArray(bytes).also { buffer.duplicate().apply { clear(); limit(bytes) }.get(it) }
-        if (Mic.isDead(pcm, bytes)) dead++ else dead = 0
+        if (Mic.isDead(pcm, bytes)) dead++ else { dead = 0; Mic.taken.value = false }
         loud = maxOf(loud, SoundGate.level(pcm, bytes))
         if (++frames % 10 == 0) { Mic.hears(loud); loud = 0.0 }
         if (dead == DEAD && Mic.of.value == Mic.Of.Glasses) scope.launch { audio.ready(); quietAt = now() }
@@ -647,7 +646,11 @@ class AudioRoute(private val context: Context, private val log: (String) -> Unit
             Diag.log("glasses' microphone, try $attempt: link ${if (up) "open" else "closed"}, sound ${if (sound) "yes" else "no"}, taken ${Mic.taken.value}")
             if (sound) { Mic.of.value = Mic.Of.Glasses; Mic.gaveUp.value = false; return true }
             if (paused) continue
-            if (Mic.taken.value) break // no other way of opening it would help
+            if (up && Mic.taken.value) { // the glasses are fine, and the sound comes by itself once the other app lets go
+                Mic.of.value = Mic.Of.Glasses
+                log(Mic.TAKEN)
+                return true
+            }
         }
         if (!active) return false
         silent = true
@@ -655,7 +658,7 @@ class AudioRoute(private val context: Context, private val log: (String) -> Unit
         Mic.gaveUp.value = true
         if (assistant) { assistant = false; GlassesCamera.assistantLink(false) }
         choose()
-        log(if (Mic.taken.value) "Another app is using the microphone." else "No sound came from the glasses' microphone, so the phone's is used.")
+        log("No sound came from the glasses' microphone, so the phone's is used.")
         return false
     }
 

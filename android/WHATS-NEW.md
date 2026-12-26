@@ -1,3 +1,4 @@
+- If another app holds the microphone, Kish tells you, and hears you again by itself as soon as that app lets go
 - Kish checks that the glasses' microphone really sends sound. If it doesn't, Kish opens it again, and then uses the phone's, so it's never deaf without telling you
 - The line on Home moves when Kish hears you, and Devices shows which mic is used and what it last heard
 - "Hey Kish" is understood in more accents, and wakes less often by mistake

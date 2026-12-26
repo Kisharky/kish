@@ -20,6 +20,8 @@ import kotlinx.coroutines.withContext
 object Mic {
     enum class Of(val label: String) { None("No microphone"), Glasses("Glasses"), Phone("Phone") }
 
+    const val TAKEN = "Another app is using the microphone, so Kish hears nothing. Close that app and try again."
+
     val of = MutableStateFlow(Of.None)
     /** The glasses were asked for, and nothing came. */
     val gaveUp = MutableStateFlow(false)
