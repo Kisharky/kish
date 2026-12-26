@@ -10,9 +10,9 @@
   <a href="#set-it-up">Set it up</a> &nbsp;&nbsp;&nbsp; <a href="#what-do-you-need-right-now">Try asking</a> &nbsp;&nbsp;&nbsp; <a href="#music-that-makes-way-for-you">Music</a> &nbsp;&nbsp;&nbsp; <a href="#on-your-wrist">The watch</a> &nbsp;&nbsp;&nbsp; <a href="#your-own-hermes-does-the-thinking">Hermes</a> &nbsp;&nbsp;&nbsp; <a href="#if-somethings-off">Fix it</a> &nbsp;&nbsp;&nbsp; <a href="#where-your-things-are-kept">Privacy</a>
 </h3>
 
-Kish puts your own [Hermes Agent](https://github.com/NousResearch/hermes-agent) in Ray-Ban Meta glasses, on an Android phone and on a Galaxy Watch.
-Say "Hey Kish" and talk. It sees what you see, speaks Bengaluru Kannada mixed with English, and remembers what you told it. The phone talks
-straight to your Hermes: Kish has no server of its own.
+Kish puts your own [Hermes Agent](https://github.com/NousResearch/hermes-agent) in Ray-Ban Meta or Oakley Meta glasses, on an Android phone and on a
+Galaxy Watch. Say "Hey Kish" and talk. It sees what you see, speaks Bengaluru Kannada mixed with English, and remembers what you told it. The phone
+talks straight to your Hermes: Kish has no server of its own.
 
 <p align="center"><img src="docs/pictures/tour.webp" alt="Kish on the phone and the watch: the front page, listening, a text waiting for a yes, the nine modes, what it remembers, and a new version ready to install." width="100%"></p>
 
@@ -201,13 +201,28 @@ The live voice is GPT-Live, through the ChatGPT sign-in or key already set up in
 offers, just for Kish, on the **AI** page of the app.
 </details>
 
+## What was hard
+
+An assistant in your glasses has to work with the phone in your pocket and nobody looking at a screen. These took the most work:
+
+- **One Bluetooth link, two jobs.** The glasses can't use their call microphone and their camera together. For a photo Kish lets go of the
+  microphone, takes the picture, and picks the conversation up again.
+- **A microphone that's on but silent.** Android reports the glasses' microphone as in use even when no sound comes from it, or when another app holds
+  it. Kish checks the sound itself, opens the link again if it has to, and otherwise carries on with the phone's.
+- **"Hey Kish" in many accents.** It's heard on the phone, with nothing sent anywhere. Tried on 22 computer-made voices, clear and at Bluetooth quality, it woke
+  for all 72 tries in the three Indian voices and for 405 of 456 in the other 19. It never woke for 190 near misses like *"hey, kiss me"*.
+- **No waiting for the line.** A voice call takes a few seconds to open. Kish records from the beep on and plays that to the voice first, so you
+  can ask straight away.
+- **Updates without an app store.** A new version installs from inside Kish, and the phone hands the watch its own.
+- **A robot that presses everything.** Before a release, it makes more than 230 checks on a simulated phone, and the watch app gets a run of its own.
+
 ## Set it up
 
 About 20 minutes, once. The pictures are Kish's real screens: the number is the step, the ring is what to tap.
 
 | You need | |
 |---|---|
-| **Ray-Ban Meta glasses** | Already paired with your phone in the Meta AI app |
+| **Ray-Ban Meta or Oakley Meta glasses** | Already paired with your phone in the Meta AI app |
 | **An Android phone** | Android 14 or newer |
 | **Hermes Agent** | Version 1.1.0 or newer. Free to run yourself, or hosted for you by Nous Research |
 | **A voice for it** | A ChatGPT sign-in, an OpenAI API key, or a paid Nous account |
@@ -418,6 +433,8 @@ Open what you see.
 <br>
 
 - In **Devices**, is **Hands-free** on? With the glasses' mic it rests while the glasses are off, so put them on.
+- Look at **Mic in use** on the same card. If it says that another app is using the microphone, close or uninstall that one. Another assistant for
+  the glasses often keeps it.
 - Did you tap **Let Kish keep running**? Without it, Android closes Kish after a while.
 - Did the phone restart? Open Kish once.
 - While music plays, the phone's own microphone listens for "Hey Kish", so that the music keeps its sound. Say it a little louder, or use the watch.
@@ -496,6 +513,8 @@ address and your name, because everyone can read it.
 |---|---|
 | The conversation and what Kish remembers | In your own Hermes |
 | Reminders, and notes of what the glasses saw | On the phone, encrypted |
+| The end of your last conversation, so the next one carries on | On the phone, encrypted, for half a day. The voice and your Hermes get it with the next call |
+| The next turn, if you allow it | Read from Google Maps' notification on the phone. Hermes gets it with what you ask on the way. Kish drops every other notification unread |
 | Your voice in a conversation | Goes to GPT-Live (OpenAI), through the account in your Hermes |
 | What you have and play on Spotify | Between the phone and Spotify. Hermes suggests songs but isn't told what you have |
 | Photos | Sent to your Hermes to answer you. The app doesn't keep them |
@@ -517,6 +536,7 @@ address and your name, because everyone can read it.
 | [`android/tools/e2e`](android/tools/e2e) | The simulated phone, watch, voice and Hermes that every build is tried on |
 | [`pc-helper`](pc-helper) | Kish for PC, one PowerShell script |
 | [`watch-installer`](watch-installer) | Puts the watch app on over Wi-Fi |
+| [`cable`](cable) | Writes down over USB what the phone's microphone and sound do, for finding a problem |
 | [`docs/pictures`](docs/pictures) | The scripts that draw the pictures on this page |
 </details>
 
@@ -532,7 +552,8 @@ a simulated watch next to it: buttons, gestures, approvals, reminders, and updat
 
 A build that passes becomes a release, which is what the **Update** button installs.
 
-What that can't cover: real glasses and Bluetooth sound, a real watch and Google's link to it, a real TV, and Spotify itself.
+What that can't cover is the real thing: glasses and Bluetooth sound, a watch and Google's link to it, a TV, Google Maps and Spotify itself.
+Those are tried by hand. For finding out what a phone's sound really does, there's a [small helper](cable) that writes it down over a USB cable.
 </details>
 
 <details>
@@ -542,6 +563,21 @@ What that can't cover: real glasses and Bluetooth sound, a real watch and Google
 Fork it and turn on Actions. Your first build makes its own signing key, and your copy of Kish updates from your fork. Keep the draft release
 called "Signing key" private: installed apps only accept updates signed with it.
 </details>
+
+## Others doing this
+
+Kish isn't the only one putting Hermes on Meta glasses. If your setup is different, one of these may fit better:
+
+| Project | For |
+|---|---|
+| [Hermes Lens](https://github.com/brukchip/hermes-lens) | iPhone, with Gemini Live |
+| [Hermes Glasses](https://github.com/prasanthsasikumar/hermes-glasses) | iPhone and the Ray-Ban Display, with your own model or Hermes |
+| [Ray-Ban Meta Glasses + Hermes](https://github.com/Allendior/rayban-meta-glasses-hermes) | Android with a bridge on your Mac |
+| [VisionHermes](https://github.com/tolchx/Vision-Hermes-Agent) | iPhone and Android, with Gemini Live |
+| [Hermes Glasses platform](https://github.com/100yenadmin/glasses-platform) | A Hermes plugin for several kinds of glasses |
+| [Hermes Gadget for Wear OS](https://github.com/QuantumInkDev/hermes-gadget-wear) | The watch, without glasses |
+
+Kish's own mix is the glasses, an Android phone and a Galaxy Watch together, Kannada and English in one sentence, and no server or bridge to run besides Hermes.
 
 ## Thanks
 
