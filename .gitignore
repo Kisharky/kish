@@ -17,3 +17,4 @@ STATUS.md
 
 __pycache__/
 *.pyc
+cable/log/

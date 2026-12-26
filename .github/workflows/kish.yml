@@ -3,7 +3,7 @@ name: Kish
 on:
   push:
     branches: [main, next, try] # next: tried out in full, but never released. try: only a quick look at updates
-    paths: ["android/**", "pc-helper/**", "watch-installer/**", ".github/workflows/kish.yml"]
+    paths: ["android/**", "pc-helper/**", "watch-installer/**", "cable/**", ".github/workflows/kish.yml"]
   workflow_dispatch:
 
 permissions:
@@ -118,6 +118,40 @@ jobs:
           cd ..; Get-Content helper.log, helper.err
           Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
           if ($code -ne 0) { exit 1 }
+
+  cable:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the cable helper on Windows PowerShell with a stand-in for the phone
+        shell: powershell
+        run: |
+          Add-Type -OutputType ConsoleApplication -OutputAssembly "$pwd\adb.exe" -TypeDefinition @'
+          using System; using System.IO;
+          class A { static int Main(string[] a) {
+            string s = string.Join("|", a); File.AppendAllText("adb.log", s + "\n");
+            int n = File.Exists("n") ? int.Parse(File.ReadAllText("n")) : 0;
+            if (a[0] == "devices") { File.WriteAllText("n", "" + (n + 1)); Console.WriteLine("List of devices attached\n192.168.1.5:40000\tdevice\nR5PHONE\t" + (n < 2 ? "unauthorized" : "device")); }
+            else if (s.Contains("get-state")) Console.WriteLine("device");
+            else if (s.Contains("characteristics")) Console.WriteLine("phone");
+            else if (s.Contains("logcat")) { bool more = s.Contains("-T|");
+              if (!more) Console.WriteLine("--------- beginning of main\n12-26 14:55:00.001 I/HermesGlasses( 99): phase: Live");
+              Console.WriteLine("12-26 14:55:02.500 I/AS.BtHelper( 1): sco to AA:BB:CC:DD:EE:FF");
+              if (more) Console.WriteLine("12-26 14:55:09.900 I/HermesGlasses( 99): phase: Off"); }
+            else if (s.Contains("dumpsys|audio")) Console.WriteLine("Something else\n  Communication route clients: " + n + "\n session:12 pack:app.hermesglasses silenced:true");
+            else if (s.Contains("bluetooth_manager")) Console.WriteLine("Profile: A2dpService\n not this\nProfile: HeadsetService\n  mAudioState XX:XX:XX:XX:EE:FF\nProfile: Other\n nor this");
+            else if (s.Contains("package")) Console.WriteLine("  versionName=2.4.33\n  something");
+            return 0; } }
+          '@
+          powershell -NoProfile -ExecutionPolicy Bypass -File cable\kish-cable.ps1 -Adb "$pwd\adb.exe" -Seconds 20 -Pause 1
+          if ($LASTEXITCODE -ne 0) { throw 'it stopped with an error' }
+          Get-ChildItem cable\log; $kish = Get-Content -Raw cable\log\kish.txt; $kish; $state = Get-Content -Raw cable\log\state.txt; $state; Get-Content cable\log\sound.txt
+          $full = Get-Content -Raw (Get-ChildItem cable\log\full-*.txt)[0].FullName; $full
+          if ($state -notmatch 'tap Allow' -or $state -notmatch 'Connected' -or $state -notmatch '2\.4\.33') { throw 'it does not say what to do' }
+          if ([regex]::Matches($kish, 'phase: Live').Count -ne 1 -or [regex]::Matches($kish, 'sco to \[address\]').Count -ne 1 -or [regex]::Matches($kish, 'phase: Off').Count -ne 1) { throw 'the log is not right' }
+          if ($full -match 'EE:FF|not this|nor this' -or $full -notmatch 'mAudioState \[address\]') { throw 'too much, or too little, of the headset' }
+          if (Select-String -Quiet -Path adb.log -Pattern 'install|uninstall|input|force-stop|\|rm\||push') { throw 'it does more than reading' }
 
   watch-installer:
     if: github.ref_name != 'try'
