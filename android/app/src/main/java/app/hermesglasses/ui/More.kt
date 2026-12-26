@@ -41,8 +41,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.hermesglasses.CallService
 import app.hermesglasses.GlassesApp
 import app.hermesglasses.MainActivity
+import app.hermesglasses.WakeVoice
+import app.hermesglasses.WakeWord
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -138,5 +141,37 @@ internal fun WhisperBar(app: GlassesApp) {
             }
             GhostPill("Hush", { app.whisper.stop() })
         }
+    }
+}
+
+/** Five times "Hey Kish", so that Kish knows whose voice to listen to. */
+@Composable
+internal fun TeachVoice(app: GlassesApp) {
+    val teaching by WakeWord.teaching.collectAsState()
+    val known by app.ownVoice.now.collectAsState()
+    var learning by remember { mutableStateOf(false) }
+    LaunchedEffect(teaching?.done) {
+        val t = teaching?.takeIf { it.done } ?: return@LaunchedEffect
+        learning = true
+        kotlinx.coroutines.delay(500) // the last moments of the last one
+        app.ownVoice.learn(WakeWord.teaching.value ?: t)
+        WakeWord.teaching.value = null; learning = false
+        CallService.listenAgain()
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { WakeWord.teaching.value = null } }
+    val t = teaching
+    Text("Your voice", style = MaterialTheme.typography.titleSmall, color = Look.ink.onCard)
+    Spacer(Modifier.height(4.dp))
+    Note(when {
+        learning -> "Learning your voice"
+        t != null -> if (t.heard == 0) "Say \"Hey Kish\" the way you always do. Wear your glasses for it." else "${t.heard} of ${WakeVoice.TIMES}. Say it again."
+        known != null -> "Kish knows your voice. Other people wake it much less often, but it isn't a lock. If it turns you down, say it again."
+        else -> "Say \"Hey Kish\" ${WakeVoice.TIMES} times, and other people will wake it much less often."
+    })
+    Spacer(Modifier.height(8.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (t != null) GhostPill("Cancel", { WakeWord.teaching.value = null })
+        else GhostPill(if (known == null) "Teach it your voice" else "Teach it again", { WakeWord.teaching.value = WakeWord.Companion.Teaching() }, enabled = !learning)
+        if (t == null && known != null) GhostPill("Forget my voice", { app.ownVoice.forget(); CallService.listenAgain() })
     }
 }

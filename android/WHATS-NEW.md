@@ -1,3 +1,5 @@
+- "Hey Kish" has a listener of its own now. It answers sooner, hears you better over noise and from further away, and if it misses you, saying it again gets through more easily. Names that sound like it wake it much less often
+- Teach it your voice: in Devices, under Hands-free, tap Teach it your voice and say "Hey Kish" five times. Other people wake it much less often after that. It isn't a lock
 - Quality checks: look at the approved piece and say "save this as R26-003". Later, "compare this with R26-003" tells you what's different and what to measure by hand. "Make the quality report" makes a Word file with the photos for the supplier
 - Ask your notes: "what have I promised this week?", "what did Sam say about the denim jacket?", "show me the whiteboard from yesterday"
 - Background jobs: "find the best polo suppliers and tell me later". Your watch buzzes when Hermes is done, and all of it is on the Memory page

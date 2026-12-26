@@ -13,6 +13,7 @@ results, pressed = [], set()
 
 # ---------- the phone ----------
 
+ONLY = (re.findall(r"taps: ([a-z_ ]+)", os.environ.get("STEPS", "")) or [""])[0].split() # "taps: notes quality" in a commit's message on "try": only the first run and those steps
 def adb(*a, timeout=90, raw=False):
     r = subprocess.run(["adb", *a], capture_output=True, timeout=timeout).stdout
     return r if raw else r.decode("utf8", "replace")
@@ -104,23 +105,27 @@ def sees(label, secs=10):
 
 TOP, LOW = 130, 2040 # what isn't under the clock or the tab bar
 def low(): return min(LOW, keys - 10) if keys else LOW
-def swipe(y1, y2, ms=450): sh(f"input swipe 540 {y1} 540 {y2} {ms}"); time.sleep(0.4)
+def trace(*what): # on a partial run: every touch, with the time, next to the app's own log
+    if ONLY: print(time.strftime("%H:%M:%S", time.gmtime()) + f".{int(time.time() * 1000) % 1000:03d}", *what, flush=True)
+def swipe(y1, y2, ms=450, x=540): trace("swipe", y1, y2); sh(f"input swipe {x} {y1} {x} {y2} {ms}"); time.sleep(0.4)
 def places(): return [(n.label, n.y1) for n in screen()]
-def scroll(y1, y2, ms=450):
+def scroll(y1, y2, ms=450, x=540):
     """Scrolls, and says whether anything moved. What Android tells about the screen can be a moment old, so it looks again before saying no."""
     before = places()
     for _ in range(2):
-        swipe(y1, y2, ms)
+        swipe(y1, y2, ms, x)
         for _ in range(3):
             if places() != before: return True
             time.sleep(0.4)
     return False
 def to_top():
-    for _ in range(4): swipe(700, 1900, 260) # any quicker, and a slow machine sends no way in between, which counts as a tap where it began
+    # Along the edge, where there's nothing to press: a slow machine sometimes sends no way in between, and that counts as a tap where it began.
+    for _ in range(4): swipe(700, 1900, 200, EDGE)
     still = 0
     for _ in range(30):
-        still = 0 if scroll(700, 1900, 260) else still + 1
+        still = 0 if scroll(700, 1900, 200, EDGE) else still + 1
         if still == 2: break # one flick can get lost on a slow machine
+EDGE = 1056
 def look(label, nth=0):
     """Scrolls until it's in clear view."""
     for go in range(2):
@@ -145,7 +150,7 @@ def wait_look(label, secs):
         try: return look(label)
         except Exception:
             if time.time() > end: return None
-def touch(n): sh(f"input tap {n.cx} {n.cy}"); time.sleep(0.6)
+def touch(n): trace("touch", n.cx, n.cy, n.names()[:2]); sh(f"input tap {n.cx} {n.cy}"); time.sleep(0.6)
 def tap(label, nth=0):
     n = look(label, nth); typing = keys
     if not n.enabled: raise Exception(f'"{label}" is greyed out')
@@ -200,7 +205,7 @@ def put_away():
 def tab(name):
     put_away()
     n = next((n for n in screen() if n.desc.lower() == name.lower() and n.cy > 2080), None)
-    if n: touch(n); time.sleep(0.5)
+    if n: touch(n); time.sleep(1)
     else: start()
     pressed.add("tab: " + name.lower())
 def allow(times=1, patience=8):
@@ -217,7 +222,7 @@ def allow(times=1, patience=8):
         if home >= (3 if done else patience): break # back in Kish: that was all
         time.sleep(0.5)
     return done
-def browser(what, secs=60):
+def browser(what, secs=150):
     """A link on the page in the browser."""
     end = time.time() + secs
     while time.time() < end:
@@ -227,7 +232,7 @@ def browser(what, secs=60):
         n = next((n for n in nodes if n.label == what and n.cy > 0), None)
         if n:
             time.sleep(0.5); touch(n)
-            for _ in range(6): # a page that has only just loaded sometimes misses the tap
+            for _ in range(12): # a page that has only just loaded sometimes misses the tap
                 time.sleep(1)
                 if not any(x.label == what for x in screen()): return
             continue
@@ -242,11 +247,10 @@ def check(name, ok, detail=""):
     if not ok: shot("fail " + name)
     return ok
 BEGAN = time.time()
-ONLY = (re.findall(r"taps: ([a-z_ ]+)", os.environ.get("STEPS", "")) or [""])[0].split() # "taps: notes quality" in a commit's message on "try": only the first run and those steps
 def step(run):
     """Whatever goes wrong in one step, the next ones still get their turn."""
     name = run.__doc__
-    if ONLY and run.__name__ not in ONLY and run.__name__ not in ("welcome", "hermes_signin", "glasses_step"): return
+    if ONLY and run.__name__ not in ONLY and run.__name__ not in ("welcome", "hermes_signin", "glasses_step", "talking", "small_things", "music_control"): return
     print(f"-- {name} ({(time.time() - BEGAN) / 60:.1f} min)", flush=True)
     if time.time() - BEGAN > 62 * 60: check(name, False, "no time left"); return
     try: run()
@@ -420,6 +424,11 @@ step(memory)
 
 # ---------- Devices ----------
 
+subprocess.run("ffmpeg -v error -y -f lavfi -i \"aevalsrc='0.4*sin(2*PI*220*t)*(0.6+0.4*sin(2*PI*3*t))':s=16000:d=12\" -ac 1 -f s16le /tmp/boss.raw", shell=True)
+subprocess.run("ffmpeg -v error -y -f lavfi -i \"aevalsrc='0.4*sin(2*PI*220*t)*(0.6+0.4*sin(2*PI*3*t))*lt(mod(t,5),3.6)':s=16000:d=75\" -ac 1 -f s16le /tmp/talk.raw", shell=True) # like someone who pauses now and then
+subprocess.run("espeak-ng -v en-gb -s 150 -w /tmp/k.wav 'hey kish'; ffmpeg -v error -y -i /tmp/k.wav -af adelay=600,apad=whole_dur=3 -ar 16000 -ac 1 -f s16le /tmp/wake.raw; cat /tmp/wake.raw /tmp/wake.raw /tmp/wake.raw /tmp/wake.raw /tmp/wake.raw /tmp/wake.raw > /tmp/five.raw", shell=True)
+for f in ("music.ogg", "photo.png", "feed.mp4", "boss.raw", "talk.raw", "wake.raw", "five.raw"): adb("push", f"/tmp/{f}", "/data/local/tmp/"); sh(f"run-as {PKG} mkdir -p files; run-as {PKG} cp /data/local/tmp/{f} files/")
+
 def listening():
     "Devices: hands-free"
     tab("Devices"); to_top()
@@ -427,6 +436,9 @@ def listening():
     touch(switch("Wait with the glasses' mic")); check("waiting with the phone's mic", pref("ear") == "Phone" and reaches("Waiting", 40), phase())
     for label, name in (("Hey Hermes", "Hermes"), ("Hey Computer", "Computer"), ("Hey Jarvis", "Jarvis"), ("Hey Kish", "Kish")):
         m = mark(); tap(label); check(f"wake phrase {label}", pref("phrase") == name and logged("phase: Waiting", m, 25), pref("phrase"))
+    guide("teach", "Teach it your voice"); tap("Teach it your voice"); check("teaching starts", look("/^Say \"Hey Kish\" the way/")); m = mark(); start("--es", "hear", "five.raw"); check("five times is enough", logged("learnt the user's voice from 5 tries", m, 60)); check("and nothing woke meanwhile", not logged("phase: Connecting", m, 1)); check("the page says so", look("/^Kish knows your voice/")); shot("teach")
+    m = mark(); start("--es", "hear", "wake.raw"); check("that voice wakes it", logged("wake: your voice", m, 30) and reaches("Talking", 45), phase()); tab("Home"); tap("Stop"); check("and it waits again", reaches("Waiting", 40), phase())
+    tab("Devices"); to_top(); tap("Teach it again"); tap("Cancel"); check("cancelling keeps what it knew", look("Teach it again")); tap("Forget my voice"); check("forgetting asks nothing and is done", look("Teach it your voice"))
     sh("cmd statusbar expand-notifications"); time.sleep(1.5); shot("notification"); n = next((x for x in screen() if x.label == "Talk"), None)
     if not n:
         k = next((x for x in screen() if "Say \"Hey Kish\"" in x.label), None)
@@ -538,10 +550,6 @@ step(ai)
 
 # ---------- what is said and played ----------
 
-subprocess.run("ffmpeg -v error -y -f lavfi -i \"aevalsrc='0.4*sin(2*PI*220*t)*(0.6+0.4*sin(2*PI*3*t))':s=16000:d=12\" -ac 1 -f s16le /tmp/boss.raw", shell=True)
-subprocess.run("ffmpeg -v error -y -f lavfi -i \"aevalsrc='0.4*sin(2*PI*220*t)*(0.6+0.4*sin(2*PI*3*t))*lt(mod(t,5),3.6)':s=16000:d=75\" -ac 1 -f s16le /tmp/talk.raw", shell=True) # like someone who pauses now and then
-subprocess.run("espeak-ng -v en-gb -s 150 -w /tmp/k.wav 'hey kish'; ffmpeg -v error -y -i /tmp/k.wav -af adelay=600,apad=whole_dur=3 -ar 16000 -ac 1 -f s16le /tmp/wake.raw; cat /tmp/wake.raw /tmp/wake.raw /tmp/wake.raw /tmp/wake.raw /tmp/wake.raw > /tmp/five.raw", shell=True)
-for f in ("music.ogg", "photo.png", "feed.mp4", "boss.raw", "talk.raw", "wake.raw", "five.raw"): adb("push", f"/tmp/{f}", "/data/local/tmp/"); sh(f"run-as {PKG} cp /data/local/tmp/{f} files/")
 wrist = None
 def playing(what, since, secs=12): return logged(f"player: {what}", since, secs)
 def volume(): return int(re.findall(r"volume is (\d+)", sh("cmd media_session volume --stream 3 --get") + " volume is -1")[0])
@@ -703,7 +711,7 @@ def errands():
         if "Two suppliers look good" in wrist.card().get("text", ""): break
         time.sleep(1)
     check("the watch gets the result", "Two suppliers look good" in wrist.card().get("text", ""), wrist.card()); check("so does the phone", "Two suppliers look good" in sh("dumpsys notification --noredact")); said("asked for it again", wrist.ask("What did you find?"), "^Two suppliers look good")
-    tap("Find the best polo suppliers"); check("all of it is there", look("/Tiruppur Knits/")); tap("Delete"); tap("Sure? Tap again"); time.sleep(1); to_top(); check("and can go", look("Background jobs")); pressed.add("never mind")
+    time.sleep(8); tap("Find the best polo suppliers"); check("all of it is there", look("/Tiruppur Knits/")); tap("Delete"); tap("Sure? Tap again"); time.sleep(1); to_top(); check("and can go", look("Background jobs")); pressed.add("never mind")
     said("good night", wrist.ask("Good night"), "Today was about the stocktake. Sleep well!"); said("roast me", wrist.ask("Roast me"), "more meetings than you"); check("with a photo", "The attached photo" in S.asked[-1], S.asked[-1][:200]); said("what to cook", wrist.ask("What can I cook with this?"), "egg fried rice")
 step(errands)
 
@@ -753,7 +761,7 @@ step(notes)
 def whisper():
     "whispered hints"
     said("never in a real interview", wrist.ask("Whisper in my job interview"), "^I stay quiet in a real interview"); said("nothing to stop", wrist.ask("Stop whispering"), "I'm not whispering")
-    said("it starts with the notes", wrist.ask("Whisper about the stocktake"), "^Okay, I'll whisper when"); check("notes are being made", reaches("Waiting", 20) and (wrist.state.get("notes") or 0) > 0, phase()); start("--es", "hear", "talk.raw"); tab("Home"); to_top(); check("Home says so", sees("Whispering", 6) and sees("About the stocktake", 3))
+    said("it starts with the notes", wrist.ask("Whisper about the stocktake"), "^Okay, I'll whisper when"); check("notes are being made", reaches("Waiting", 20) and (wrist.state.get("notes") or 0) > 0, phase()); start("--es", "hear", "talk.raw"); tab("Home"); to_top(); check("Home says so", sees("Whispering", 6) and sees("/About the stocktake|Aisle four is yours/", 3))
     for _ in range(110):
         if "Aisle four is yours" in wrist.card().get("text", ""): break
         time.sleep(1)

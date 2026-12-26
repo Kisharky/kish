@@ -151,7 +151,7 @@ class CallService : Service() {
                 onError = { why ->
                     Diag.log("wake word: $why")
                     scope.launch { if (call == null && wanted) listen(afterMs = if (app.notes.on) 500 else 5_000) }
-                }, onSound = { pcm, n -> app.notes.hear(pcm, n); app.whisper.hear(pcm, n) }, onPhoto = if (app.notes.on) ({ scope.launch { addPhoto() } }) else null).also { it.start() }
+                }, onSound = { pcm, n -> app.notes.hear(pcm, n); app.whisper.hear(pcm, n) }, onPhoto = if (app.notes.on) ({ scope.launch { addPhoto() } }) else null, voice = app.ownVoice.now.value).also { it.start() }
         }
     }
 
@@ -371,6 +371,8 @@ class CallService : Service() {
             return NoteWords.finished(n)
         }
         fun addPhoto(app: GlassesApp) { val s = running; if (s != null && app.notes.on) s.addPhoto() else app.desk.tell("Make notes first, then add photos.") }
+        /** The wake phrase or whose voice it needs has changed. */
+        fun listenAgain() { running?.let { if (it.call == null && it.ear != null) it.listen() } }
         /** Notes ended, so the microphone may not be needed any more. */
         fun settle() { running?.settled() }
         val inCall get() = running?.call != null

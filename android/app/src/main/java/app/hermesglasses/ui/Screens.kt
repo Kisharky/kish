@@ -230,6 +230,10 @@ private fun ListeningSection(app: GlassesApp, screen: MainActivity, act: Actions
             HorizontalDivider(color = ink.line, modifier = Modifier.padding(vertical = 10.dp))
             MicCheck(phrase.label)
         }
+        if (wake && phrase == WakePhrase.Kish) {
+            HorizontalDivider(color = ink.line, modifier = Modifier.padding(vertical = 10.dp))
+            TeachVoice(app)
+        }
         if (!remember(screen.version) { screen.unrestricted }) {
             HorizontalDivider(color = ink.line, modifier = Modifier.padding(vertical = 10.dp))
             SettingRow(Icons.Outlined.BatteryAlert, "Keep it running", "Samsung may stop the app after a while. Tap below and choose Allow.")

@@ -62,6 +62,8 @@ jobs:
           for f in melspectrogram:wake-mel:96fa0adccb6e8cf95cb14465409a1a2898ee4a96a85bb9ed3c7eb0e68bf163e8 embedding_model:wake-ear:c0aea21eb84a4ce90a08c870da41b7a7173b45269e6a3207c71d67c40f3a59d8; do # openWakeWord's, for "Hey Kish"
             IFS=: read -r from to sum <<< "$f"; curl -fsSLo "assets/$to.tflite" "https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/$from.tflite"; echo "$sum  assets/$to.tflite" | sha256sum -c
           done
+          # The first one is made for sound of any length, which Android's TensorFlow Lite can't start with. This sets it to the 1,760 samples Kish gives it.
+          python3 -c "p='assets/wake-mel.tflite'; b=bytearray(open(p,'rb').read()); at=1092456; assert b[at:at+8]==bytes([1,0,0,0,1,0,0,0]); b[at+4:at+8]=(1760).to_bytes(4,'little'); open(p,'wb').write(b)"
       - name: Start a real Hermes to test against
         if: github.ref_name != 'try'
         run: |
