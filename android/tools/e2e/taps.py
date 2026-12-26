@@ -117,13 +117,13 @@ def scroll(y1, y2, ms=450):
     return False
 def to_top():
     still = 0
-    for _ in range(18):
+    for _ in range(30):
         still = 0 if scroll(700, 1900, 120) else still + 1
         if still == 2: break # one flick can get lost on a slow machine
 def look(label, nth=0):
     """Scrolls until it's in clear view."""
     for go in range(2):
-        for _ in range(26):
+        for _ in range(45): # Devices is a long page
             n = find(label, screen(), nth); end = low()
             if n and TOP < n.cy < end: return n
             if n and n.cy >= end: moved = scroll(end - 240, end - 640)
@@ -351,7 +351,7 @@ def home_cards():
     "Home: tiles and Back"
     for label, title in (("Change mode", "Modes"), ("/^Not on|Using the phone mic/", "Devices")):
         tap(label); check(f"{title.strip('/')} opens from Home", sees(title, 6)); sh("input keyevent KEYCODE_BACK"); time.sleep(0.8)
-        check("Back returns to Home", in_kish() and sees("Talk to Kish", 5), front())
+        check("Back returns to Home", in_kish() and sees("Talk to Kish", 10), front())
     for t, title in (("Modes", "Modes"), ("Memory", "/things Kish knows/"), ("Devices", "Devices"), ("AI", "AI"), ("Home", "Talk to Kish")):
         tab(t); check(f"tab {t}", sees(title, 6))
     time.sleep(1); shot("home")
@@ -452,11 +452,12 @@ step(no_restart)
 def setup_check():
     "Devices: the setup check"
     tab("Devices"); to_top(); tap("Check everything"); check("it says what to fix", sees("/^\\d to fix$/", 60)); shot("setup check"); guide("check", "Check again"); to_top()
-    check("Hermes and the voice are fine", look("Awake and signed in") and look("gpt-live-1")); check("no glasses is explained", look("/Put them on/"))
+    check("Hermes and the voice are fine", look("/^Hermes, Voice, Microphone/")); check("no glasses is explained", look("/Put them on/"))
     check("music and maps need the phone's setting", look("/switch on Appear on top/")); tap("Open the setting"); time.sleep(1.5); check("its button opens that", not in_kish(), front()); sh("input keyevent KEYCODE_BACK"); time.sleep(1.5)
     if not in_kish(): start(); tab("Devices")
-    to_top(); check("it looks again by itself afterwards", sees("/^\\d to fix$/", 60)); check("the apps are found too", look("Gmail, Google Calendar"))
+    to_top(); check("it looks again by itself afterwards", sees("/^\\d to fix$/", 60)); check("the apps are found too", look("/^Hermes, .*Your apps/"))
     tap("Turn it on"); check("Hands-free can be switched on from there", pref("wake") == "true" and reaches("Resting|Waiting", 30), (pref("wake"), phase())); touch(switch("Hands-free")); check("and off again", reaches("Off|Ready", 15), phase())
+    to_top(); tap("Check again"); check("Check again looks once more", sees("/^\\d to fix$/", 60))
 step(setup_check)
 
 def your_apps():
@@ -728,7 +729,7 @@ def nothing_missed():
     known = pressed | {"tab: " + t for t in ("home", "modes", "memory", "devices", "ai")}
     for t in ("Home", "Modes", "Memory", "Devices", "AI"):
         tab(t); to_top(); missed, first = [], True
-        for _ in range(26):
+        for _ in range(45):
             nodes = screen(); texts = [n for n in nodes if n.label and not n.check]
             for n in nodes:
                 if n.cy <= (TOP if first else 600) or n.cy >= LOW or not (n.click or n.check) or n.edit: continue # further up it was seen before, with all its words

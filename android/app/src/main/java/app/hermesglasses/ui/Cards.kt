@@ -71,7 +71,10 @@ internal fun CheckSection(app: GlassesApp, screen: MainActivity, act: Actions) {
         Spacer(Modifier.height(14.dp))
         Text("Setup check", style = MaterialTheme.typography.titleLarge, color = Look.ink.onCard)
         Text("Tries the mic, the glasses, Hermes and the voice, and tells you what to fix. By voice: \"check yourself\".", style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
-        rows.forEach { CheckRow(it, enabled = !running) { fix -> fixing = true; mend(app, act, fix); if (fix == Fix.Reconnect || fix == Fix.Ears || fix == Fix.Wake) run() } }
+        // While it runs, each one as it's tried. Afterwards only what needs something, and the rest in one line, so the page stays short.
+        val show = if (running || rows.isEmpty()) rows else rows.filter { it.ok != true } +
+            listOfNotNull(rows.filter { it.ok == true }.takeIf { it.isNotEmpty() }?.let { fine -> Found(if (bad == 0) "Everything works" else "The rest works", true, fine.joinToString(", ") { it.what }) })
+        show.forEach { CheckRow(it, enabled = !running) { fix -> fixing = true; mend(app, act, fix); if (fix == Fix.Reconnect || fix == Fix.Ears || fix == Fix.Wake) run() } }
         Spacer(Modifier.height(14.dp))
         PillAction(if (running) "Checking" else if (rows.isEmpty()) "Check everything" else "Check again", run, Modifier.fillMaxWidth(), icon = Icons.Outlined.Check, light = rows.isEmpty() || bad > 0, loading = running)
     }

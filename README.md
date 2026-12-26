@@ -430,7 +430,7 @@ Not sure that everything's right? In **Devices**, tap **Check everything**, or s
 voice, and gives you a button for whatever needs fixing.
 
 <p>
-<a href="docs/pictures/setup/check.webp"><img src="docs/pictures/setup/check.webp" width="260" alt="The setup check in Devices, with a tick or a button next to each thing it tried"></a>
+<a href="docs/pictures/setup/check.webp"><img src="docs/pictures/setup/check.webp" width="260" alt="The setup check in Devices: a button next to what needs fixing, and the rest in one line"></a>
 </p>
 
 After the phone restarts you get a notification: **Tap once to wake Kish**. Android doesn't let an app start the microphone by itself. Reminders and
