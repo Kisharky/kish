@@ -219,9 +219,12 @@ class CallService : Service() {
         if (call === c && Status.phase.value == Phase.Connecting) { c.ignore(6_000); voice?.say("Hermes is waking up. This can take a minute.") }
     }
 
+    /** Asked for while another call was ending. */
+    private var nextTranslation: Interpreting? = null
     private fun ended(end: LiveCall.End) {
         call = null
         if (!end.again) app.interpreting.value = null
+        nextTranslation?.let { nextTranslation = null; app.interpreting.value = it; talk(byVoice = true); return }
         Status.problem.value = end.problem
         if (end.problem != null && handsFree) voice?.say("Sorry. ${end.problem}")
         when {
@@ -343,8 +346,10 @@ class CallService : Service() {
             val s = running
             if (how == null) { app.interpreting.value = null; s?.call?.hangUp(); return null }
             if (s?.onPhone == true) return "You're on a phone call."
-            app.interpreting.value = how
             app.subtitles.value = emptyList()
+            // One that is just ending would take this one along: it starts as soon as that's over.
+            if (s?.call != null && Status.phase.value == Phase.Ending) { s.nextTranslation = how; return null }
+            app.interpreting.value = how
             if (s != null) { s.call?.converse() ?: s.talk(byVoice = true); return null }
             return try { talk(app); null } catch (e: Exception) { app.interpreting.value = null; "Open Kish on your phone once. After that this works." }
         }

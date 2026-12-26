@@ -801,7 +801,7 @@ def whatsapp():
     check("what others write stays out of the main chat", not any("Start without me" in q or "Ground is wet" in q for q in S.asked)); sh(f"am broadcast -n {PKG}/.TestChat --es chat Priya --ez gone true")
     tab("Modes"); look("Talk with anyone"); guide("translate", "Start translating"); shot("translate"); tap("Spanish"); tap("Start translating"); tab("Home"); to_top(); check("Home shows the translation", sees("Translating", 8)); shot("translating"); check("the watch knows", wrist.state.get("translating") == "Spanish and English", wrist.state.get("translating"))
     if find("Stop"): tap("Stop")
-    check("and it ends", not sees("Translating", 1) or not time.sleep(6) and not find("Translating")); wrist.send("Translate"); time.sleep(2); wrist.send("Translate"); time.sleep(3); check("the watch's button starts and stops it", not wrist.state.get("translating"), wrist.state.get("translating"))
+    check("and it ends", not sees("Translating", 1) or not time.sleep(6) and not find("Translating")); reaches("Off|Ready|Waiting|Resting", 15); wrist.send("Translate"); time.sleep(4); wrist.send("Translate"); time.sleep(3); check("the watch's button starts and stops it", not wrist.state.get("translating"), wrist.state.get("translating"))
     pressed.update(x.lower() for x in ("Any language", "Kannada", "Hindi", "Mandarin", "Vietnamese", "Greek", "Italian", "Arabic", "Tamil", "French", "Stop translating"))
 step(whatsapp)
 
