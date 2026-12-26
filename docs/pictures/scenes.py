@@ -1,4 +1,4 @@
-"""Draws the scene for each thing you can ask (look, maps, text, reminder, hear, find, tv, morning, count, notes, lights) and what a wrist can do (wrist).   python docs/pictures/scenes.py
+"""Draws the scene for each thing you can ask (look, maps, text, reminder, hear, find, tv, morning, count, notes, lights, whatsapp, translate) and what a wrist can do (wrist).   python docs/pictures/scenes.py
 Shares its lettering with banner.py. Everything moves with CSS inside the picture, because GitHub allows no scripts on a README."""
 import math, pathlib, random, runpy
 c = runpy.run_path(str(pathlib.Path(__file__).parent / "connects.py"))
@@ -321,7 +321,7 @@ def scribble(y, w, seed):
         step = r.randint(16, 30); d += f"q{step / 4:.0f} {-r.randint(8, 24)} {step / 2:.0f} {r.randint(-2, 3)}t{step / 2:.0f} 0"; x += step
         if r.random() < .22: x += 16; d += f"M{x} {y}"
     return d
-rows = [(118 + i * 46, w) for i, w in enumerate((330, 372, 300, 356, 340, 382, 250, 320))]
+rows = [(118 + i * 46, w) for i, w in enumerate((330, 372, 300, 356, 340, 200, 220, 180))]
 S0, S1 = 2.0, 8.0
 lines_ = "".join(f'<path class="s{i}" d="{scribble(NY + y - 34, w, i)}" pathLength="100" fill="none" stroke="#9FB4FF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="100 100"/>' for i, (y, w) in enumerate(rows))
 paper = (f'<rect x="{NX}" y="{NY}" width="{NW}" height="{NH}" rx="26" fill="#17171C" stroke="#33333C" stroke-width="3"/>' + '<g class="scr">' + "".join(f'<path d="M{NX + 30} {NY + 104 + i * 46}h{NW - 60}" stroke="#26262E" stroke-width="3"/>' for i in range(8)) + "</g>"
@@ -329,7 +329,10 @@ paper = (f'<rect x="{NX}" y="{NY}" width="{NW}" height="{NH}" rx="26" fill="#171
 box = lambda y: f'<rect x="{NX + 98}" y="{y - 25}" width="28" height="28" rx="8" fill="none" stroke="{LIME}" stroke-width="4"/>'
 neat = (f'<g class="n0">{text("Friday stocktake", NX + 98, NY + 74, 42, 400)}{text("12 minutes, 2:05 pm", NX + 98, NY + 112, 25, 400, SOFT)}</g>'
         f'<g class="n1">{text("For you", NX + 98, NY + 176, 25, 500, LIME)}{box(NY + 226)}{text("Aisle four by Thursday", NX + 146, NY + 226, 32, 400)}{box(NY + 276)}{text("Tell Priya about the keys", NX + 146, NY + 276, 32, 400)}</g>'
-        f'<g class="n2">{text("Worth keeping", NX + 98, NY + 342, 25, 500, "#9FB4FF")}{text("Starts Friday at nine", NX + 98, NY + 390, 32, 400)}{text("Every word is there too", NX + 98, NY + 434, 25, 400, SOFT)}</g>')
+        f'<g class="n2">{text("Worth keeping", NX + 98, NY + 342, 25, 500, "#9FB4FF")}{text("Friday at nine", NX + 98, NY + 390, 32, 400)}{text("Every word, too", NX + 98, NY + 434, 25, 400, SOFT)}</g>')
+PX_, PY_ = NX + 330, NY + 322
+shot_ = (f'<g class="ph"><rect x="{PX_}" y="{PY_}" width="164" height="126" rx="10" fill="{PAPER}"/><rect x="{PX_ + 9}" y="{PY_ + 9}" width="146" height="94" rx="5" fill="#DDE6F5"/>'
+         f'<path d="M{PX_ + 24} {PY_ + 32}h62M{PX_ + 24} {PY_ + 50}h88M{PX_ + 24} {PY_ + 68}h48" stroke="{VIOLET}" stroke-width="6" stroke-linecap="round"/><path d="M{PX_ + 104} {PY_ + 82}l12 10 22-30" fill="none" stroke="#2E9E6B" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>{mid("Photo 1", PX_ + 82, PY_ + 120, 16, 500, "#44444E")}</g>')
 css = [ARC, show("q0", L, (.2, 7.9)), show("a0", L, (1.1, 1.9)), show("talk", L, (S0, S1)), show("q1", L, (8.2, 15.6)), show("a1", L, (9.2, 15.6)), show("scr", L, (0, 9.4)),
        frames("tick", L, [(0, "transform:none"), (9.2, "transform:none")] + [(9.2 + .3, "transform:none"), (L, "transform:none")])]
 for i in range(8):
@@ -338,12 +341,13 @@ for i in range(8):
 for i in range(3): css.append(frames(f"n{i}", L, [(0, "opacity:0;transform:translateY(18px)"), (9.5 + i * .55, "opacity:0;transform:translateY(18px);animation-timing-function:cubic-bezier(.2,.8,.2,1)"), (10.0 + i * .55, "opacity:1;transform:none"), (15.4, "opacity:1;transform:none"), (15.8, "opacity:0;transform:none"), (L, "opacity:0;transform:translateY(18px)")]))
 css.append(".scr{opacity:1}@media (prefers-reduced-motion:reduce){*{animation:none!important}.q0,.q1,.n0,.n1,.n2,.a1{opacity:1}.q0,.scr,.talk{opacity:0}}")
 bubble_ = lambda cls, t, y, w: f'<g class="{cls}"><rect x="64" y="{y - 46}" width="{w}" height="70" rx="35" fill="#26262E"/>{text(t, 96, y, 32, 400, SOFT)}</g>'
-css += [show("b0", L, (2.2, 7.8)), show("b1", L, (4.0, 7.8)), show("b2", L, (5.8, 7.8))]
-said = (f'<g class="q0">{text("“Make notes”", 64, 112, 58, 300)}</g>{bubble_("b0", "The stocktake is on Friday at nine…", 212, words("The stocktake is on Friday at nine…", 32)[1] + 64)}{bubble_("b1", "…count aisle four by Thursday…", 300, words("…count aisle four by Thursday…", 32)[1] + 64)}{bubble_("b2", "…and tell Priya about the keys.", 388, words("…and tell Priya about the keys.", 32)[1] + 64)}'
+css += [show("b0", L, (2.2, 7.8)), show("b1", L, (4.0, 7.8)), show("b2", L, (5.4, 7.8)), frames("ph", L, [(0, "opacity:0;transform:scale(1.5) rotate(6deg)"), (6.1, "opacity:0;transform:scale(1.5) rotate(6deg);animation-timing-function:cubic-bezier(.2,.9,.3,1)"), (6.6, "opacity:1;transform:rotate(-2deg)"), (15.4, "opacity:1;transform:rotate(-2deg)"), (15.8, "opacity:0;transform:rotate(-2deg)"), (L, "opacity:0;transform:scale(1.5) rotate(6deg)")], origin=f"{PX_ + 82}px {PY_ + 63}px"),
+        frames("snap", L, [(0, "opacity:0"), (5.95, "opacity:0"), (6.02, "opacity:.5"), (6.35, "opacity:0"), (L, "opacity:0")])]
+said = (f'<g class="q0">{text("“Make notes”", 64, 112, 58, 300)}</g>{bubble_("b0", "The stocktake is on Friday at nine…", 212, words("The stocktake is on Friday at nine…", 32)[1] + 64)}{bubble_("b1", "…count aisle four by Thursday…", 300, words("…count aisle four by Thursday…", 32)[1] + 64)}<g class="b2">{text("“Take this photo”", 64, 392, 40, 300)}</g>'
         f'<g class="q1">{text("“Finish the notes”", 64, 112, 58, 300)}</g><g class="a1">{text("Finished after 12 minutes.", 64, 270, 38, 300, LIME)}{text("I’ll tell you when it’s ready.", 64, 322, 38, 300, LIME)}</g>')
 wave = f'<g class="a1" stroke="{LIME}" stroke-width="7" stroke-linecap="round">' + "".join(f'<path class="arc" style="animation-delay:{(i * 37 % 10) / 10:.1f}s" d="M{68 + i * 17} {190 - h}v{2 * h}"/>' for i, h in enumerate((6, 13, 22, 10, 26, 15, 8, 20, 28, 12, 7, 18, 10, 5))) + "</g>"
-save("notes", H, "You say make notes. Someone talks, and a page fills with writing. You say finish the notes, and what is left is a title, two things for you to do and a date worth keeping.", css,
-     f'<ellipse cx="200" cy="590" rx="660" ry="340" fill="url(#i)" opacity=".6"/>{paper}<g class="scr">{lines_}</g>{neat}{said}{wave}{text("No camera, and your phone stays in your pocket.", 64, 500, 30, 400, PAPER)}', GLOWS)
+save("notes", H, "You say make notes. Someone talks, and a page fills with writing. You say take this photo, and it lands on the page. You say finish the notes, and what is left is a title, two things for you to do, a date worth keeping and the photo.", css,
+     f'<ellipse cx="200" cy="590" rx="660" ry="340" fill="url(#i)" opacity=".6"/>{paper}<g class="scr">{lines_}</g>{neat}{shot_}<rect class="snap" x="{NX}" y="{NY}" width="{NW}" height="{NH}" rx="26" fill="#fff" opacity="0"/>{said}{wave}{text("The photo lands where you said it.", 64, 500, 30, 400, PAPER)}', GLOWS)
 
 # ---------- lights: the room does what you say, and the cat notices ----------
 H, L = 560, 14
@@ -412,3 +416,43 @@ save("wrist", H, "On the left, a text waits on the watch: the wrist twists twice
      f'{glow("ga", AX, AY, 280, "n")}{glow("gb", 1000, 250, 360, "v")}{watch(AX, AY, AR, yes, "tw")}{laptop}{watch(BX, BY, BR, nextface, "fl")}'
      f'<g class="na">{mid("Twist twice for yes", AX, 460, 40, 300)}{mid("three seconds to change your mind", AX, 502, 25, 400, SOFT)}</g><g class="nb">{mid("Flick for the next slide", 966, 460, 40, 300)}{mid("on the laptop it\u2019s paired with", 966, 502, 25, 400, SOFT)}</g>',
      GLOWS + f'<clipPath id="scr"><rect x="{PX}" y="{PY}" width="{PW}" height="{PH}" rx="6"/></clipPath>')
+
+# ---------- whatsapp: heard in the ear, answered with a sentence ----------
+H, L = 540, 15
+CX, CY, CW, CH = 730, 30, 470, 480
+def pop(cls, a, z): return frames(cls, L, [(0, "opacity:0;transform:translateY(26px) scale(.9)"), (a, "opacity:0;transform:translateY(26px) scale(.9);animation-timing-function:cubic-bezier(.2,1.3,.4,1)"), (a + .35, "opacity:1;transform:none"), (z, "opacity:1;transform:none"), (z + .3, "opacity:0;transform:none"), (L, "opacity:0;transform:translateY(26px) scale(.9)")], origin=f"{CX + CW / 2}px {CY + CH / 2}px")
+def note_(cls, t, y, right=False, fill="#26262E", ink=PAPER):
+    w = words(t, 32, 400)[1] + 60; x = CX + CW - 28 - w if right else CX + 28
+    return f'<g class="{cls}"><rect x="{x:.0f}" y="{y - 46}" width="{w:.0f}" height="70" rx="30" fill="{fill}"/>{text(t, x + 30, y, 32, 400, ink)}</g>'
+mine_ = words("I\u2019m on my way", 32, 400)[1] + 60
+chat_ = (f'<rect x="{CX}" y="{CY}" width="{CW}" height="{CH}" rx="40" fill="#101015" stroke="#33333C" stroke-width="3"/><circle cx="{CX + 62}" cy="{CY + 62}" r="28" fill="{CORAL}"/>{mid("P", CX + 62, CY + 73, 30, 500, INK)}{text("Priya", CX + 108, CY + 72, 34, 400)}'
+         f'<path d="M{CX} {CY + 112}h{CW}" stroke="#26262E" stroke-width="3"/>{note_("m0", "I\u2019m running late", CY + 188)}{note_("m1", "Start without me", CY + 272)}'
+         f'<g class="wait_"><rect x="{CX + CW - 28 - mine_:.0f}" y="{CY + 340}" width="{mine_:.0f}" height="70" rx="30" fill="none" stroke="{MINT}" stroke-width="4" stroke-dasharray="12 10"/>{text("I\u2019m on my way", CX + CW + 2 - mine_, CY + 386, 32, 400, MINT)}</g>'
+         f'{note_("sent_", "I\u2019m on my way", CY + 386, True, MINT, "#0F3B2C")}<g class="tick_"><path d="M{CX + CW - 76} {CY + 438}l10 10 20-22M{CX + CW - 56} {CY + 446}l3 3 20-22" fill="none" stroke="#9CC9FF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>')
+css = [ARC, pop("m0", .5, 14.2), pop("m1", 1.3, 14.2), show("h0", L, (2.2, 6.4)), show("ear", L, (2.2, 5.2), (8.4, 9.8)), show("q0", L, (6.6, 10.0)), show("a0", L, (8.4, 10.0)), show("q1", L, (10.2, 14.4)), show("wait_", L, (8.2, 10.9)), pop("sent_", 10.8, 14.2), show("tick_", L, (11.6, 14.4)),
+       "@media (prefers-reduced-motion:reduce){*{animation:none!important}.m0,.m1,.sent_,.tick_,.h0{opacity:1}}"]
+said = (f'<g class="h0">{text("Priya says:", 64, 300, 40, 300, LIME)}{text("I\u2019m running late.", 64, 352, 40, 300, LIME)}{text("Start without me.", 64, 404, 40, 300, LIME)}</g>'
+        f'<g class="q0">{text("\u201cTell her I\u2019m", 64, 112, 58, 300)}{text("on my way\u201d", 64, 176, 58, 300)}</g><g class="a0">{text("Shall I send it?", 64, 352, 40, 300, LIME)}</g><g class="q1">{text("\u201cYes\u201d", 64, 112, 58, 300)}</g>')
+wave = f'<g class="ear" stroke="{LIME}" stroke-width="7" stroke-linecap="round">' + "".join(f'<path class="arc" style="animation-delay:{(i * 37 % 10) / 10:.1f}s" d="M{68 + i * 17} {232 - h}v{2 * h}"/>' for i, h in enumerate((6, 13, 22, 10, 26, 15, 8, 20, 28, 12, 7, 18, 10, 5))) + "</g>"
+save("whatsapp", H, "Two messages from Priya arrive and are read in your ear. You say tell her I'm on my way, the answer waits in the chat, and it goes after your yes.", css,
+     f'<ellipse cx="200" cy="590" rx="660" ry="340" fill="url(#n)" opacity=".7"/>{chat_}{said}{wave}{text("Nothing goes without your yes.", 64, 486, 32, 400, PAPER)}', GLOWS)
+
+# ---------- translate: two people, two languages, one conversation ----------
+H, L = 560, 14
+TX, YX, FY = 200, 1080, 250
+def head(x, shirt, skin, hair, more=""): return (f'<path d="M{x - 118} {FY + 210}q6-92 118-96 112 4 118 96Z" fill="{shirt}"/><rect x="{x - 24}" y="{FY + 62}" width="48" height="64" rx="20" fill="{skin}"/><circle cx="{x}" cy="{FY}" r="84" fill="{skin}"/>{hair}{more}')
+eyes_ = lambda x: f'<circle cx="{x - 30}" cy="{FY + 4}" r="7" fill="{INK}"/><circle cx="{x + 30}" cy="{FY + 4}" r="7" fill="{INK}"/>'
+them = head(TX, CORAL, "#C98B62", f'<path d="M{TX - 88} {FY + 6}q-10-104 88-106 98 2 88 106-14-46-50-56-60 26-108 6-12 18-18 50Z" fill="#2B2024"/>', eyes_(TX) + f'<path class="talkA" d="M{TX - 20} {FY + 40}q20 18 40 0q-20 6-40 0Z" fill="{INK}"/>')
+you = head(YX, VIOLET, "#A9693F", f'<path d="M{YX - 86} {FY - 8}q0-92 86-92 86 0 86 92-20-40-86-42-66 2-86 42Z" fill="#17131A"/>', eyes_(YX) + f'<g fill="none" stroke="{INK}" stroke-width="8"><rect x="{YX - 62}" y="{FY - 18}" width="54" height="42" rx="16"/><rect x="{YX + 8}" y="{FY - 18}" width="54" height="42" rx="16"/><path d="M{YX - 8} {FY - 4}h16"/></g><path class="talkB" d="M{YX - 20} {FY + 44}q20 18 40 0q-20 6-40 0Z" fill="{INK}"/>')
+phone_ = f'<rect x="584" y="330" width="112" height="196" rx="24" fill="#0C0C0E" stroke="{PAPER}" stroke-width="5"/>{mid("Kish", 636, 438, 32, 300)}<circle cx="672" cy="436" r="3.4" fill="{MAGENTA}"/>'
+bars_ = lambda cls, x, y, color, n=16: f'<g class="{cls}" stroke="{color}" stroke-width="7" stroke-linecap="round">' + "".join(f'<path class="arc" style="animation-delay:{(i * 37 % 10) / 10:.1f}s" d="M{x + i * 17} {y - h}v{2 * h}"/>' for i, h in enumerate((8, 15, 24, 11, 28, 17, 9, 22, 30, 13, 8, 20, 11, 25, 14, 7)[:n])) + "</g>"
+css = [ARC, show("a0", L, (.3, 6.6)), show("a1", L, (1.7, 6.6)), show("a2", L, (1.7, 5.6)), show("wa", L, (.3, 5.0)), show("wb", L, (1.7, 5.6)), show("b0", L, (7.0, 13.6)), show("b1", L, (8.4, 13.6)), show("b2", L, (8.4, 12.8)), show("wc", L, (7.0, 11.6)), show("wd", L, (8.4, 12.8)),
+       "@keyframes mouth{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1.7)}}", f".talkA,.talkB{{transform-box:fill-box;transform-origin:center}}", keys("ga", L, [(.1, 6.7, "opacity:1")], "opacity:0"), keys("gb", L, [(6.9, 13.8, "opacity:1")], "opacity:0"),
+       frames("talkA", L, [p for t in range(0, 24) for p in ((t * .2, "transform:scaleY(.6)"), (t * .2 + .1, "transform:scaleY(2)"))] + [(5.0, "transform:none"), (L, "transform:none")]),
+       frames("talkB", L, [(0, "transform:none"), (7.0, "transform:none")] + [p for t in range(0, 22) for p in ((7.0 + t * .2 + .02, "transform:scaleY(.6)"), (7.0 + t * .2 + .1, "transform:scaleY(2)"))] + [(11.6, "transform:none"), (L, "transform:none")]),
+       "@media (prefers-reduced-motion:reduce){*{animation:none!important}.a0,.a1,.ga{opacity:1}}"]
+save("translate", H, "Someone asks in Spanish where the station is, and you hear it in English through your glasses. You answer in English, and the phone says it in Spanish.", css,
+     f'{glow("ga", TX, FY + 20, 300, "o")}{glow("gb", YX, FY + 20, 300, "v")}{them}{you}{phone_}'
+     f'<g class="a0">{mid("\u201c\u00bfD\u00f3nde est\u00e1 la estaci\u00f3n?\u201d", 640, 92, 44, 300, "#FFB59C")}</g>{bars_("wa", 330, 168, CORAL)}<g class="a1">{mid("Where is the station?", 640, 262, 44, 300, LIME)}</g>{bars_("wb", 700, 168, LIME)}'
+     f'<g class="b0">{mid("\u201cTwo streets down, on the left.\u201d", 640, 92, 44, 300)}</g>{bars_("wc", 700, 168, "#A8A8FF")}<g class="b1">{mid("Dos calles m\u00e1s abajo, a la izquierda.", 640, 262, 40, 300, "#9CC9FF")}</g>{arcs("wd", 700, 400, ICE)}{arcs("wd", 580, 400, ICE, -1)}'
+     f'<g class="a2">{mid("in your ear", 640, 304, 25, 400, SOFT)}</g><g class="b2">{mid("out loud, from the phone", 640, 304, 25, 400, SOFT)}</g>', GLOWS)

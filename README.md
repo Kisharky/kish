@@ -54,13 +54,16 @@ from the recruiter?"*, *"move my 3 pm to 4"*. Before Kish sends or changes anyth
 
 ### "Make notes."
 
-<p align="center"><img src="docs/pictures/notes.svg" alt="You say make notes. Someone talks, and a page fills with writing. You say finish the notes, and what is left is a title, two things for you to do and a date worth keeping." width="100%"></p>
+<p align="center"><img src="docs/pictures/notes.svg" alt="You say make notes. Someone talks, and a page fills with writing. You say take this photo, and it lands on the page. You say finish the notes, and what is left is a title, two things for you to do, a date worth keeping and the photo." width="100%"></p>
 
-Your manager explains five things at once, and your hands are full. Kish listens through your glasses, with the camera off, until you say *"finish the
-notes"*. Your Hermes writes down what was said and sums it up: what you have to do, by when, and the numbers worth keeping. Later, ask *"what did my boss
-say?"* or say *"put the notes in a Google Doc"*. With the phone on the table: *"make notes with my phone"*. Every word is on the **Memory** page, and the sound stays for a week.
+Your manager explains five things at once, and your hands are full. Kish listens through your glasses until you say *"finish the notes"*. Your Hermes writes down
+what was said and sums it up: what you have to do, by when, and the numbers worth keeping. In between, say *"take this photo"* and the whiteboard or the label
+goes in exactly there, with what's written on it.
 
-**Tell people you're doing it.** The glasses show no light for this, because the camera stays off. In many places the law wants everyone's okay before you
+Later, ask *"what did my boss say?"* or say *"put the notes in a Google Doc"*. On the **Memory** page, **Document** makes a Word file with the photos in their
+places. Every word is there too, and the sound stays for a week. With the phone on the table: *"make notes with my phone"*.
+
+**Tell people you're doing it.** The glasses light up for a photo, but not while they only listen. In many places the law wants everyone's okay before you
 record a conversation, and a workplace can have rules of its own.
 
 ### "Count these."
@@ -83,6 +86,20 @@ The phone keeps the reminder and rings it, on the watch and in your glasses too,
 
 Kish writes the text, reads it back and waits. Say *"yes"*, *"make it shorter"*, or tap **Send** on the watch. Calls go the same way: *"ಅಮ್ಮಂಗೆ ಫೋನ್ ಮಾಡು"*.
 Nothing reaches another person without your yes.
+
+### "Read my WhatsApp."
+
+<p align="center"><img src="docs/pictures/whatsapp.svg" alt="Two messages from Priya arrive and are read in your ear. You say tell her I'm on my way, the answer waits in the chat, and it goes after your yes." width="100%"></p>
+
+New messages are read in your ear as they come, and never from the phone's speaker. Answer with *"tell her I'm on my way"*, or ask *"what did Priya say?"* later. In a
+group you hear who said it. You choose whether that's everyone, only people, or only when you ask. [One tap to allow it](#whatsapp).
+
+### "Live translate Spanish."
+
+<p align="center"><img src="docs/pictures/translate.svg" alt="Someone asks in Spanish where the station is, and you hear it in English through your glasses. You answer in English, and the phone says it in Spanish." width="100%"></p>
+
+They talk, and you hear it in your language while they're still talking. You answer, and the phone says it out loud in theirs. The words are on the phone and
+the watch as well. Don't know the language? Say *"translate what they're saying"*. *"Stop translating"* ends it.
 
 ### "What did they just say?"
 
@@ -163,7 +180,8 @@ The phone stays in your pocket. Answers land on the watch, and it buzzes only fo
 | **Knock-knock**: make a fist and bend your wrist twice | Kish opens and listens, without a touch |
 | **Twist** twice while a text or email waits | It goes. You have three seconds to tap **Tap to stop**, and long ones have to be read first |
 | **Flick** with **Slides** open | The next slide on your [paired laptop](#windows-laptop) |
-| Tap **Make notes** | It makes notes until you tap **Finish the notes**, without a word from you |
+| Tap **Make notes** | It makes notes until you tap **Finish the notes**, without a word from you. **Add a photo** puts one in |
+| Tap **Live translation** | You hear other languages in yours, and read them on the watch |
 | Tap the **keyboard** or the **eye** | Ask in writing, or ask what the glasses see |
 
 For knock-knock, open **Settings**, **Buttons and gestures** on the watch once (older software: **Advanced features**, **Gestures**), then the knock-knock
@@ -211,7 +229,7 @@ About 20 minutes, once. The pictures are Kish's real screens: the number is the 
 | **Hermes Agent** | Version 1.1.0 or newer. Free to run yourself, or hosted for you by Nous Research |
 | **A voice for it** | A ChatGPT sign-in, an OpenAI API key, or a paid Nous account |
 
-Also have one of these? Each is one more step, now or any time later: [email and calendar](#email-and-calendar), [Galaxy Watch](#galaxy-watch),
+Also have one of these? Each is one more step, now or any time later: [email and calendar](#email-and-calendar), [WhatsApp](#whatsapp), [Galaxy Watch](#galaxy-watch),
 [Spotify](#spotify), [Windows laptop](#windows-laptop), [Android or Google TV](#android-or-google-tv), [lights and plugs](#lights-and-plugs).
 
 ### Step 1. Get Hermes ready to talk
@@ -355,6 +373,22 @@ timers come back without that.
 </p>
 
 That's it. Google Sheets there is what *"put the stocktake in my Google Sheet"* uses.
+</details>
+
+### WhatsApp
+
+*"Tell her I'm on my way."* Kish has no way into WhatsApp itself: it reads the notifications on your phone, and answers with WhatsApp's own Reply button.
+
+<details>
+<summary><b>Show me the steps</b></summary>
+<br>
+
+1. In Kish open **Devices**, **WhatsApp**, and tap **Allow WhatsApp**. Switch it on for **Kish, for WhatsApp**.
+2. Is the switch grey? Open Kish in the phone's app settings, tap the three dots and **Allow restricted settings**, then try again.
+3. Choose whose messages are read out by themselves.
+
+It knows the messages that arrived while your phone was on. To write to someone who hasn't written lately, Kish opens WhatsApp with your words in it, and you
+tap the arrow.
 </details>
 
 ### Galaxy Watch
@@ -564,10 +598,12 @@ address and your name, because everyone can read it.
 | The conversation and what Kish remembers | In your own Hermes |
 | Reminders, notes of what the glasses saw, and your stocktake | On the phone, encrypted |
 | Your email, calendar and files | In those apps. Your Hermes reads what a question needs, in a chat of its own called **Kish apps**. The voice gets the answer so it can say it, and it isn't carried into your next conversation |
-| Notes of conversations | The sound, for a week, and the notes, until you delete them: on the phone, encrypted. Your Hermes gets both to write them down, and passes the sound to the speech-to-text you chose there |
+| Notes of conversations | The sound, for a week, and the notes and their photos, until you delete them: on the phone, encrypted. Your Hermes gets them to write them down, and passes the sound to the speech-to-text you chose there |
+| WhatsApp messages | In the phone's memory for reading, never saved. New ones are read out by the phone itself. When you ask for them in a conversation, the voice (GPT-Live) gets the words to say them. They never go into your Hermes chat |
+| A live translation | Goes to GPT-Live (OpenAI) while it runs. Kish keeps nothing of it |
 | Your lights | The phone talks to them over your own Wi-Fi |
 | The end of your last conversation, so the next one carries on | On the phone, encrypted, for half a day. The voice and your Hermes get it with the next call |
-| The next turn, if you allow it | Read from Google Maps' notification on the phone. Hermes gets it with what you ask on the way. Kish drops every other notification unread |
+| The next turn, if you allow it | Read from Google Maps' notification on the phone. Hermes gets it with what you ask on the way. It's allowed apart from WhatsApp, and Kish drops every other notification unread |
 | Your voice in a conversation | Goes to GPT-Live (OpenAI), through the account in your Hermes |
 | What you have and play on Spotify | Between the phone and Spotify. Hermes suggests songs but isn't told what you have |
 | Photos | Sent to your Hermes to answer you. The app doesn't keep them |
@@ -638,4 +674,4 @@ Kish's screens, glasses camera and TV remote began as part of [Ronie Go](https:/
 The voice messages follow [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research. Sounds are named with YAMNet (Google,
 Apache 2.0), the wake phrase is heard with Vosk (Apache 2.0), and Kannada is set in Noto Sans (SIL OFL).
 
-[MIT licence](LICENSE). Kish isn't connected to or endorsed by Meta, EssilorLuxottica, Samsung, Spotify or Nous Research.
+[MIT licence](LICENSE). Kish isn't connected to or endorsed by Meta, EssilorLuxottica, Samsung, Spotify, WhatsApp or Nous Research.
