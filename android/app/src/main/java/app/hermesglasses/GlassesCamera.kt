@@ -175,9 +175,20 @@ object GlassesCamera {
     @Volatile private var headset: BluetoothHeadset? = null
 
     @SuppressLint("MissingPermission") // checked just before
-    private fun callLinkUp(): Boolean? = try {
+    fun callLinkUp(): Boolean? = try {
         headset?.let { h -> h.connectedDevices.any { h.isAudioConnected(it) } }
     } catch (_: SecurityException) { null }
+
+    /** Another way to open the glasses' microphone link: as a phone's own voice assistant does. */
+    @SuppressLint("MissingPermission")
+    fun assistantLink(on: Boolean) {
+        runCatching {
+            val h = headset ?: return
+            val glasses = h.connectedDevices.firstOrNull { d -> listOf("meta", "ray-ban", "rb ").any { (d.name ?: "").lowercase().contains(it) } } ?: h.connectedDevices.firstOrNull() ?: return
+            val done = if (on) h.startVoiceRecognition(glasses) else h.stopVoiceRecognition(glasses)
+            Diag.log("assistant link ${if (on) "on" else "off"}: $done")
+        }.onFailure { Diag.log("assistant link: $it") }
+    }
 
     fun init(context: Context) {
         appContext = context.applicationContext

@@ -1,3 +1,6 @@
+- Kish checks that the glasses' microphone really sends sound. If it doesn't, Kish opens it again, and then uses the phone's, so it's never deaf without telling you
+- The line on Home moves when Kish hears you, and Devices shows which mic is used and what it last heard
+- "Hey Kish" is understood in more accents, and wakes less often by mistake
 - "Hey Kish" has its own button on Home, and Home says "Not listening" when it's off
 - With your glasses off, one tap on Home lets the phone's mic wait for "Hey Kish"
 - Songs start however you ask: "Spotify ಅಲ್ಲಿ ಕನ್ನಡ song ಹಾಕು ಯಾವ್ದಾದ್ರು" was understood only if the words came in a fixed order. Now they can come in any order, in Kannada, English and Hindi

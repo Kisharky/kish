@@ -74,7 +74,13 @@ class SkillsTest {
     @Test fun listensForSoundAlikesSoTheyDontWakeIt() {
         val g = WakeWord.grammar(WakePhrase.Kish)
         assertTrue(g.contains("\"hey kish\"") && g.contains("\"hey kids\"") && g.contains("\"[unk]\""))
-        assertFalse(WakeWord.isWake(heard("hey" to 1.0, "kids" to 1.0), "kish"))
+        val kish = arrayOf(WakePhrase.Kish.word) + WakePhrase.Kish.also
+        assertTrue(WakeWord.isWake(heard("hey" to 1.0, "kish" to 0.9), *kish)); assertTrue(WakeWord.isWake(heard("okay" to 1.0, "quiche" to 0.6), *kish))
+        for (w in WakePhrase.Kish.alike) assertFalse(w, WakeWord.isWake(heard("hey" to 1.0, w to 1.0), *kish))
+    }
+
+    @Test fun aSilentMicrophoneIsNoticed() {
+        assertTrue(Mic.isDead(ByteArray(320), 320)); assertFalse(Mic.isDead(ByteArray(320).also { it[100] = 1 }, 320))
     }
 
     @Test fun videoFramesKeepTheirColours() {

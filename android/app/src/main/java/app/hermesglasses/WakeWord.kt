@@ -18,7 +18,7 @@ import kotlin.concurrent.thread
  * The phrase must be said with "hey" (or hi / hello / ok): the name alone also turns up in ordinary speech.
  * tools/wake_check.py measures how reliably each phrase is heard.
  */
-class WakeWord(private val context: Context, private val phrase: WakePhrase, private val source: Int,
+class WakeWord(private val context: Context, private val phrase: WakePhrase, private val onGlasses: Boolean, private val source: Int,
     private val onReady: () -> Unit, private val onWake: () -> Unit, private val onError: (String) -> Unit) {
     private val stopped = AtomicBoolean(false)
     private var worker: Thread? = null
@@ -48,7 +48,10 @@ class WakeWord(private val context: Context, private val phrase: WakePhrase, pri
         var woke = false
         try {
             check(mic.state == AudioRecord.STATE_INITIALIZED) { "The microphone is busy in another app." }
+            if (onGlasses) Mic.headset(context)?.let { mic.preferredDevice = it }
+            Mic.follow(context, mic)
             mic.startRecording()
+            var dead = 0
             if (!stopped.get()) onReady()
             val buffer = ByteArray(CHUNK)
             val gate = SoundGate()
@@ -63,6 +66,9 @@ class WakeWord(private val context: Context, private val phrase: WakePhrase, pri
                 }
                 if (n < 0) throw IllegalStateException("The microphone stopped ($n).")
                 if (n == 0) continue
+                Mic.hears(SoundGate.level(buffer, n))
+                dead = if (onGlasses && !Mic.taken.value && Mic.isDead(buffer, n)) dead + 1 else 0
+                check(dead < DEAD) { "No sound from the glasses' microphone." }
                 val step = gate.next(buffer, n)
                 if (step == SoundGate.Step.Quiet) {
                     if (before.size == SoundGate.BEFORE) before.removeFirst()
@@ -73,8 +79,8 @@ class WakeWord(private val context: Context, private val phrase: WakePhrase, pri
                     before.forEach { recognizer.acceptWaveForm(it, it.size) }
                     before.clear()
                 }
-                if (recognizer.acceptWaveForm(buffer, n)) woke = isWake(recognizer.result, phrase.word)
-                else if (step == SoundGate.Step.Closes) woke = isWake(recognizer.finalResult, phrase.word)
+                if (recognizer.acceptWaveForm(buffer, n)) woke = wakes(recognizer.result)
+                else if (step == SoundGate.Step.Closes) woke = wakes(recognizer.finalResult)
                 if (step == SoundGate.Step.Closes) recognizer.reset()
             }
         } finally {
@@ -85,9 +91,16 @@ class WakeWord(private val context: Context, private val phrase: WakePhrase, pri
         if (woke && !stopped.get()) onWake()
     }
 
+    private fun wakes(result: String): Boolean {
+        val said = runCatching { JSONObject(result).optString("text") }.getOrDefault("").replace("[unk]", "").trim()
+        if (said.isNotEmpty()) Mic.heard.value = said
+        return isWake(result, phrase.word, *phrase.also.toTypedArray())
+    }
+
     companion object {
         private const val RATE = 16_000
         private const val CHUNK = 3_200 // 0.1 s
+        private const val DEAD = 80 // 8 s of exactly nothing
         private const val ASSET = "wake-model"
         private const val CONFIDENCE = 0.45
         val CALLS = listOf("hey", "hi", "hello", "ok", "okay")
@@ -95,14 +108,14 @@ class WakeWord(private val context: Context, private val phrase: WakePhrase, pri
         @Volatile var testAudio: File? = null
         @Volatile private var loaded: Model? = null
 
-        fun grammar(phrase: WakePhrase) = ((listOf(phrase.word) + phrase.alike).flatMap { w -> CALLS.map { "$it $w" } + w } + "[unk]").joinToString(",", "[", "]") { "\"$it\"" }
+        fun grammar(phrase: WakePhrase) = ((listOf(phrase.word) + phrase.also + phrase.alike).flatMap { w -> CALLS.map { "$it $w" } + w } + "[unk]").joinToString(",", "[", "]") { "\"$it\"" }
 
         /** True when a recognised sentence has the wake word right after a calling word, heard clearly enough. */
-        fun isWake(result: String, word: String): Boolean {
+        fun isWake(result: String, vararg word: String): Boolean {
             val words = runCatching { JSONObject(result).optJSONArray("result") }.getOrNull() ?: return false
             return (1 until words.length()).any { i ->
                 val w = words.getJSONObject(i)
-                w.optString("word") == word && w.optDouble("conf", 0.0) >= CONFIDENCE && words.getJSONObject(i - 1).optString("word") in CALLS
+                w.optString("word") in word && w.optDouble("conf", 0.0) >= CONFIDENCE && words.getJSONObject(i - 1).optString("word") in CALLS
             }
         }
 

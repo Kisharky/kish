@@ -26,6 +26,8 @@ class GlassesMonitor(context: Context) {
     }
 
     private fun refresh() {
-        _name.value = findGlasses(am.availableCommunicationDevices)?.productName?.toString()
+        val now = findGlasses(am.availableCommunicationDevices)?.productName?.toString()
+        if (now != null && _name.value == null) Mic.gaveUp.value = false // connected again: their microphone gets a new chance
+        _name.value = now
     }
 }

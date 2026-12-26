@@ -222,6 +222,10 @@ private fun ListeningSection(app: GlassesApp, screen: MainActivity, act: Actions
             else "Off: the phone's mic waits. Easiest on the glasses' battery and music sounds normal, but the phone can't be in your pocket.") {
             RSwitch(ear == Ear.Glasses, { app.settings.setEar(if (it) Ear.Glasses else Ear.Phone); act.relisten() })
         }
+        if (wake) {
+            HorizontalDivider(color = ink.line, modifier = Modifier.padding(vertical = 10.dp))
+            MicCheck(phrase.label)
+        }
         if (!remember(screen.version) { screen.unrestricted }) {
             HorizontalDivider(color = ink.line, modifier = Modifier.padding(vertical = 10.dp))
             SettingRow(Icons.Outlined.BatteryAlert, "Keep it running", "Samsung may stop the app after a while. Tap below and choose Allow.")
@@ -230,6 +234,30 @@ private fun ListeningSection(app: GlassesApp, screen: MainActivity, act: Actions
         }
     }
 }
+
+/** What the microphone does right now. Only the phone it happens on can tell, and a screenshot of this says it all. */
+@Composable
+private fun MicCheck(phrase: String) {
+    val of by Mic.of.collectAsState()
+    val taken by Mic.taken.collectAsState()
+    val gaveUp by Mic.gaveUp.collectAsState()
+    val level by Mic.level.collectAsState()
+    val heard by Mic.heard.collectAsState()
+    SettingRow(Icons.Outlined.Mic, "Mic in use: ${of.label.lowercase()}", when {
+        taken -> "Another app is using the microphone, so Kish hears nothing. Close that app."
+        of == Mic.Of.None -> "Not listening right now."
+        gaveUp && of == Mic.Of.Phone -> "No sound came from the glasses' mic, so the phone's is used. Put the glasses in their case for ten seconds, then put them on again."
+        else -> "Say \"$phrase\". Last heard: ${if (heard.isEmpty()) "nothing like it yet" else "\"$heard\""}."
+    })
+    Spacer(Modifier.height(8.dp))
+    val wide by animateFloatAsState(level, tween(120), label = "loudness")
+    Box(Modifier.fillMaxWidth().height(6.dp).clip(PillShape).background(ink(0.12f))) {
+        Box(Modifier.fillMaxWidth(wide.coerceIn(0.01f, 1f)).fillMaxHeight().background(ink(0.9f)))
+    }
+}
+
+@Composable
+private fun ink(alpha: Float) = Look.ink.onCard.copy(alpha = alpha)
 
 @Composable
 private fun WatchSection(app: GlassesApp, act: Actions) {
@@ -581,6 +609,9 @@ fun HomeScreen(
     val phrase by app.settings.phrase.collectAsState()
     val link by app.link.collectAsState()
     val resting by app.resting.collectAsState()
+    val mic by Mic.of.collectAsState()
+    val micTaken by Mic.taken.collectAsState()
+    val micGaveUp by Mic.gaveUp.collectAsState()
     val onTalk = { if (phase.inCall) act.hangUp() else act.talk() }
     val context = LocalContext.current
     // Looked up again each time the app is opened and after each call; it used to keep showing the level from when the glasses connected.
@@ -639,11 +670,18 @@ fun HomeScreen(
                 text = when (status) {
                     VoiceStatus.Off -> "Ending the call"
                     VoiceStatus.Starting -> if (phase == Phase.Connecting) "Connecting the voice. If Hermes was asleep, give it a minute" else "Turning the microphone on"
-                    VoiceStatus.Waiting -> resting?.label?.takeIf { phase == Phase.Resting } ?: "Kish wakes when you say its name"
+                    VoiceStatus.Waiting -> resting?.label?.takeIf { phase == Phase.Resting } ?: when {
+                        micTaken -> "Another app is using the microphone. Close it, and Kish hears you again"
+                        micGaveUp && mic == Mic.Of.Phone -> "Your glasses' mic is silent, so the phone's listens"
+                        mic == Mic.Of.Glasses -> "Listening with your glasses. The line moves when it hears you"
+                        else -> "Listening with the phone. The line moves when it hears you"
+                    }
                     VoiceStatus.Listening -> when {
                         phase == Phase.Thinking -> "Asking Hermes"
                         phase == Phase.Hearing -> "Let go on the watch, or pause, for the answer"
-                        glassesName != null -> "Through your glasses"
+                        micTaken -> "Another app is using the microphone. Close it, and Kish hears you again"
+                        mic == Mic.Of.Glasses -> "Through your glasses"
+                        glassesName != null && mic == Mic.Of.None -> "Checking your glasses' mic"
                         else -> "Through the phone"
                     }
                     VoiceStatus.Speaking -> "Just talk to interrupt"
@@ -1201,6 +1239,7 @@ fun toSecondPerson(fact: String): String {
     // In those, "you" is Kish and "their" the user: "User talks to you from their glasses" → "You talk to me from your glasses".
     if (Regex("""(?i)^ (?:the )?user """).containsMatchIn(t)) {
         t = Regex("""(?i) (from|with|on|in|at|for|of|using|through|wearing) their """).replace(t, " $1 your ")
+        t = Regex("""(?i) me """).replace(t, " \u0001 ")
         t = Regex("""(?i) you (?=as |from |through |by |in |on |and |about |for |to |$)""").replace(t, " \u0001 ")
     }
     // Facts the brain picked up itself say "The user …": "The user lives in Pune" → "You live in Pune".
@@ -1604,6 +1643,9 @@ fun TypedLine(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun VoiceLine(status: VoiceStatus, modifier: Modifier = Modifier) {
     val ink = Look.ink
+    // Moves with what the microphone hears, so that it's plain to see whether Kish hears anything.
+    val sound by Mic.level.collectAsState()
+    val hears by animateFloatAsState(if (status == VoiceStatus.Waiting || status == VoiceStatus.Listening) sound else 0f, tween(120), label = "hears")
     val energy by animateFloatAsState(when (status) {
         VoiceStatus.Speaking -> 1f
         VoiceStatus.Listening -> 0.45f
@@ -1615,7 +1657,7 @@ fun VoiceLine(status: VoiceStatus, modifier: Modifier = Modifier) {
     androidx.compose.foundation.Canvas(modifier) {
         val w = size.width
         val mid = size.height / 2
-        val amp = size.height * 0.46f * energy
+        val amp = size.height * 0.46f * maxOf(energy, 0.15f + 0.85f * hears).takeIf { hears > 0.02f }.let { it ?: energy }
         fun wave(phase: Float, scale: Float, freq: Float): androidx.compose.ui.graphics.Path {
             val path = androidx.compose.ui.graphics.Path()
             var x = 0f

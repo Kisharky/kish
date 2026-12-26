@@ -102,6 +102,9 @@ class LiveCall(
     val listening get() = mic.holding
     val isButton get() = button
 
+    /** Music was playing when this began, and gets the glasses back at once. */
+    var music = false
+
     fun start() {
         if (ended.get()) return // hung up before it began
         if (Status.phase.value != Phase.Hearing) Status.phase(Phase.Connecting)
@@ -151,6 +154,7 @@ class LiveCall(
     private suspend fun connect() {
         hermes.wake()
         audio.start()
+        scope.launch { audio.ready(); quietAt = now() }
         // Opened alongside the call, so the first answer doesn't wait for it. If it fails, the first question tries again.
         scope.launch { runCatching { answers.open() } }
         PeerConnectionFactory.initialize(
@@ -158,7 +162,7 @@ class LiveCall(
         )
         val adm = JavaAudioDeviceModule.builder(context.applicationContext)
             .setUseHardwareAcousticEchoCanceler(true).setUseHardwareNoiseSuppressor(true)
-            .setAudioBufferCallback { buffer, _, _, sampleRate, bytes, at -> mic.pass(buffer, bytes, sampleRate); at }.createAudioDeviceModule()
+            .setAudioBufferCallback { buffer, _, _, sampleRate, bytes, at -> listenIn(buffer, bytes); mic.pass(buffer, bytes, sampleRate); at }.createAudioDeviceModule()
         module = adm
         val f = PeerConnectionFactory.builder().setAudioDeviceModule(adm).createPeerConnectionFactory()
         factory = f
@@ -230,6 +234,19 @@ class LiveCall(
         val sdp = answer.optJSONObject("transport")?.optString("sdp").orEmpty()
         if (sdp.isEmpty()) throw HermesError("Hermes didn't open a voice call.")
         applied { pc.setRemoteDescription(it, SessionDescription(SessionDescription.Type.ANSWER, sdp)) }
+    }
+
+    private var dead = 0 // how long the line has had no sound at all, in hundredths of a second
+    private var loud = 0.0
+    private var frames = 0
+
+    /** Shows how loud it is, and notices a microphone that stopped sending. */
+    private fun listenIn(buffer: ByteBuffer, bytes: Int) {
+        val pcm = ByteArray(bytes).also { buffer.duplicate().apply { clear(); limit(bytes) }.get(it) }
+        if (Mic.isDead(pcm, bytes)) dead++ else dead = 0
+        loud = maxOf(loud, SoundGate.level(pcm, bytes))
+        if (++frames % 10 == 0) { Mic.hears(loud); loud = 0.0 }
+        if (dead == DEAD && Mic.of.value == Mic.Of.Glasses) scope.launch { audio.ready(); quietAt = now() }
     }
 
     private fun greet() {
@@ -495,7 +512,9 @@ class LiveCall(
                 runCatching { peer?.dispose() }
                 runCatching { factory?.dispose() }
                 runCatching { module?.release() }
-                audio.stop()
+                // The wake phrase listens on the glasses again in a moment, unless music or another app gets the sound first.
+                audio.stop(handOver = how.then == null && !music && settings.wake.value && settings.ear.value == Ear.Glasses)
+                Mic.off()
                 context.getSystemService(AudioManager::class.java).abandonAudioFocusRequest(hush)
                 releaseId?.let { runCatching { hermes.releaseVoiceCall(it) } }
                 onEnded(how)
@@ -507,6 +526,7 @@ class LiveCall(
     private companion object {
         const val CONNECT_MS = 20_000L
         const val QUIET_MS = 25_000L
+        const val DEAD = 500
     }
 
     /** Waits for a set-description call to finish. */
@@ -571,11 +591,15 @@ fun findGlasses(devices: List<AudioDeviceInfo>): AudioDeviceInfo? {
 }
 
 /** Puts the call on the glasses (or another Bluetooth headset) when connected, else on the loudspeaker. */
-class AudioRoute(context: Context, private val log: (String) -> Unit) {
+class AudioRoute(private val context: Context, private val log: (String) -> Unit) {
     private val am = context.getSystemService(AudioManager::class.java)
     @Volatile private var active = false
     /** The glasses can't open their camera while the call holds the Bluetooth link. */
     @Volatile private var paused = false
+    /** The glasses are there, but their microphone sends nothing, so the phone does it. */
+    @Volatile private var silent = false
+    private var assistant = false
+    private val checking = Mutex()
     private var lastShown = -1
     private val callback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = choose()
@@ -585,12 +609,54 @@ class AudioRoute(context: Context, private val log: (String) -> Unit) {
     fun start() {
         if (active) return
         active = true
+        current = this
+        silent = Mic.gaveUp.value // found out a moment ago: nobody has to wait for that again
+        main.removeCallbacksAndMessages(HAND_OVER) // the link of whoever had it before stays open
         // Whoever holds the glasses' microphone, a call or the wake phrase, has to let go of it for a photo.
         GlassesCamera.pauseCallAudio = ::pauseForCamera
         GlassesCamera.resumeCallAudio = ::resumeAfterCamera
         am.mode = AudioManager.MODE_IN_COMMUNICATION
         choose()
-        am.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
+        am.registerAudioDeviceCallback(callback, main)
+    }
+
+    /**
+     * Makes sure that sound really comes from the glasses. Android takes the wish for their microphone at once, but the link can fail
+     * to open, or open without any sound. Then it's opened again, then in another way, and after that the phone's microphone is used.
+     */
+    suspend fun ready(): Boolean = checking.withLock { check() }
+
+    private suspend fun check(): Boolean {
+        if (!active) return false
+        if (silent || findGlasses(am.availableCommunicationDevices) == null) { Mic.of.value = Mic.Of.Phone; return false }
+        for (attempt in 1..3) {
+            while (active && paused) delay(200) // a photo is being taken
+            if (!active) return false
+            if (attempt > 1) {
+                am.clearCommunicationDevice()
+                delay(900) // Bluetooth has to close the old link first
+                if (!active) return false
+                if (attempt == 3) { assistant = true; GlassesCamera.assistantLink(true) }
+                choose()
+            }
+            val up = withTimeoutOrNull(4_000) {
+                if (GlassesCamera.callLinkUp() == null) delay(1_200) else while (GlassesCamera.callLinkUp() != true) delay(100)
+                true
+            } == true
+            val sound = up && Mic.sends(context, 2_500)
+            Diag.log("glasses' microphone, try $attempt: link ${if (up) "open" else "closed"}, sound ${if (sound) "yes" else "no"}, taken ${Mic.taken.value}")
+            if (sound) { Mic.of.value = Mic.Of.Glasses; Mic.gaveUp.value = false; return true }
+            if (paused) continue
+            if (Mic.taken.value) break // no other way of opening it would help
+        }
+        if (!active) return false
+        silent = true
+        Mic.of.value = Mic.Of.Phone
+        Mic.gaveUp.value = true
+        if (assistant) { assistant = false; GlassesCamera.assistantLink(false) }
+        choose()
+        log(if (Mic.taken.value) "Another app is using the microphone." else "No sound came from the glasses' microphone, so the phone's is used.")
+        return false
     }
 
     fun pauseForCamera() {
@@ -607,13 +673,20 @@ class AudioRoute(context: Context, private val log: (String) -> Unit) {
         choose()
     }
 
-    fun stop() {
+    /** [handOver]: someone else starts in a moment. Closing the Bluetooth link and opening it again at once is what makes it fail. */
+    fun stop(handOver: Boolean = false) {
         if (!active) return // stopping twice would take the sound from whoever has it now
         active = false
         paused = false
+        if (current === this) current = null
         GlassesCamera.pauseCallAudio = null
         GlassesCamera.resumeCallAudio = null
         am.unregisterAudioDeviceCallback(callback)
+        if (assistant) { assistant = false; GlassesCamera.assistantLink(false) }
+        if (handOver) main.postDelayed({ if (current == null) letGo() }, HAND_OVER, 5_000) else letGo()
+    }
+
+    private fun letGo() {
         am.clearCommunicationDevice()
         am.mode = AudioManager.MODE_NORMAL
     }
@@ -621,12 +694,18 @@ class AudioRoute(context: Context, private val log: (String) -> Unit) {
     private fun choose() {
         if (!active || paused) return
         val devices = am.availableCommunicationDevices
-        val glasses = findGlasses(devices)
+        val glasses = findGlasses(devices).takeUnless { silent }
         val target = glasses ?: devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER } ?: return
         if (am.communicationDevice?.id == target.id) return
         val moved = target.id != lastShown
         lastShown = target.id
-        am.setCommunicationDevice(target)
-        if (moved) log(if (glasses != null) "Sound: ${glasses.productName}" else "Sound: phone speaker (no glasses connected)")
+        if (!am.setCommunicationDevice(target)) Diag.log("Android refused ${target.productName} for sound")
+        if (moved && !silent) log(if (glasses != null) "Sound: ${glasses.productName}" else "Sound: phone speaker (no glasses connected)")
+    }
+
+    private companion object {
+        val main = Handler(Looper.getMainLooper())
+        val HAND_OVER = Any()
+        @Volatile var current: AudioRoute? = null
     }
 }

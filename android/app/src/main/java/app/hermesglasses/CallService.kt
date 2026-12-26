@@ -86,6 +86,7 @@ class CallService : Service() {
                     off()
                     return START_NOT_STICKY
                 }
+                Mic.gaveUp.value = false // asked for by hand, so everything is tried again
                 if (intent.action == TALK) talk(byVoice = false) else if (call == null) listen()
             }
             WATCH -> try {
@@ -122,13 +123,18 @@ class CallService : Service() {
                 Status.phase(Phase.Resting)
                 return@launch
             }
-            val onGlasses = app.settings.ear.value == Ear.Glasses && !music.value
+            var onGlasses = app.settings.ear.value == Ear.Glasses && !music.value
             if (onGlasses) {
-                route = AudioRoute(this@CallService, Status::log).also { it.start() }
-                delay(1_200) // Bluetooth needs a moment to bring the glasses' microphone up
+                val r = AudioRoute(this@CallService, Status::log)
+                route = r
+                r.start()
+                onGlasses = r.ready()
+                // Better the phone's microphone than none. The glasses get another chance later, or when they connect again.
+                if (!onGlasses) { r.stop(); route = null; tryAgain() }
             }
+            if (!onGlasses) Mic.of.value = Mic.Of.Phone
             val phrase = app.settings.phrase.value
-            ear = WakeWord(applicationContext, phrase,
+            ear = WakeWord(applicationContext, phrase, onGlasses,
                 if (onGlasses) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.VOICE_RECOGNITION,
                 onReady = { Status.phase(Phase.Waiting) },
                 onWake = { scope.launch { if (call == null) { Chime.heard(); talk(byVoice = true) } } },
@@ -137,6 +143,12 @@ class CallService : Service() {
                     scope.launch { if (call == null && app.settings.wake.value) listen(afterMs = 5_000) }
                 }).also { it.start() }
         }
+    }
+
+    private var again: Job? = null
+    private fun tryAgain() {
+        again?.cancel()
+        again = scope.launch { delay(10 * 60_000); if (call == null && !onPhone && app.settings.wake.value && Mic.gaveUp.value) { Mic.gaveUp.value = false; listen() } }
     }
 
     private fun restReason(): Rest? = app.energy.rest.value
@@ -148,11 +160,13 @@ class CallService : Service() {
         awake?.let { if (needed && !it.isHeld) it.acquire() else if (!needed && it.isHeld) it.release() }
     }
 
-    private suspend fun stopEar() {
+    /** [handOver]: a call takes the microphone over right away. */
+    private suspend fun stopEar(handOver: Boolean = false) {
         val old = ear
         ear = null
         withContext(Dispatchers.IO) { old?.stop() }
-        route?.stop()
+        Mic.off()
+        route?.stop(handOver)
         route = null
     }
 
@@ -163,13 +177,14 @@ class CallService : Service() {
         handsFree = byVoice
         played = music.value
         val c = LiveCall(this, app.hermes, app.settings, button = hold != null, onEnded = { end -> scope.launch { ended(end) } })
+        c.music = played
         call = c
         if (hold != null) c.hold(auto = hold)
         val before = waiting
         waiting = scope.launch {
             before?.cancel()
             before?.join()
-            stopEar() // the call needs the microphone
+            stopEar(handOver = true) // the call needs the microphone
             c.start()
             if (byVoice) launch { sayIfSlow(c) }
         }

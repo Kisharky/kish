@@ -6,9 +6,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 
-/** [alike]: words that sound close. Listening for them too stops "hey kids" from waking the app. */
-enum class WakePhrase(val label: String, val word: String, val alike: List<String> = emptyList()) {
-    Kish("Hey Kish", "kish", listOf("keith", "chris", "kids", "kick", "keys", "cash", "fish")),
+/**
+ * [also]: how the speech model writes the same word in other accents. [alike]: words that sound close. Listening for them too stops
+ * "hey kids" from waking the app. Measured with 22 voices, three of them Indian, clear and over Bluetooth.
+ */
+enum class WakePhrase(val label: String, val word: String, val also: List<String> = emptyList(), val alike: List<String> = emptyList()) {
+    Kish("Hey Kish", "kish", listOf("quiche", "kesh"), listOf("keith", "cash", "chris", "kids", "kick", "keys", "fish", "kiss", "guys", "case")),
     Hermes("Hey Hermes", "hermes"), Computer("Hey Computer", "computer"), Jarvis("Hey Jarvis", "jarvis")
 }
 
