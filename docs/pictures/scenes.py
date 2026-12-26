@@ -1,4 +1,4 @@
-"""Draws the scene for each thing you can ask (look, maps, text, reminder, hear, find, tv).   python docs/pictures/scenes.py
+"""Draws the scene for each thing you can ask (look, maps, text, reminder, hear, find, tv, morning, count, notes, lights) and what a wrist can do (wrist).   python docs/pictures/scenes.py
 Shares its lettering with banner.py. Everything moves with CSS inside the picture, because GitHub allows no scripts on a README."""
 import math, pathlib, random, runpy
 c = runpy.run_path(str(pathlib.Path(__file__).parent / "connects.py"))
@@ -344,3 +344,71 @@ said = (f'<g class="q0">{text("“Make notes”", 64, 112, 58, 300)}</g>{bubble_
 wave = f'<g class="a1" stroke="{LIME}" stroke-width="7" stroke-linecap="round">' + "".join(f'<path class="arc" style="animation-delay:{(i * 37 % 10) / 10:.1f}s" d="M{68 + i * 17} {190 - h}v{2 * h}"/>' for i, h in enumerate((6, 13, 22, 10, 26, 15, 8, 20, 28, 12, 7, 18, 10, 5))) + "</g>"
 save("notes", H, "You say make notes. Someone talks, and a page fills with writing. You say finish the notes, and what is left is a title, two things for you to do and a date worth keeping.", css,
      f'<ellipse cx="200" cy="590" rx="660" ry="340" fill="url(#i)" opacity=".6"/>{paper}<g class="scr">{lines_}</g>{neat}{said}{wave}{text("No camera, and your phone stays in your pocket.", 64, 500, 30, 400, PAPER)}', GLOWS)
+
+# ---------- lights: the room does what you say, and the cat notices ----------
+H, L = 560, 14
+X, Y, RW, RH = 700, 34, 516, 474
+DIM, OFF, ON = 2.0, 8.2, 13.3
+LX, LY = X + 418, Y + 262 # the lamp
+sky = "".join(f'<circle cx="{X + x}" cy="{Y + y}" r="{r}" fill="#fff"/>' for x, y, r in ((70, 84, 2.5), (112, 66, 2), (92, 148, 2), (170, 160, 2.5), (60, 178, 2), (196, 74, 2)))
+window = (f'<rect x="{X + 40}" y="{Y + 48}" width="190" height="168" rx="10" fill="#10183A"/>{sky}<path d="M{X + 168} {Y + 84}a30 30 0 1 0 20 50 26 26 0 0 1-20-50Z" fill="#F3EFD6"/>'
+          f'<path d="M{X + 135} {Y + 48}v168M{X + 40} {Y + 132}h190" stroke="#D9C6A5" stroke-width="7"/><rect x="{X + 40}" y="{Y + 48}" width="190" height="168" rx="10" fill="none" stroke="#D9C6A5" stroke-width="11"/>')
+bed = (f'<rect x="{X - 20}" y="{Y + 268}" width="46" height="170" rx="14" fill="#7A4A2A"/><rect x="{X}" y="{Y + 350}" width="330" height="74" fill="#EDE6DA"/><rect x="{X + 30}" y="{Y + 318}" width="104" height="46" rx="20" fill="#FFFFFF"/>'
+       f'<path d="M{X + 110} {Y + 352}q30-18 70-14h140q24 0 24 26v66h-234Z" fill="{VIOLET}"/><path d="M{X + 110} {Y + 384}h234" stroke="#8B8BFF" stroke-width="6"/><path d="M{X + 332} {Y + 430}v22" stroke="#7A4A2A" stroke-width="12"/>')
+cat = (f'<path d="M{X + 318} {Y + 336}q34 2 30-32-2-14-12-10" fill="none" stroke="#24202B" stroke-width="13" stroke-linecap="round"/><path d="M{X + 206} {Y + 342}q-4-46 52-48 66-2 70 48Z" fill="#24202B"/>'
+       f'<path d="M{X + 188} {Y + 318}q-6-26 0-46l20 14h22l20-14q6 20 0 46-8 24-31 24t-31-24Z" fill="#24202B"/>')
+eyes = f'<g class="eyes" fill="{LIME}"><ellipse cx="{X + 206}" cy="{Y + 310}" rx="7" ry="9"/><ellipse cx="{X + 232}" cy="{Y + 310}" rx="7" ry="9"/><path d="M{X + 206} {Y + 303}v14M{X + 232} {Y + 303}v14" stroke="{INK}" stroke-width="3.5" stroke-linecap="round"/></g>'
+naps = f'<path class="naps" d="M{X + 199} {Y + 310}q7 6 14 0M{X + 225} {Y + 310}q7 6 14 0" fill="none" stroke="#8A8296" stroke-width="3.5" stroke-linecap="round"/>'
+table = f'<rect x="{X + 364}" y="{Y + 352}" width="112" height="16" rx="6" fill="#8F5C31"/><path d="M{X + 380} {Y + 366}v86M{X + 460} {Y + 366}v86" stroke="#7A4A2A" stroke-width="11"/><path d="M{LX} {Y + 352}v-60M{LX - 26} {Y + 350}h52" stroke="#D9C6A5" stroke-width="9" stroke-linecap="round"/>'
+shade = f'<path d="M{LX - 28} {LY - 40}h56l22 72h-100Z" fill="#7C6A4E"/><path class="shade" d="M{LX - 28} {LY - 40}h56l22 72h-100Z" fill="#FFE3A0"/>'
+hang = f'<path d="M{X + 316} {Y}v44" stroke="#3B3340" stroke-width="6"/><path d="M{X + 266} {Y + 88}q4-44 50-44t50 44Z" fill="#E9E1D2"/><path class="bulb" d="M{X + 292} {Y + 88}q24 26 48 0Z" fill="#FFF3C9"/>'
+room = (f'<rect x="{X}" y="{Y}" width="{RW}" height="{RH}" fill="#8E6A72"/><rect x="{X}" y="{Y + 430}" width="{RW}" height="60" fill="#5C3F33"/>{window}{table}{shade}{bed}{cat}{naps}{hang}'
+        f'<rect class="night" x="{X}" y="{Y}" width="{RW}" height="{RH}" fill="#070918"/><circle class="top" cx="{X + 316}" cy="{Y + 110}" r="330" fill="url(#warm)"/><circle class="near" cx="{LX}" cy="{LY}" r="230" fill="url(#warm)"/>'
+        f'<path class="moon" d="M{X + 48} {Y + 210}h176l96 262h-250Z" fill="#9FB4FF" opacity=".0"/>{eyes}')
+def level(name, *steps):
+    k = []
+    for t, v in steps: k += [(t, f"opacity:{k[-1][1].split(':')[1] if k else v}"), (t + .35, f"opacity:{v}")]
+    return frames(name, L, [(0, k[0][1])] + k[1:] + [(L, k[0][1])])
+css = [ARC, show("q0", L, (.2, 6.2)), show("a0", L, (DIM + .2, 6.2)), show("q1", L, (6.6, 13.2)), show("a1", L, (OFF + .2, 13.2)), show("ear", L, (DIM + .2, DIM + 2.4), (OFF + .2, OFF + 2.2)),
+       level("near", (0, .95), (DIM, .3), (OFF, 0), (ON, .95)), level("shade", (0, 1), (DIM, .45), (OFF, 0), (ON, 1)), level("top", (0, .5), (OFF, 0), (ON, .5)), level("bulb", (0, 1), (OFF, .12), (ON, 1)),
+       level("night", (0, .12), (DIM, .3), (OFF, .8), (ON, .12)), level("moon", (0, 0), (OFF + .5, .16), (ON, 0)), level("naps", (0, 1), (OFF, 0), (ON, 1)),
+       frames("eyes", L, [(0, "opacity:0;transform:scaleY(.1)"), (9.1, "opacity:0;transform:scaleY(.1)"), (9.2, "opacity:1;transform:scaleY(.1)"), (9.5, "opacity:1;transform:none"), (10.9, "opacity:1;transform:none"), (11.0, "opacity:1;transform:scaleY(.1)"), (11.15, "opacity:1;transform:none"), (12.6, "opacity:1;transform:none"), (12.8, "opacity:0;transform:scaleY(.1)"), (L, "opacity:0;transform:scaleY(.1)")], origin=f"{X + 219}px {Y + 310}px"),
+       "@media (prefers-reduced-motion:reduce){*{animation:none!important}.q0,.a0{opacity:1}.eyes,.moon{opacity:0}.near{opacity:.4}.night{opacity:.3}}"]
+two = lambda cls, a, b: f'<g class="{cls}">{text(a, 64, 104, 54, 300)}{text(b, 64, 166, 54, 300)}</g>'
+said = f'{two("q0", "\u201cDim the lamp", "to 30 percent\u201d")}<g class="a0">{text("Bedroom lamp at 30 percent.", 64, 340, 38, 300, LIME)}</g>{two("q1", "\u201cTurn off the", "bedroom light\u201d")}<g class="a1">{text("Bedroom light off.", 64, 340, 38, 300, LIME)}</g>'
+wave = f'<g class="ear" stroke="{LIME}" stroke-width="7" stroke-linecap="round">' + "".join(f'<path class="arc" style="animation-delay:{(i * 37 % 10) / 10:.1f}s" d="M{68 + i * 17} {250 - h}v{2 * h}"/>' for i, h in enumerate((6, 13, 22, 10, 26, 15, 8, 20, 28, 12, 7, 18, 10, 5))) + "</g>"
+save("lights", H, "You say dim the lamp to 30 percent, and the lamp in a bedroom goes down. You say turn off the bedroom light, the room goes dark, and the cat on the bed opens its eyes.", css,
+     f'<ellipse cx="200" cy="600" rx="660" ry="330" fill="url(#o)" opacity=".55"/><g clip-path="url(#room)">{room}</g><rect x="{X}" y="{Y}" width="{RW}" height="{RH}" rx="26" fill="none" stroke="#33333C" stroke-width="3"/>{said}{wave}{text("Over your own Wi-Fi, from the phone.", 64, 500, 32, 400, PAPER)}',
+     GLOWS + f'<clipPath id="room"><rect x="{X}" y="{Y}" width="{RW}" height="{RH}" rx="26"/></clipPath><radialGradient id="warm"><stop offset="0" stop-color="#FFD98A" stop-opacity=".85"/><stop offset=".45" stop-color="#FFB95C" stop-opacity=".32"/><stop offset="1" stop-color="#FFB95C" stop-opacity="0"/></radialGradient>')
+
+# ---------- wrist: a twist says yes, a flick turns the page ----------
+H, L = 560, 16
+AX, AY, AR = 300, 204, 130
+BX, BY, BR = 740, 236, 82
+PX, PY, PW, PH = 880, 92, 340, 212 # the laptop's screen
+twist = [(0, 0), (2.0, 0), (2.2, 26), (2.45, -20), (2.7, 26), (2.95, -20), (3.2, 0), (L, 0)]
+FL = (9.4, 11.3, 13.2)
+flick = [(0, 0)] + [p for f in FL for p in ((f, 0), (f + .14, -30), (f + .34, 6), (f + .5, 0))] + [(L, 0)]
+ring = 2 * math.pi * (AR - 11)
+yes = (f'<g class="ask">{mid("Text Ravi?", AX, AY - 36, 34, 300)}{mid("Ten minutes late, sorry!", AX, AY + 4, 20, 400, SOFT)}<rect x="{AX - 78}" y="{AY + 28}" width="156" height="54" rx="27" fill="{PAPER}"/>{mid("Send", AX, AY + 64, 26, 500, INK)}</g>'
+       f'<g class="wait"><circle class="ring" cx="{AX}" cy="{AY}" r="{AR - 11}" fill="none" stroke="{MINT}" stroke-width="9" stroke-linecap="round" stroke-dasharray="{ring:.0f} {ring:.0f}" transform="rotate(-90 {AX} {AY})"/>{mid("Sending", AX, AY - 44, 28, 300)}{mid("Tap to stop", AX, AY + 72, 23, 400, SOFT)}</g>'
+       + "".join(f'<g class="c{i}">{mid(str(3 - i), AX, AY + 32, 76, 300, MINT)}</g>' for i in range(3))
+       + f'<g class="done"><path d="M{AX - 34} {AY - 12}l24 26 46-52" fill="none" stroke="{MINT}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>{mid("Sent", AX, AY + 66, 32, 300)}</g>')
+nextface = f'<path d="M{BX - 24} {BY}h46M{BX + 4} {BY - 20}l20 20-20 20" fill="none" stroke="{PAPER}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>{mid("Slides", BX, BY + 52, 19, 400, SOFT)}'
+bars = lambda x: "".join(f'<rect x="{x + 40 + i * 54}" y="{PY + PH - 30 - h}" width="34" height="{h}" rx="6" fill="{c_}"/>' for i, (h, c_) in enumerate(((44, "#5A55C8"), (66, "#5A55C8"), (58, "#5A55C8"), (92, "#5A55C8"), (112, MAGENTA))))
+van = lambda x: f'<path d="M{x + 60} {PY + 152}v-62h118v62ZM{x + 184} {PY + 152}v-44h40l30 26v18Z" fill="{CORAL}"/><circle cx="{x + 98}" cy="{PY + 156}" r="16" fill="#17171F" stroke="#fff" stroke-width="5"/><circle cx="{x + 218}" cy="{PY + 156}" r="16" fill="#17171F" stroke="#fff" stroke-width="5"/><path d="M{x + 36} {PY + 178}h260" stroke="#C6CBD3" stroke-width="5" stroke-linecap="round"/>'
+def slide(i, title, art): x = PX + i * PW; return f'<rect x="{x}" y="{PY}" width="{PW}" height="{PH}" fill="#F5F5F7"/>{text(title, x + 32, PY + 46, 28, 500, "#17171F")}{art(x)}'
+tick_ = lambda x: f'<circle cx="{x + PW / 2}" cy="{PY + 122}" r="46" fill="{MINT}"/><path d="M{x + PW / 2 - 21} {PY + 123}l15 16 28-32" fill="none" stroke="#0F3B2C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'
+clock = lambda x: f'<circle cx="{x + PW / 2}" cy="{PY + 124}" r="52" fill="none" stroke="{VIOLET}" stroke-width="10"/><path d="M{x + PW / 2} {PY + 94}v32l22 14" fill="none" stroke="{VIOLET}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'
+deck = slide(0, "Orders this week", bars) + slide(1, "Two vans, not three", van) + slide(2, "Done by four", clock) + slide(3, "Questions?", tick_)
+laptop = f'<rect x="{PX - 12}" y="{PY - 12}" width="{PW + 24}" height="{PH + 24}" rx="16" fill="#0C0C0E" stroke="#6A6A74" stroke-width="5"/><g clip-path="url(#scr)"><g class="deck">{deck}</g></g><path d="M{PX - 46} {PY + PH + 18}h{PW + 92}l-14 24h-{PW + 64}Z" fill="#2A2A32" stroke="#6A6A74" stroke-width="5" stroke-linejoin="round"/>'
+css = [frames("tw", L, [(t, f"transform:rotate({a}deg)") for t, a in twist], "ease-in-out", f"{AX}px {AY}px"), frames("fl", L, [(t, f"transform:rotate({a}deg)") for t, a in flick], "ease-out", f"{BX}px {BY}px"),
+       show("ask", L, (.1, 3.5)), show("wait", L, (3.3, 6.4)), *(show(f"c{i}", L, (3.35 + i * .98, 4.4 + i * .98)) for i in range(3)), show("done", L, (6.2, 15.7)),
+       frames("ring", L, [(0, "stroke-dashoffset:0"), (3.4, "stroke-dashoffset:0"), (6.3, f"stroke-dashoffset:{ring:.0f}"), (L, f"stroke-dashoffset:{ring:.0f}")]),
+       frames("deck", L, [(0, "transform:none")] + [p for i, f in enumerate(FL) for p in ((f + .15, f"transform:translateX(-{i * PW}px);animation-timing-function:cubic-bezier(.3,.7,.2,1)"), (f + .7, f"transform:translateX(-{(i + 1) * PW}px)"))] + [(15.4, f"transform:translateX(-{3 * PW}px);animation-timing-function:ease-in-out"), (L, "transform:none")]),
+       show("ga", L, (.1, 7.9)), show("gb", L, (8.1, 15.8)), keys("na", L, [(.1, 7.9, "opacity:1")], "opacity:.5"), keys("nb", L, [(8.1, 15.8, "opacity:1")], "opacity:.5"),
+       "@media (prefers-reduced-motion:reduce){*{animation:none!important}.ask,.na,.nb,.ga,.gb{opacity:1}}"]
+save("wrist", H, "On the left, a text waits on the watch: the wrist twists twice, three seconds count down and it is sent. On the right, a flick of the wrist brings the next slide on a laptop.", css,
+     f'{glow("ga", AX, AY, 280, "n")}{glow("gb", 1000, 250, 360, "v")}{watch(AX, AY, AR, yes, "tw")}{laptop}{watch(BX, BY, BR, nextface, "fl")}'
+     f'<g class="na">{mid("Twist twice for yes", AX, 460, 40, 300)}{mid("three seconds to change your mind", AX, 502, 25, 400, SOFT)}</g><g class="nb">{mid("Flick for the next slide", 966, 460, 40, 300)}{mid("on the laptop it\u2019s paired with", 966, 502, 25, 400, SOFT)}</g>',
+     GLOWS + f'<clipPath id="scr"><rect x="{PX}" y="{PY}" width="{PW}" height="{PH}" rx="6"/></clipPath>')

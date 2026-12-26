@@ -41,8 +41,8 @@ def text(t, x, y, size, weight=400, fill=PAPER, end=False, extra=""):
     return f'<path {extra} fill="{fill}" transform="translate({x - (w if end else 0):.1f} {y})" d="{d}"/>'
 
 talks = [
-    (["ಇದು ಏನು guru?"], ["ಇದು ಬಿಸಿ ಬೇಳೆ ಬಾತ್,", "ಸ್ವಲ್ಪ spicy."]),
-    (["Remind me to call", "amma at seven"], ["ಸರಿ, ಏಳು ಗಂಟೆಗೆ", "ನೆನಪಿಸ್ತೀನಿ."]),
+    (["ಇದು ಏನು?"], ["ಇದು ಬಿಸಿ ಬೇಳೆ ಬಾತ್,", "ಸ್ವಲ್ಪ ಖಾರ."]),
+    (["Remind me to call", "amma at seven"], ["Okay. I\u2019ll remind you", "at seven."]),
     (["Text Ravi, I'm ten", "minutes late"], ["To Ravi: \u201cTen minutes late,", "sorry!\u201d Shall I send it?"]),
 ]
 each = LOOP / len(talks)
@@ -103,7 +103,7 @@ watch = (f'<g fill="none" stroke="{PAPER}" stroke-width="5" stroke-linejoin="rou
 
 name, w = words("Kish", 178, 300)
 dot, _ = words(".", 178, 300)
-svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="Kish. You ask your glasses out loud, in Kannada, English or both, and the answer reaches your ear and your wrist.">
+svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="Kish. You ask your glasses out loud, in Kannada or English, and the answer reaches your ear and your wrist.">
 <style>{"".join(css)}</style>
 <defs><clipPath id="c"><rect width="{W}" height="{H}" rx="28"/></clipPath>
 <radialGradient id="v" cx=".5" cy="1.12" r=".85"><stop offset="0" stop-color="{VIOLET}" stop-opacity=".85"/><stop offset=".42" stop-color="#231C6E" stop-opacity=".8"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>

@@ -1,4 +1,4 @@
-<p align="center"><a href="../../releases/latest"><img src="docs/pictures/banner.svg" alt="Kish. You ask your glasses out loud, in Kannada, English or both, and the answer reaches your ear and your wrist." width="100%"></a></p>
+<p align="center"><a href="../../releases/latest"><img src="docs/pictures/banner.svg" alt="Kish. You ask your glasses out loud, in Kannada or English, and the answer reaches your ear and your wrist." width="100%"></a></p>
 
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/Kisharky/kish?style=for-the-badge&label=Kish&color=6B6BFF&labelColor=111113" alt="Newest version"></a>
@@ -26,150 +26,95 @@ and no account of its own.
 **Skip, use the phone for now** and everything except the photos works from the phone. What you say goes to your own accounts and never to me.
 Something broke, or you have an idea? [Tell me here](../../issues/new/choose).
 
-<p align="center"><img src="docs/pictures/look.svg" alt="The view through the glasses. Kish names a plate of bisi bele bath, finds a checkmate, reads a French no-parking sign and remembers where the keys hang." width="100%"></p>
-
 ## Ask Kish something
 
-Tap a line and watch what happens.
+Say any of these out loud. Kannada and Hindi work for all of them too.
 
-<details name="ask" open>
-<summary><b>"Take me to Luna Park."</b></summary>
-<br>
+### "What am I looking at?"
+
+<p align="center"><img src="docs/pictures/look.svg" alt="The view through the glasses. Kish names a plate of bisi bele bath, finds a checkmate, reads a French no-parking sign and remembers where the keys hang." width="100%"></p>
+
+The glasses take a photo and Kish tells you: a dish, a sign in another language, a chess move, a plant. If a question needs eyes, like *"is this vegetarian?"*,
+it takes the photo by itself. Say *"remember where I put my keys"* while you look at them, and *"where are my keys?"* has an answer later.
+
+### "Take me to Luna Park."
 
 <p align="center"><img src="docs/pictures/maps.svg" alt="You ask for Luna Park. The map turns with you while Google Maps gives the turns, and Kish answers what’s next and how long is left." width="100%"></p>
 
-Google Maps starts turn-by-turn directions on your phone and speaks them in your glasses. *"Walk me to the station"*, *"MG Road ge daari torsu"* and
-*"take me home"* work too.
+Google Maps starts on your phone and speaks the turns in your glasses. *"Walk me to the station"* and *"take me home"* work too. On the way, ask *"what's the
+next turn?"* or *"how long left?"*, and say *"stop navigation"* when you've had enough. For those, tap **Allow the next turn** once, in **Devices** under **Phone**.
 
-On the way, ask *"what's the next turn?"* or *"how long left?"*, and say *"stop navigation"* when you've had enough. For those, tap
-**Allow the next turn** once, in **Devices** under **Phone**.
-</details>
-
-<details name="ask">
-<summary><b>"Good morning."</b></summary>
-<br>
+### "Good morning."
 
 <p align="center"><img src="docs/pictures/morning.svg" alt="You say good morning. Kish tells you the weather, the dentist at three and that Dana wrote. You say tell her yes, see the email, and it goes only after your yes." width="100%"></p>
 
-The weather, today's reminders, what's in your calendar and the emails that need an answer, in a few sentences. *"ಶುಭೋದಯ"* and *"suprabhat"* work too.
+The weather, today's reminders, your calendar and the emails that need an answer, in a few sentences. Any time of day: *"what's on tomorrow?"*, *"any reply
+from the recruiter?"*, *"move my 3 pm to 4"*. Before Kish sends or changes anything, you see the exact words and it waits for your yes. It uses the apps
+[connected to your Hermes](#email-and-calendar).
 
-Any time of day: *"what's on tomorrow?"*, *"any reply from the recruiter?"*, *"move my 3 pm to 4"*, *"reply that Friday works"*. Kish uses the apps
-[connected to your Hermes](#email-and-calendar). Before it sends or changes anything, you see the exact words and it waits for your yes.
-</details>
-
-<details name="ask">
-<summary><b>"Make notes."</b></summary>
-<br>
+### "Make notes."
 
 <p align="center"><img src="docs/pictures/notes.svg" alt="You say make notes. Someone talks, and a page fills with writing. You say finish the notes, and what is left is a title, two things for you to do and a date worth keeping." width="100%"></p>
 
-Your manager explains five things at once, and your hands are full. Say *"make notes"* and Kish listens through your glasses, with the camera off and the
-phone in your pocket. *"Finish the notes"* ends it. Your Hermes writes down what was said and sums it up: what you have to do, by when, and the numbers
-worth keeping. In Kannada and Hindi too: *"ನೋಟ್ಸ್ ಮಾಡು"*, *"notes banao"*.
-
-Then ask *"read me the notes"*, *"what did my boss say?"* or *"put the notes in a Google Doc"*. They're on the **Memory** page with every word, and you can
-listen again for a week. With the phone on the table: *"make notes with my phone"*.
+Your manager explains five things at once, and your hands are full. Kish listens through your glasses, with the camera off, until you say *"finish the
+notes"*. Your Hermes writes down what was said and sums it up: what you have to do, by when, and the numbers worth keeping. Later, ask *"what did my boss
+say?"* or say *"put the notes in a Google Doc"*. With the phone on the table: *"make notes with my phone"*. Every word is on the **Memory** page, and the sound stays for a week.
 
 **Tell people you're doing it.** The glasses show no light for this, because the camera stays off. In many places the law wants everyone's okay before you
 record a conversation, and a workplace can have rules of its own.
-</details>
 
-<details name="ask">
-<summary><b>"Count these."</b></summary>
-<br>
+### "Count these."
 
 <p align="center"><img src="docs/pictures/count.svg" alt="You look at a shelf and say count these. Every box gets its number, the row lands in a sheet, and make it fourteen corrects it." width="100%"></p>
 
-Look at a shelf and say *"count these"*, or at a label and say *"log this"*. Kish tells you what it counted and writes it down. *"Make it fourteen"*
-corrects it, *"undo"* takes it back.
+Look at a shelf and say *"count these"*, or at a label and say *"log this"*. *"Make it fourteen"* corrects it, *"undo"* takes it back, and *"put the stocktake
+in my Google Sheet"* sends the list off. It counts what the glasses' camera sees, so stand close, and check anything that matters.
 
-At the end, *"put the stocktake in my Google Sheet"*, or share the list as a file from the **Memory** page. It counts what the glasses' camera
-sees, so stand close, and check anything that matters.
-</details>
-
-<details name="ask">
-<summary><b>"What am I looking at?"</b></summary>
-<br>
-
-Ask *"ಇದು ಏನು?"*, *"read this"*, *"yeh kya hai?"* or *"what's my best move?"*. The glasses take a photo and Kish tells you: a dish on a menu,
-a sign in another language, a chess board, a plant.
-
-You don't have to say "look". If a question needs eyes, like *"is this vegetarian?"*, Kish takes the photo by itself.
-
-Say *"remember where I put my keys"* while you look at them. Later, *"where are my keys?"* has an answer.
-</details>
-
-<details name="ask">
-<summary><b>"Don't let me forget."</b></summary>
-<br>
+### "Remind me to call amma at seven."
 
 <p align="center"><img src="docs/pictures/reminder.svg" alt="You ask to be reminded at seven. The sun goes down, and at seven the watch buzzes: call amma." width="100%"></p>
 
-*"ಏಳು ಗಂಟೆಗೆ ಅಮ್ಮಂಗೆ call ಮಾಡಕ್ಕೆ ನೆನಪಿಸು"*, *"remind me every weekday at eight to take the bins out"*, *"what reminders do I have?"*
+The phone keeps the reminder and rings it, on the watch and in your glasses too, even when Hermes is asleep. *"Every weekday at eight, take the bins out"* and
+*"what reminders do I have?"* work, and so do timers: *"ಐದು ನಿಮಿಷ ಟೈಮರ್ ಹಾಕು"*, then *"how long is left on my timer?"*
 
-Hermes works out what you meant. The phone keeps the reminder and rings it, on the watch and in your glasses too, even when Hermes is asleep.
-
-For the kitchen: *"ಐದು ನಿಮಿಷ ಟೈಮರ್ ಹಾಕು"*, then *"how long is left on my timer?"*
-</details>
-
-<details name="ask">
-<summary><b>"Tell Ravi I'm running late."</b></summary>
-<br>
+### "Tell Ravi I'm running late."
 
 <p align="center"><img src="docs/pictures/text.svg" alt="Kish writes a text to Ravi, makes it shorter when asked, and sends it only after a tap on Send on the watch." width="100%"></p>
 
-Kish writes the text, reads it back and waits. Say *"yes"*, or tap **Send** on the watch. *"Make it shorter"* works too. Calls go the same way,
-in any of your languages: *"ಅಮ್ಮಂಗೆ ಫೋನ್ ಮಾಡು"*, *"ammange call maadu"*. Nothing reaches another person without your yes.
-</details>
+Kish writes the text, reads it back and waits. Say *"yes"*, *"make it shorter"*, or tap **Send** on the watch. Calls go the same way: *"ಅಮ್ಮಂಗೆ ಫೋನ್ ಮಾಡು"*.
+Nothing reaches another person without your yes.
 
-<details name="ask">
-<summary><b>"What did they just say?"</b></summary>
-<br>
+### "What did they just say?"
 
 <p align="center"><img src="docs/pictures/hear.svg" alt="Someone asks for something in Spanish while you hold the button on the watch. When you let go, Kish tells you what they meant and suggests a reply." width="100%"></p>
 
-Hold the button on the watch while someone talks to you. When you let go, Kish tells you what they meant, in your language, and suggests a
-reply. If it was a sound instead, a siren or a smoke alarm, it tells you that.
-</details>
+Hold the button on the watch while someone talks to you. When you let go, Kish tells you what they meant, in your language, and suggests a reply. If it was a
+siren or a smoke alarm, it tells you that.
 
-<details name="ask">
-<summary><b>"Find me the 7 am to Mumbai."</b></summary>
-<br>
+### "Find me the 7 am to Mumbai."
 
 <p align="center"><img src="docs/pictures/find.svg" alt="Kish looks through flights to Mumbai, picks the one at seven and leaves the page on your phone for you to finish." width="100%"></p>
 
-It searches the web, picks a real option and leaves the page on your phone, ready for you to finish. Kish never pays for anything itself.
+It searches the web, picks a real option and leaves the page on your phone, ready for you to finish. Kish never pays for anything itself. And *"tell me when my
+bus shows up"* makes the glasses look every few seconds for up to 20 minutes.
 
-*"Tell me when my bus shows up"* makes the glasses look every few seconds for up to 20 minutes.
-</details>
-
-<details name="ask">
-<summary><b>"Put it on the big screen."</b></summary>
-<br>
+### "Put it on the big screen."
 
 <p align="center"><img src="docs/pictures/tv.svg" alt="You say play the trailer on the TV, turn it down in Kannada, and turn the TV off." width="100%"></p>
 
-*"Play the trailer on the TV"*, *"show the score on my laptop"*, *"HDMI 2"*, *"turn on the PlayStation"*, *"volume kammi maadi"*. It works with
-Android TV and Google TV over your own Wi-Fi, and with a Windows laptop and its second monitor through [Kish for PC](pc-helper).
+*"Play the trailer on the TV"*, *"show the score on my laptop"*, *"turn on the PlayStation"*. It works with Android TV and Google TV over your own Wi-Fi, and with
+a Windows laptop and its second monitor through [Kish for PC](pc-helper). Presenting? *"Next slide"* works in PowerPoint, Google Slides and PDFs.
 
-Trailers and highlights open on YouTube, on the phone too: *"play the KGF trailer"*. Rather tap? The **TV** card in **Devices** has power,
-home, pause and volume buttons.
+### "Turn off the bedroom light."
 
-Presenting? *"Next slide"*, *"go back a slide"* and *"start the slides"* work in PowerPoint, Google Slides and PDFs on that laptop. Or
-[flick your wrist](#on-your-wrist).
-</details>
+<p align="center"><img src="docs/pictures/lights.svg" alt="You say dim the lamp to 30 percent, and the lamp in a bedroom goes down. You say turn off the bedroom light, the room goes dark, and the cat on the bed opens its eyes." width="100%"></p>
 
-<details name="ask">
-<summary><b>"Turn off the bedroom light."</b></summary>
-<br>
+Philips Hue, WiZ, LIFX and TP-Link Kasa are found on your own Wi-Fi, with no account to connect. Other brands work through Home Assistant.
+[Two taps to set up](#lights-and-plugs).
 
-*"Dim the lamp to 30 percent"*, *"bedroom light aarsu"*, *"batti band karo"*. Philips Hue, WiZ, LIFX and TP-Link Kasa are found on your own Wi-Fi, with
-no account to connect. Other brands work through Home Assistant. [Two taps to set up](#lights-and-plugs).
-</details>
+### "Switch to cooking mode."
 
-### Nine modes, switched by voice
-
-Say *"switch to cooking mode"*.
+Nine modes, switched by voice:
 
 | | | |
 |---|---|---|
@@ -185,18 +130,10 @@ Say *"switch to cooking mode"*.
 
 <p align="center"><img src="docs/pictures/music.svg" alt="Music plays, goes quiet while you ask how long is left on your timer and hear the answer, comes back by itself, and skips when you say next song." width="100%"></p>
 
-Start talking and the music steps aside. When you're done it carries on where it was, unless you paused it.
+Start talking and the music steps aside. When you're done it carries on where it was, unless you paused it. *"Pause the music"*, *"next song"* and *"turn it up a
+bit"* work with any music app, with nothing to connect. Ask *"what song is this?"* and Kish listens for a few seconds and names it.
 
-<details>
-<summary><b>With any music app, nothing to connect</b></summary>
-<br>
-
-*"pause the music"*, *"next song"*, *"previous song"*, *"turn it up a bit"*, *"ಮುಂದಿನ ಹಾಡು"*. It works with whatever is playing on the phone.
-</details>
-
-<details>
-<summary><b>With your Spotify connected</b></summary>
-<br>
+With [your Spotify connected](#spotify), it does more:
 
 | Say | What happens |
 |---|---|
@@ -206,18 +143,9 @@ Start talking and the music steps aside. When you're done it carries on where it
 | *"like this song"*, *"add this song to gym"* | Saved in your library or playlist |
 | *"queue Naatu Naatu"* | Comes next |
 | *"make a playlist of 90s Kannada songs"* | A new private playlist |
-| *"what's playing?"* | The song and who sings it |
 | *"move the music to my laptop"* | Carries on there |
 
-It needs Spotify Premium and [five minutes of setting up](#spotify). Hermes is never told what you have or play.
-</details>
-
-<details>
-<summary><b>"What song is this?"</b></summary>
-<br>
-
-It listens for a few seconds and names it. If it's your own Spotify that's playing, it knows without listening.
-</details>
+It needs Spotify Premium. Hermes is never told what you have or play.
 
 ## On your wrist
 
@@ -225,87 +153,43 @@ It listens for a few seconds and names it. If it's your own Spotify that's playi
 
 The phone stays in your pocket. Answers land on the watch, and it buzzes only for things that need you.
 
-<details>
-<summary><b>Hold, tap or shake</b></summary>
-<br>
+<p align="center"><img src="docs/pictures/wrist.svg" alt="On the left, a text waits on the watch: the wrist twists twice, three seconds count down and it is sent. On the right, a flick of the wrist brings the next slide on a laptop." width="100%"></p>
 
-- **Hold** the microphone button: the glasses listen for as long as you hold, then answer.
-- **Tap** it: a normal conversation.
-- **Shake your wrist twice** while Kish is open: it listens until you go quiet.
-</details>
+| Do this | And this happens |
+|---|---|
+| **Hold** the microphone button | The glasses listen for as long as you hold, then answer |
+| **Tap** it | A normal conversation |
+| **Shake** your wrist twice while Kish is open | It listens until you go quiet |
+| **Knock-knock**: make a fist and bend your wrist twice | Kish opens and listens, without a touch |
+| **Twist** twice while a text or email waits | It goes. You have three seconds to tap **Tap to stop**, and long ones have to be read first |
+| **Flick** with **Slides** open | The next slide on your [paired laptop](#windows-laptop) |
+| Tap **Make notes** | It makes notes until you tap **Finish the notes**, without a word from you |
+| Tap the **keyboard** or the **eye** | Ask in writing, or ask what the glasses see |
 
-<details>
-<summary><b>Knock-knock, without touching anything</b></summary>
-<br>
-
-On the watch open **Settings**, **Buttons and gestures** (older software: **Advanced features**, **Gestures**), then the knock-knock
-**Quick launch**, and choose **Kish**. Make a fist and bend your wrist twice soon after the screen lights up. Kish opens and listens.
-</details>
-
-<details>
-<summary><b>Say yes with your wrist</b></summary>
-<br>
-
-A text or an email is waiting on the watch? Twist your wrist twice and it goes. You have three seconds to tap **Tap to stop**. Long ones have to be
-read first, so those need a tap on **Send**.
-</details>
-
-<details>
-<summary><b>Make notes without a word</b></summary>
-<br>
-
-Scroll down to **Make notes** and tap it. The watch shows since when, and **Finish the notes** ends it. When they're written, your wrist buzzes with your to-dos.
-</details>
-
-<details>
-<summary><b>Flick to the next slide</b></summary>
-<br>
-
-With a [laptop paired](#windows-laptop), open **Slides** on the watch. One flick of the wrist is the next slide, and there are buttons for next and back.
-</details>
-
-<details>
-<summary><b>Ask without speaking</b></summary>
-<br>
-
-Tap the keyboard to type or dictate quietly, and the answer comes in writing only. Tap the eye to ask what the glasses see.
-</details>
+For knock-knock, open **Settings**, **Buttons and gestures** on the watch once (older software: **Advanced features**, **Gestures**), then the knock-knock
+**Quick launch**, and choose **Kish**.
 
 ## Your own Hermes does the thinking
 
 <p align="center"><img src="docs/pictures/how-it-works.svg" alt="How a question travels: from the glasses to the phone, to your own Hermes Agent, which can use the web, its memory and earlier chats, and back to your ear and your watch." width="100%"></p>
 
-<details>
-<summary><b>One chat that lasts</b></summary>
-<br>
+**One chat that lasts.** Everything you ask, by voice or on the watch, goes into one Hermes chat called **Kish**. Come back tomorrow and ask about it, or open it
+in Hermes on your computer and scroll through.
 
-Everything you ask, by voice or on the watch, goes into one Hermes chat called **Kish**. Come back tomorrow and ask about it, or open it in
-Hermes on your computer and scroll through. When it grows long, Hermes sums up the older part so answers stay quick.
-</details>
+**The voice and the model are yours.** The live voice is GPT-Live, through the ChatGPT sign-in or key already set up in your Hermes. For the thinking, pick any
+model your Hermes offers, just for Kish, on the **AI** page of the app.
 
-<details>
-<summary><b>What Hermes may do by voice, and what it can't</b></summary>
-<br>
+**It knows its limits:**
 
-| It can | It can't |
+| By voice, Hermes can | It can't |
 |---|---|
 | Search and read the web | Run commands or open files |
 | Use and update its memory | Message or call anyone |
 | Look things up in your earlier chats | Pay for or confirm a booking |
 | Read your connected email, calendar and files | Send or change anything there without your yes |
 
-Calls and texts are made by the phone, after your yes to the exact person and words. Kish can't make emergency calls.
-
-For connected apps, Kish sets a rule in your Hermes: sending, changing and deleting always stop and ask. The rule holds in your other Hermes chats too.
-</details>
-
-<details>
-<summary><b>Voice and models</b></summary>
-<br>
-
-The live voice is GPT-Live, through the ChatGPT sign-in or key already set up in your Hermes. For the thinking, pick any model your Hermes
-offers, just for Kish, on the **AI** page of the app.
-</details>
+Calls and texts are made by the phone, after your yes to the exact person and words. Kish can't make emergency calls. For connected apps, Kish sets a rule in your
+Hermes: sending, changing and deleting always stop and ask. The rule holds in your other Hermes chats too.
 
 ## What was hard
 
