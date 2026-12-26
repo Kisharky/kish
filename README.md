@@ -11,8 +11,10 @@
 </h3>
 
 Kish puts your own [Hermes Agent](https://github.com/NousResearch/hermes-agent) in Ray-Ban Meta or Oakley Meta glasses, on an Android phone and on a
-Galaxy Watch. Say "Hey Kish" and talk. It sees what you see, speaks Bengaluru Kannada mixed with English, and remembers what you told it. The phone
-talks straight to your Hermes: Kish has no server of its own.
+Galaxy Watch. Say "Hey Kish" and talk, in English, Kannada or Hindi. It sees what you see, gets things done on your phone, and remembers what you told it.
+
+**It runs on your Hermes, wherever that is:** free on your own computer or server, or on Hermes Cloud with a Nous Research subscription. Kish adds no server
+and no account of its own.
 
 <p align="center"><img src="docs/pictures/tour.webp" alt="Kish on the phone and the watch: the front page, listening, a text waiting for a yes, the nine modes, what it remembers, and a new version ready to install." width="100%"></p>
 
@@ -577,7 +579,7 @@ Kish isn't the only one putting Hermes on Meta glasses. If your setup is differe
 | [Hermes Glasses platform](https://github.com/100yenadmin/glasses-platform) | A Hermes plugin for several kinds of glasses |
 | [Hermes Gadget for Wear OS](https://github.com/QuantumInkDev/hermes-gadget-wear) | The watch, without glasses |
 
-Kish's own mix is the glasses, an Android phone and a Galaxy Watch together, Kannada and English in one sentence, and no server or bridge to run besides Hermes.
+What Kish adds is the glasses, an Android phone and a Galaxy Watch working together, in English, Kannada or Hindi, with no server or bridge to run besides Hermes.
 
 ## Thanks
 
