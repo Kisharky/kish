@@ -1,0 +1,197 @@
+--------- beginning of main
+12-26 10:48:44.099  7266  7266 I HermesGlasses: screen opened
+12-26 10:48:45.020  7266  7266 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 10:48:45.357  7266  7266 I HermesGlasses: updates: newest 2049, here 2058
+12-26 10:48:45.389  7266  7266 I HermesGlasses: updates: newest 2049, here 2058
+12-26 10:48:50.549  7402  7402 I HermesGlasses: screen opened
+12-26 10:48:53.943  7402  7402 I HermesGlasses: updates: newest 2049, here 2058
+12-26 10:48:54.857  7402  7402 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 10:48:55.182  7402  7402 I HermesGlasses: updates: newest 2049, here 2058
+12-26 10:49:06.355  7513  7513 I HermesGlasses: screen opened
+12-26 10:49:07.960  7513  7513 I HermesGlasses: updates: newest 2049, here 2058
+12-26 10:49:07.961  7513  7513 I HermesGlasses: updates: newest 2049, here 2058
+12-26 10:49:07.962  7513  7513 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 10:49:17.277  7617  7617 I HermesGlasses: screen opened
+12-26 10:49:18.534  7617  7617 I HermesGlasses: updates: newest 2049, here 2058
+12-26 10:49:19.041  7617  7617 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 10:49:19.048  7617  7617 I HermesGlasses: updates: newest 2049, here 2058
+12-26 10:49:28.387  7716  7716 I HermesGlasses: screen opened
+12-26 10:49:30.133  7716  7716 I HermesGlasses: updates: newest 2049, here 2058
+12-26 10:49:30.640  7716  7716 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 10:49:30.655  7716  7716 I HermesGlasses: updates: newest 2049, here 2058
+12-26 10:49:39.499  7815  7815 I HermesGlasses: screen opened
+12-26 10:49:40.511  7815  7815 I HermesGlasses: updates: newest 2049, here 2058
+12-26 10:49:40.869  7815  7815 I HermesGlasses: updates: newest 2049, here 2058
+12-26 10:49:40.979  7815  7815 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 10:49:41.052  7815  7815 I HermesGlasses: choices: Hermes answered with error 404.
+12-26 10:49:49.975  7917  7917 I HermesGlasses: screen opened
+12-26 10:49:53.153  7917  7917 I HermesGlasses: phase: Preparing
+12-26 10:49:53.311  7917  7917 I HermesGlasses: updates: newest 2049, here 2058
+12-26 10:49:54.576  7917  7917 I HermesGlasses: updates: newest 2049, here 2058
+12-26 10:49:54.577  7917  7917 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 10:49:55.425  7917  7983 I HermesGlasses: phase: Waiting
+12-26 10:50:14.352  7917  7917 I HermesGlasses: mock glasses on
+12-26 10:50:14.357  7917  7944 I HermesGlasses: camera: glasses' microphone link: off
+12-26 10:50:14.358  7917  7944 I HermesGlasses: camera: try 1
+12-26 10:50:14.359  7917  7944 I HermesGlasses: camera: glasses link DISCONNECTED; waiting for CONNECTED
+12-26 10:50:14.860  7917  7944 I HermesGlasses: camera: glasses link CONNECTED
+12-26 10:50:14.886  7917  7938 I HermesGlasses: camera: session open
+12-26 10:50:15.010  7917  7917 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 10:50:15.528  7917  7938 I HermesGlasses: camera: camera is on
+12-26 10:50:15.686  7917  7938 I HermesGlasses: camera: photo arrived
+12-26 10:50:15.953  7917  7938 I HermesGlasses: camera: session closed
+12-26 10:50:15.986  7917  7938 I HermesGlasses: camera: photo 1080x1440, EXIF orientation 0
+12-26 10:50:16.044  7917  7938 I HermesGlasses: camera: done, 17 KB
+12-26 10:50:16.173  7917  7938 I HermesGlasses: mock photo ok
+12-26 10:50:29.935  7917  7917 I HermesGlasses: phase: Preparing
+12-26 10:50:30.133  7917  8818 I HermesGlasses: phase: Waiting
+12-26 10:50:30.231  7917  7917 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 10:50:44.628  7917  7917 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 10:50:44.684  7917  7917 I HermesGlasses: phase: Preparing
+12-26 10:50:44.727  7917  8834 I HermesGlasses: phase: Waiting
+12-26 10:50:46.673  7917  7917 I HermesGlasses: phase: Connecting
+12-26 10:50:47.515  7917  7938 I HermesGlasses: Hermes is awake after 837 ms
+12-26 10:50:47.826  7917  7939 I HermesGlasses: connected after 1147 ms, nothing said yet
+12-26 10:50:47.826  7917  7939 I HermesGlasses: phase: Talking
+12-26 10:50:48.368  7917  7939 I HermesGlasses: phase: Thinking
+12-26 10:50:48.820  7917  7943 I HermesGlasses: answered in 232 ms
+12-26 10:50:48.866  7917  7943 I HermesGlasses: phase: Talking
+12-26 10:50:52.881  7917  7939 I HermesGlasses: phase: Speaking
+12-26 10:50:52.882  7917  7939 I HermesGlasses: phase: Talking
+12-26 10:50:52.900  7917  7939 I HermesGlasses: phase: Thinking
+12-26 10:50:53.757  7917  7943 I HermesGlasses: reminders: 0 set, 0 removed, 0 too late
+12-26 10:50:53.778  7917  7943 I HermesGlasses: answered in 194 ms
+12-26 10:50:53.780  7917  7943 I HermesGlasses: phase: Talking
+12-26 10:50:57.791  7917  7943 I HermesGlasses: phase: Speaking
+12-26 10:50:57.797  7917  7943 I HermesGlasses: phase: Talking
+12-26 10:50:58.009  7917  7939 I HermesGlasses: phase: Thinking
+12-26 10:50:58.836  7917  7939 I HermesGlasses: camera: glasses' microphone link: off
+12-26 10:50:58.892  7917  7939 I HermesGlasses: camera: microphone link is off
+12-26 10:50:59.694  7917  7939 I HermesGlasses: camera: try 1
+12-26 10:50:59.694  7917  7939 I HermesGlasses: camera: glasses link CONNECTED
+12-26 10:50:59.705  7917  7945 I HermesGlasses: camera: session open
+12-26 10:50:59.789  7917  7940 I HermesGlasses: camera: camera is on
+12-26 10:50:59.822  7917  7940 I HermesGlasses: camera: photo arrived
+12-26 10:51:00.019  7917  7940 I HermesGlasses: camera: session closed
+12-26 10:51:00.158  7917  7940 I HermesGlasses: camera: done, 17 KB
+12-26 10:51:00.847  7917  7940 I HermesGlasses: answered in 2345 ms
+12-26 10:51:00.858  7917  7940 I HermesGlasses: phase: Talking
+12-26 10:51:04.865  7917  7940 I HermesGlasses: phase: Speaking
+12-26 10:51:04.868  7917  7940 I HermesGlasses: phase: Talking
+12-26 10:51:05.215  7917  7940 I HermesGlasses: phase: Thinking
+12-26 10:51:05.670  7917  8891 I HermesGlasses: answered in 88 ms
+12-26 10:51:05.672  7917  8891 I HermesGlasses: phase: Talking
+12-26 10:51:09.700  7917  8891 I HermesGlasses: phase: Speaking
+12-26 10:51:09.701  7917  8891 I HermesGlasses: phase: Talking
+12-26 10:51:09.798  7917  7940 I HermesGlasses: phase: Thinking
+12-26 10:51:10.585  7917  7940 I HermesGlasses: answered in 174 ms
+12-26 10:51:10.586  7917  7940 I HermesGlasses: phase: Talking
+12-26 10:51:14.661  7917  8891 I HermesGlasses: phase: Speaking
+12-26 10:51:14.672  7917  8891 I HermesGlasses: phase: Talking
+12-26 10:51:16.321  7917  7940 I HermesGlasses: text sent
+12-26 10:51:16.330  7917  7940 I HermesGlasses: phase: Speaking
+12-26 10:51:16.331  7917  7940 I HermesGlasses: phase: Talking
+12-26 10:51:16.389  7917  8891 I HermesGlasses: phase: Thinking
+12-26 10:51:17.165  7917  8891 I HermesGlasses: answered in 131 ms
+12-26 10:51:17.171  7917  8891 I HermesGlasses: phase: Talking
+12-26 10:51:21.295  7917  8891 I HermesGlasses: phase: Speaking
+12-26 10:51:21.296  7917  8891 I HermesGlasses: phase: Talking
+12-26 10:51:21.532  7917  8891 I HermesGlasses: phase: Thinking
+12-26 10:51:22.535  7917  8891 I HermesGlasses: answered in 537 ms
+12-26 10:51:22.541  7917  8891 I HermesGlasses: phase: Talking
+12-26 10:51:26.556  7917  7940 I HermesGlasses: phase: Speaking
+12-26 10:51:26.556  7917  7940 I HermesGlasses: phase: Talking
+12-26 10:51:26.638  7917  7940 I HermesGlasses: phase: Thinking
+12-26 10:51:27.278  7917  7940 I HermesGlasses: answered in 6 ms
+12-26 10:51:27.281  7917  7940 I HermesGlasses: phase: Talking
+12-26 10:51:31.290  7917  8891 I HermesGlasses: phase: Speaking
+12-26 10:51:31.293  7917  8891 I HermesGlasses: phase: Talking
+12-26 10:51:31.734  7917  7940 I HermesGlasses: phase: Thinking
+12-26 10:51:32.119  7917  7940 I HermesGlasses: answered in 124 ms
+12-26 10:51:32.121  7917  7940 I HermesGlasses: phase: Talking
+12-26 10:51:36.199  7917  8891 I HermesGlasses: phase: Speaking
+12-26 10:51:36.203  7917  8891 I HermesGlasses: phase: Talking
+12-26 10:51:36.437  7917  8891 I HermesGlasses: phase: Thinking
+12-26 10:51:36.990  7917  8891 I HermesGlasses: answered in 83 ms
+12-26 10:51:36.992  7917  8891 I HermesGlasses: phase: Talking
+12-26 10:51:41.028  7917  8891 I HermesGlasses: phase: Speaking
+12-26 10:51:41.028  7917  8891 I HermesGlasses: phase: Talking
+12-26 10:51:41.471  7917  7940 I HermesGlasses: phase: Thinking
+12-26 10:51:42.324  7917  8891 I HermesGlasses: answered in 595 ms
+12-26 10:51:42.331  7917  8891 I HermesGlasses: phase: Talking
+12-26 10:51:46.362  7917  7940 I HermesGlasses: phase: Speaking
+12-26 10:51:46.363  7917  7940 I HermesGlasses: phase: Talking
+12-26 10:51:46.531  7917  7940 I HermesGlasses: phase: Thinking
+12-26 10:51:47.077  7917  7940 I HermesGlasses: answered in 14 ms
+12-26 10:51:47.083  7917  7940 I HermesGlasses: phase: Talking
+12-26 10:51:51.089  7917  7940 I HermesGlasses: phase: Speaking
+12-26 10:51:52.124  7917  8891 I HermesGlasses: phase: Talking
+12-26 10:51:52.623  7917  8891 I HermesGlasses: phase: Thinking
+12-26 10:51:53.402  7917  7940 I HermesGlasses: reminders: 0 set, 0 removed, 0 too late
+12-26 10:51:53.402  7917  7940 I HermesGlasses: answered in 576 ms
+12-26 10:51:53.405  7917  7940 I HermesGlasses: phase: Talking
+12-26 10:51:57.412  7917  7940 I HermesGlasses: phase: Speaking
+12-26 10:51:57.415  7917  7940 I HermesGlasses: phase: Talking
+12-26 10:51:57.696  7917  7940 I HermesGlasses: phase: Thinking
+12-26 10:51:58.186  7917  8891 I HermesGlasses: reminders: 0 set, 0 removed, 0 too late
+12-26 10:51:58.187  7917  8891 I HermesGlasses: answered in 69 ms
+12-26 10:51:58.197  7917  8891 I HermesGlasses: phase: Talking
+12-26 10:52:02.238  7917  8891 I HermesGlasses: phase: Speaking
+12-26 10:52:02.259  7917  8891 I HermesGlasses: phase: Talking
+12-26 10:52:02.288  7917  8891 I HermesGlasses: phase: Thinking
+12-26 10:52:02.971  7917  7940 I HermesGlasses: answered in 2 ms
+12-26 10:52:02.991  7917  7940 I HermesGlasses: phase: Talking
+12-26 10:52:05.998  7917  8891 I HermesGlasses: phase: Ending
+12-26 10:52:07.101  7917  7917 I HermesGlasses: phase: Connecting
+12-26 10:52:07.863  7917  7938 I HermesGlasses: Hermes is awake after 753 ms
+12-26 10:52:08.175  7917  7938 I HermesGlasses: connected after 1062 ms, nothing said yet
+12-26 10:52:08.175  7917  7938 I HermesGlasses: phase: Talking
+12-26 10:52:08.696  7917  7938 I HermesGlasses: phase: Thinking
+12-26 10:52:08.905  7917  8956 I HermesGlasses: answered in 7 ms
+12-26 10:52:08.910  7917  8956 I HermesGlasses: phase: Talking
+12-26 10:52:12.917  7917  8956 I HermesGlasses: phase: Speaking
+12-26 10:52:20.758  7917  8956 I HermesGlasses: phase: Ending
+12-26 10:52:21.586  7917  7917 I HermesGlasses: phase: Preparing
+12-26 10:52:24.589  7917  7938 I HermesGlasses: camera: glasses' microphone link: off
+12-26 10:52:24.589  7917  7938 I HermesGlasses: camera: try 1
+12-26 10:52:24.590  7917  7938 I HermesGlasses: camera: glasses link CONNECTED
+12-26 10:52:24.596  7917  7940 I HermesGlasses: camera: session open
+12-26 10:52:24.639  7917  8983 I HermesGlasses: camera: camera is on
+12-26 10:52:24.670  7917  7940 I HermesGlasses: camera: photo arrived
+12-26 10:52:24.680  7917  7940 I HermesGlasses: camera: session closed
+12-26 10:52:24.710  7917  7940 I HermesGlasses: camera: done, 9 KB
+12-26 10:52:25.251  7917  8985 I HermesGlasses: watch: not yet
+12-26 10:52:27.615  7917  9000 I HermesGlasses: phase: Waiting
+12-26 10:52:40.260  7917  8985 I HermesGlasses: camera: glasses' microphone link: off
+12-26 10:52:40.260  7917  8985 I HermesGlasses: camera: try 1
+12-26 10:52:40.260  7917  8985 I HermesGlasses: camera: glasses link CONNECTED
+12-26 10:52:40.268  7917  7945 I HermesGlasses: camera: session open
+12-26 10:52:40.449  7917  8985 I HermesGlasses: camera: camera is on
+12-26 10:52:40.492  7917  8957 I HermesGlasses: camera: photo arrived
+12-26 10:52:40.564  7917  8957 I HermesGlasses: camera: session closed
+12-26 10:52:40.594  7917  8957 I HermesGlasses: camera: done, 9 KB
+12-26 10:52:40.634  7917  8957 I HermesGlasses: watch: seen
+12-26 10:52:44.765  7917  7917 I HermesGlasses: phase: Preparing
+12-26 10:52:45.030  7917  7917 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 10:52:45.108  7917  9071 I HermesGlasses: phase: Waiting
+12-26 10:52:47.062  7917  7917 I HermesGlasses: phase: Connecting
+12-26 10:52:47.954  7917  8985 I HermesGlasses: Hermes is awake after 860 ms
+12-26 10:52:48.189  7917  8984 I HermesGlasses: connected after 1096 ms, nothing said yet
+12-26 10:52:48.189  7917  8984 I HermesGlasses: phase: Talking
+12-26 10:52:56.309  7917  8985 I HermesGlasses: phase: Ending
+12-26 10:52:57.172  7917  7917 I HermesGlasses: phase: Preparing
+12-26 10:52:57.693  7917  9105 I HermesGlasses: phase: Waiting
+12-26 10:52:58.683  7917  7917 I HermesGlasses: watch: 17: API: Wearable.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE, resolution=null, message=null}
+12-26 10:52:58.753  7917  7917 I HermesGlasses: phase: Preparing
+12-26 10:52:58.921  7917  9120 I HermesGlasses: phase: Waiting
+12-26 10:53:00.849  7917  7917 I HermesGlasses: phase: Connecting
+12-26 10:53:01.511  7917  8985 I HermesGlasses: Hermes is awake after 656 ms
+12-26 10:53:01.626  7917  8983 I HermesGlasses: connected after 772 ms, nothing said yet
+12-26 10:53:01.626  7917  8983 I HermesGlasses: phase: Talking
+12-26 10:53:03.767  7917  8985 I HermesGlasses: phase: Thinking
+12-26 10:53:04.532  7917  8984 I HermesGlasses: answered in 136 ms
+12-26 10:53:04.533  7917  8984 I HermesGlasses: phase: Talking
+12-26 10:53:08.250  7917  8985 I HermesGlasses: phase: Ending
+12-26 10:53:09.221  7917  7917 I HermesGlasses: phase: Preparing
+12-26 10:53:09.530  7917  7917 I HermesGlasses: spotify: playing on Smartphone
+12-26 10:53:15.254  7917  9176 I HermesGlasses: phase: Waiting

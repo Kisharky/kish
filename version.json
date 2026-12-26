@@ -1,0 +1,16 @@
+{
+ "code": 2058,
+ "name": "3.0.58",
+ "tag": "kish-2058",
+ "notes": "- Kish 3. Email and calendar: \"what's on tomorrow?\", \"any reply from the recruiter?\", \"move my 3 pm to 4\". It uses the apps you connected in Hermes, and shows you the exact words and waits for your yes before it sends or changes anything\n- Say \"good morning\": the weather, today's reminders, your calendar and the emails that need you\n- \"Tell her yes\" right after Kish read you an email answers that email\n- Stocktake: look at a shelf or a label and say \"count these\" or \"log this\". \"Make it 14\" and \"undo\" correct it, \"put the stocktake in my Google Sheet\" sends it there, and Memory has the list and a file to share\n- Say yes with your wrist: twist it twice while a text or email is on the watch. You have three seconds to stop it\n- Slides: \"next slide\", or open Slides on the watch and flick your wrist. For this, download the new Kish for PC once\n- Lights and plugs: \"turn off the bedroom light\". Tap Find my lights in Devices for Philips Hue, WiZ, LIFX and TP-Link Kasa; Home Assistant covers the rest\n- Setup check at the top of Devices: one button tries the mic, the glasses, Hermes and the voice, and says what to fix. Or say \"check yourself\"\n- After your phone restarts, a notification says \"Tap once to wake Kish\"\n- All of it in English, Kannada and Hindi\n- Turn by turn with Google Maps: say \"take me to...\" or \"walk me to...\", in English, Kannada or Hindi. Google Maps speaks the turns. Ask \"what's the next turn?\" or \"how long left?\", and say \"stop navigation\": for those, tap Allow the next turn once, in Devices under Phone\n- One conversation: the next \"Hey Kish\" carries on where the last one stopped, without greeting you again\n- Talk straight after the beep: Kish records while it's still connecting and answers what you said, without greeting you first\n- Kish checks that the glasses' microphone really sends sound. If it doesn't, Kish opens it again, and then uses the phone's, so it's never deaf without telling you",
+ "signer": "6b9fa49b61a4c4fe2b298ec69d2f25c76784a6cf1f5be9b6f0559d716cac5497",
+ "source": "9b01f8820d58435c",
+ "phone": {
+  "sha256": "98114b1c677da6df0a6967dcd82d9142ed6ce3e753b913d5d53d7dd6c00abb52",
+  "size": 76925485
+ },
+ "watch": {
+  "sha256": "c404be35375b96c4acc14fe329fc203dd8fba91b2e51856137db5c3f4a4faead",
+  "size": 3479840
+ }
+}
