@@ -1,0 +1,268 @@
+"""Draws the scene for each thing you can ask (look, maps, text, reminder, hear, find, tv).   python docs/pictures/scenes.py
+Shares its lettering with banner.py. Everything moves with CSS inside the picture, because GitHub allows no scripts on a README."""
+import math, pathlib, random, runpy
+c = runpy.run_path(str(pathlib.Path(__file__).parent / "connects.py"))
+words, text, mid, page, keys, grad = (c[k] for k in ("words", "text", "mid", "page", "keys", "grad"))
+here = pathlib.Path(__file__).parent
+MAGENTA, VIOLET, PAPER, SOFT, LIME, MINT, CORAL, ICE = "#F062C8", "#6B6BFF", "#F5F5F7", "#A1A1A8", "#E9F27C", "#8FD8BE", "#FF6A3D", "#9CC9FF"
+W, INK = 1280, "#0A0A0B"
+MIC = '<path fill="#0A0A0B" d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>'
+
+def show(name, L, *parts): return keys(name, L, [(a, z, "opacity:1") for a, z in parts], "opacity:0")
+def frames(name, L, steps, ease="linear", origin=""):
+    """[steps]: (second, style)."""
+    return (f"@keyframes {name}{{" + "".join(f"{100 * t / L:.2f}%{{{s}}}" for t, s in steps) + f"}}.{name}{{animation:{name} {L}s {ease} infinite" + (f";transform-origin:{origin}" if origin else "") + "}")
+def still(*names): return "@media (prefers-reduced-motion:reduce){*{animation:none!important}" + ",".join("." + n for n in names) + "{opacity:1}}"
+def save(name, H, label, css, inside, defs=""):
+    svg = page(W, H, label, "".join(css), inside, defs); (here / f"{name}.svg").write_text(svg); print(f"{name}.svg", len(svg) // 1024, "KB")
+def glow(cls, x, y, r, g): return f'<circle class="{cls}" cx="{x}" cy="{y}" r="{r}" fill="url(#{g})"/>'
+GLOWS = grad("m", MAGENTA) + grad("v", VIOLET) + grad("n", MINT) + grad("l", LIME) + grad("o", CORAL) + grad("i", ICE)
+
+def watch(x, y, r, face, cls=""):
+    k = r / 96
+    return (f'<g class="{cls}"><path d="M{x - 48 * k:.0f} {y - 84 * k:.0f}l{9 * k:.0f}-{66 * k:.0f}h{78 * k:.0f}l{9 * k:.0f} {66 * k:.0f}M{x - 48 * k:.0f} {y + 84 * k:.0f}l{9 * k:.0f} {66 * k:.0f}h{78 * k:.0f}l{9 * k:.0f}-{66 * k:.0f}" fill="#0C0C0E" stroke="#4A4A50" stroke-width="5" stroke-linejoin="round"/>'
+            f'<circle cx="{x}" cy="{y}" r="{r}" fill="#000" stroke="{PAPER}" stroke-width="5"/>{face}</g>')
+def arcs(cls, x, y, color, side=1, n=3):
+    return f'<g class="{cls}" fill="none" stroke="{color}" stroke-width="6" stroke-linecap="round">' + "".join(f'<path class="arc" style="animation-delay:{i * .18:.2f}s" d="M{x + side * (14 + i * 20)} {y - 16 - i * 13}q{side * (15 + i * 8)} {16 + i * 13} 0 {32 + i * 26}"/>' for i in range(n)) + "</g>"
+ARC = "@keyframes arc{0%,100%{opacity:.25}40%{opacity:1}}.arc{animation:arc 1s linear infinite}"
+
+# ---------- look: what the glasses see, through the glasses ----------
+H, L, EACH = 708, 20, 5
+S, OX, OY = 7.4, 85, 83
+LENS = ("M6 8q26-9 58-3 5 1 5 8-1 34-10 43-8 8-26 7Q13 62 9 44 5 28 6 8Z", "M144 8q-26-9-58-3-5 1-5 8 1 34 10 43 8 8 26 7 20-1 24-19 4-16 3-36Z")
+LX, RX, CY = 362, 918, 330
+random.seed(4)
+
+def around(n, r): return [(r * math.sqrt(random.random()), 2 * math.pi * random.random()) for _ in range(n)]
+rice = "".join(f'<ellipse cx="{LX + r * math.cos(a) * 1.05:.0f}" cy="{CY + r * math.sin(a) * .9:.0f}" rx="{w}" ry="{h}" fill="{f}" transform="rotate({random.randint(0, 180)} {LX + r * math.cos(a) * 1.05:.0f} {CY + r * math.sin(a) * .9:.0f})"/>'
+               for f, w, h, n in (("#E08A3A", 13, 6, 34), ("#A9521C", 9, 5, 22), ("#7FB254", 9, 9, 13), ("#F4C95D", 7, 7, 20), ("#F3E3C2", 15, 7, 7)) for r, a in around(n, 98))
+steam = "".join(f'<path class="steam" style="animation-delay:-{i * .7:.1f}s" d="M{x} {y}q-16-22 0-44t0-44" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0"/>' for i, (x, y) in enumerate(((LX - 46, 300), (LX + 6, 276), (LX + 58, 300), (RX - 18, 300), (RX + 26, 288))))
+food = (f'<rect width="1280" height="690" fill="#3B1D12"/>' + "".join(f'<path d="M0 {y}H1280" stroke="#2A130B" stroke-width="5"/>' for y in range(70, 690, 96)) +
+        f'<circle cx="{LX}" cy="{CY + 8}" r="176" fill="#000" opacity=".35"/><circle cx="{LX}" cy="{CY}" r="172" fill="#F2EEE6"/><circle cx="{LX}" cy="{CY}" r="134" fill="#DCD5C8"/><ellipse cx="{LX}" cy="{CY}" rx="116" ry="102" fill="#C76A24"/>{rice}'
+        f'<circle cx="{RX}" cy="{CY + 8}" r="150" fill="#000" opacity=".35"/><circle cx="{RX}" cy="{CY}" r="146" fill="#C6CBD3"/><circle cx="{RX}" cy="{CY}" r="126" fill="#8D939D"/><circle cx="{RX}" cy="{CY}" r="92" fill="#E3E6EB"/><circle cx="{RX}" cy="{CY}" r="80" fill="#7B4A28"/>'
+        f'<path d="M{RX - 62} {CY + 14}a64 64 0 0 1 100-66" fill="none" stroke="#E9D2B0" stroke-width="15" stroke-linecap="round"/>' + "".join(f'<circle cx="{RX + x}" cy="{CY + y}" r="{r}" fill="#E9D2B0"/>' for x, y, r in ((40, 28, 9), (22, 46, 6), (-30, 34, 7), (52, 4, 5))) + steam)
+
+SQ, ROW, X0, Y0 = 104, 100, 690 - 4 * 104, 118
+def cell(f, r): return X0 + "abcdefgh".index(f) * SQ + SQ / 2, Y0 + (8 - r) * ROW + ROW / 2
+from fontTools.ttLib import TTFont
+from fontTools.pens.svgPathPen import SVGPathPen
+chess = TTFont("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"); shapes, names = chess.getGlyphSet(), chess.getBestCmap()
+def piece(ch, sq, fill, line, cls=""):
+    x, y = cell(sq[0], int(sq[1])); g = shapes[names[ord(ch)]]; pen = SVGPathPen(g and shapes, lambda v: str(round(v))); g.draw(pen); k = 84 / 2048
+    return f'<g class="{cls}"><path fill="{fill}" stroke="{line}" stroke-width="42" paint-order="stroke" transform="translate({x - g.width * k / 2:.1f} {y + 30:.1f}) scale({k:.4f} -{k:.4f})" d="{pen.getCommands()}"/></g>'
+board = "".join(f'<rect x="{X0 + f * SQ}" y="{Y0 + r * ROW - (30 if r == 0 else 0)}" width="{SQ}" height="{ROW + (30 if r == 0 else 0)}" fill="{"#C9C8FA" if (f + r) % 2 == 0 else "#5A55C8"}"/>' for f in range(8) for r in range(5))
+army = "".join(piece(p, s, "#17171F", "#8E8CC9", "pawn" if s == "f7" else "") for p, s in (("♜", "a8"), ("♝", "c8"), ("♛", "d8"), ("♚", "e8"), ("♝", "f8"), ("♜", "h8"), ("♞", "c6"), ("♞", "f6"), ("♟", "a7"), ("♟", "b7"), ("♟", "c7"), ("♟", "d7"), ("♟", "f7"), ("♟", "g7"), ("♟", "h7"), ("♟", "e5")))
+game = f'<rect width="1280" height="690" fill="#1B1945"/>{board}{army}' + piece("♛", "h5", "#FFFFFF", "#2A285F", "queen")
+
+bricks = "".join(f'<rect x="{x - (y // 46 % 2) * 62}" y="{y}" width="118" height="40" rx="3" fill="{random.choice(("#22303F", "#263647", "#1F2C3A"))}"/>' for y in range(0, 506, 46) for x in range(0, 1400, 124))
+car = (f'<g class="car"><path d="M700 470q-6-66 48-76l54-8q44-74 116-76h48q66 4 104 78l42 10q34 10 32 72Z" fill="{CORAL}"/><path d="M826 384q34-50 88-50h12v50ZM946 334h18q44 2 74 50h-92Z" fill="#BFE0FF"/>'
+       + "".join(f'<circle cx="{x}" cy="470" r="46" fill="#111"/><circle cx="{x}" cy="470" r="22" fill="#C6CBD3"/>' for x in (800, 1050)) + '<rect x="708" y="420" width="26" height="16" rx="8" fill="#FFF3B0"/><path d="M936 392v66" stroke="#B8431F" stroke-width="5"/></g>')
+street = (f'<rect width="1280" height="690" fill="#16202B"/>{bricks}<rect y="506" width="1280" height="190" fill="#3A3F47"/><path d="M0 508H1280" stroke="#737A85" stroke-width="10"/>'
+          f'<rect x="{LX - 8}" y="380" width="16" height="140" fill="#8D939D"/><rect x="{LX - 150}" y="160" width="300" height="240" rx="18" fill="#F5F5F7"/><circle cx="{LX}" cy="244" r="58" fill="#D92B2B"/><circle cx="{LX}" cy="244" r="43" fill="#2458C5"/><path d="M{LX - 31} 213l62 62" stroke="#D92B2B" stroke-width="15"/>'
+          + mid("Stationnement", LX, 342, 33, 600, "#16202B") + mid("interdit", LX, 378, 33, 600, "#16202B") + car)
+
+leaf = lambda a, l, f: f'<path transform="rotate({a} {LX} 350)" d="M{LX} 350q-44-{l * .5:.0f} 0-{l}q44 {l * .5:.0f} 0 {l}Z" fill="{f}"/>'
+key = lambda a, f: f'<g transform="rotate({a} {RX} 262)"><circle cx="{RX}" cy="318" r="34" fill="none" stroke="{f}" stroke-width="17"/><path d="M{RX} 352v118M{RX} 424h30M{RX} 458h38" stroke="{f}" stroke-width="17" stroke-linecap="round" fill="none"/></g>'
+hall = (f'<rect width="1280" height="690" fill="#143A33"/><path d="M0 470H610" stroke="#C98B52" stroke-width="26"/><path d="M0 487H610" stroke="#8F5C31" stroke-width="8"/>'
+        + "".join(leaf(a, l, f) for a, l, f in ((-62, 150, "#3F9C6B"), (60, 156, "#3F9C6B"), (-34, 190, "#58BC85"), (34, 186, "#58BC85"), (0, 212, "#7AD8A2")))
+        + f'<path d="M{LX - 74} 350h148l-18 108h-112Z" fill="{CORAL}"/><rect x="{LX - 84}" y="338" width="168" height="30" rx="8" fill="#FF8A66"/>'
+        f'<rect x="{RX - 70}" y="180" width="140" height="42" rx="21" fill="#C98B52"/><path d="M{RX} 214v34q0 14 14 14" fill="none" stroke="#E3E6EB" stroke-width="9" stroke-linecap="round"/><g class="swing"><circle cx="{RX}" cy="270" r="26" fill="none" stroke="#E3E6EB" stroke-width="7"/>{key(15, "#F4C95D")}{key(-17, "#C6CBD3")}</g>')
+
+asks = [("\u201cWhat am I eating?\u201d", "Bisi bele bath, a bit spicy. With filter coffee."), ("\u201cWhat\u2019s my best move?\u201d", "Queen takes f7. That\u2019s checkmate."),
+        ("\u201cWhat does the sign say?\u201d", "No parking. Is that your car?"), ("\u201cRemember where my keys are\u201d", "Got it. On the hook, next to the plant.")]
+targets = [(LX, CY, 140, 128), (cell("f", 7)[0], cell("f", 7)[1], 64, 62), (LX, 282, 178, 146), (RX, 340, 120, 160)]
+css = [ARC, "@keyframes steam{0%{opacity:0;transform:translateY(26px)}40%{opacity:.5}100%{opacity:0;transform:translateY(-34px)}}.steam{animation:steam 2.8s ease-out infinite}",
+       f"@keyframes swing{{0%,100%{{transform:rotate(5deg)}}50%{{transform:rotate(-5deg)}}}}.swing{{animation:swing 1.8s ease-in-out infinite;transform-origin:{RX}px 246px}}"]
+turn = "animation-timing-function:cubic-bezier(.75,0,.2,1)"
+pan = [(0, f"transform:none")]
+for k in range(4): pan += [(k * EACH + 4.55, f"transform:translateX({-k * W}px);{turn}"), (min((k + 1) * EACH + (.15 if k < 3 else 0), L), f"transform:translateX({-(k + 1) * W}px)")]
+css.append(frames("pan", L, pan))
+css.append(frames("glare", L, [(0, "transform:translateX(-900px)")] + [s for k in range(4) for s in ((k * EACH + 4.5, "transform:translateX(-900px)"), (min(k * EACH + 5.3, L - .02), "transform:translateX(1500px)"), (min(k * EACH + 5.32, L - .01), "transform:translateX(-900px)"))] + [(L, "transform:translateX(-900px)")]))
+css.append(show("led", L, *((k * EACH + 1.2, k * EACH + 2.2) for k in range(4)))); css.append(show("ear", L, *((k * EACH + 2.2, k * EACH + 4.6) for k in range(4))))
+css.append(frames("flash", L, [(0, "opacity:0")] + [s for k in range(4) for s in ((k * EACH + 1.65, "opacity:0"), (k * EACH + 1.72, "opacity:.35"), (k * EACH + 2.1, "opacity:0"))] + [(L, "opacity:0")]))
+css.append(frames("queen", L, [(0, "transform:none"), (EACH + 2.7, "transform:none;animation-timing-function:cubic-bezier(.6,0,.2,1)"), (EACH + 3.5, f"transform:translate({-2 * SQ}px,{-2 * ROW}px)"), (2 * EACH + 1, f"transform:translate({-2 * SQ}px,{-2 * ROW}px)"), (2 * EACH + 1.1, "transform:none"), (L, "transform:none")]))
+css.append(frames("pawn", L, [(0, "opacity:1"), (EACH + 3.2, "opacity:1"), (EACH + 3.45, "opacity:0"), (2 * EACH + 1, "opacity:0"), (2 * EACH + 1.1, "opacity:1"), (L, "opacity:1")]))
+says, boxes = "", ""
+for k, ((q, a), (x, y, w, h)) in enumerate(zip(asks, targets)):
+    css += [show(f"q{k}", L, (k * EACH + .25, k * EACH + 4.7)), show(f"a{k}", L, (k * EACH + 2.2, k * EACH + 4.75))]
+    css.append(frames(f"b{k}", L, [(0, "opacity:0;transform:scale(1.35)"), (k * EACH + .8, "opacity:0;transform:scale(1.35)"), (k * EACH + 1.35, "opacity:1;transform:scale(1)"), (k * EACH + 3.6 if k != 1 else k * EACH + 2.7, "opacity:1;transform:scale(1)"), (k * EACH + 3.9 if k != 1 else k * EACH + 2.9, "opacity:0;transform:scale(1)"), (L, "opacity:0;transform:scale(1.35)")], origin=f"{x + k * W:.0f}px {y:.0f}px"))
+    css.append(f".b{k}{{opacity:0}}")
+    X = x + k * W; e = min(46, w * .5)
+    boxes += f'<path class="b{k}" fill="none" stroke="{LIME}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="' + "".join(f"M{X + sx * w:.0f} {y + sy * (h - e):.0f}V{y + sy * h:.0f}H{X + sx * (w - e):.0f}" for sx in (-1, 1) for sy in (-1, 1)) + '"/>'
+    says += f'<g class="q{k}">{text(q, 129, 82, 46, 300)}</g><g class="a{k}">{text(a, 1151, 660, 42, 300, end=True)}</g>'
+css.append(still("q0", "a0", "led"))
+lens = f'transform="translate({OX} {OY}) scale({S})"'
+defs = (GLOWS + f'<clipPath id="g"><path {lens} d="{LENS[0]}"/><path {lens} d="{LENS[1]}"/></clipPath><linearGradient id="s" x1="0" x2="1" y1="0" y2=".25"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+        '<radialGradient id="edge" cx=".5" cy=".45" r=".62"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>')
+world = f'<g class="pan"><g id="w0">{food}</g><g transform="translate({W})">{game}</g><g transform="translate({2 * W})">{street}</g><g transform="translate({3 * W})">{hall}</g><use href="#w0" x="{4 * W}"/>{boxes}</g>'
+inside = (f'<ellipse cx="640" cy="738" rx="760" ry="300" fill="url(#v)"/><g transform="translate(0 20)"><g clip-path="url(#g)">{world}<rect class="flash" width="1280" height="690" fill="#fff" opacity="0"/><path class="glare" d="M0 0h340L160 690H-180Z" fill="url(#s)"/></g>'
+          f'<g fill="none" stroke="{PAPER}" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" {lens}><path d="{LENS[0]}"/><path d="{LENS[1]}"/><path d="M69 15q6-5 12 0"/><path d="M5.6 10 1.5 11.5v6M144.4 10l4.1 1.5v6"/></g>'
+          f'<circle cx="{OX + 9.6 * S:.0f}" cy="{OY + 10.4 * S:.0f}" r="13" fill="#000" stroke="{PAPER}" stroke-width="4"/><circle class="led" cx="{OX + 9.6 * S:.0f}" cy="{OY + 10.4 * S:.0f}" r="8" fill="{LIME}"/>{arcs("ear", 1190, 196, MAGENTA)}</g>{says}')
+save("look", H, "The view through the glasses. Kish names a plate of bisi bele bath, finds a checkmate, reads a French no-parking sign and remembers where the keys hang.", css, inside, defs)
+
+# ---------- maps: the map turns with you ----------
+H, L, B, ST = 540, 16, 200, 46
+PX, PY, PW, PH = 640, 36, 604, 468
+AX, AY = PX + PW // 2, PY + 318
+corner, legs = 46, [((0, 0), (0, -600)), ((0, -600), (-400, -600)), ((-400, -600), (-400, -1200))]
+path = f"M0 0V{-600 + corner}Q0 -600 {-corner} -600H{-400 + corner}Q-400 -600 -400 {-600 - corner}V-1150"
+def pos(s):
+    """Where you are and which way you face, s pixels along the route."""
+    q = math.pi / 2 * corner * .92
+    parts = [("line", (0, 0), (0, -1), 600 - corner), ("turn", (-corner, -600 + corner), 0, -90, q), ("line", (-corner, -600), (-1, 0), 400 - 2 * corner), ("turn", (-400 + corner, -600 - corner), -90, 0, q), ("line", (-400, -600 - corner), (0, -1), 550 - corner)]
+    face = 0
+    for p in parts:
+        n = p[-1]
+        if s <= n or p is parts[-1]:
+            if p[0] == "line": return p[1][0] + p[2][0] * min(s, n), p[1][1] + p[2][1] * min(s, n), face
+            u = s / n; a0, a1 = p[2], p[3]
+            if a0 == 0: th = u * math.pi / 2; return p[1][0] + corner * math.cos(th), p[1][1] - corner * math.sin(th), -90 * u
+            th = u * math.pi / 2; return p[1][0] - corner * math.sin(th), p[1][1] + corner * math.cos(th), -90 + 90 * u
+        s -= n
+        if p[0] == "turn": face = p[3]
+LEN = 600 - corner + 400 - 2 * corner + 550 - corner + 2 * math.pi / 2 * corner * .92
+T0, T1 = 1.8, 12.6
+def along(t):
+    u = min(1, max(0, (t - T0) / (T1 - T0))); return LEN * (u + .02 * math.sin(2 * math.pi * u) * 0)
+move, eat = [], []
+for i in range(0, 161):
+    t = i / 10; x, y, h = pos(along(t))
+    if i in (0, 160) or T0 - .1 <= t <= T1 + .1: move.append((t, f"transform:translate({AX}px,{AY}px) rotate({-h:.1f}deg) translate({-x:.1f}px,{-y:.1f}px)"))
+move[-1] = (15.6, move[-2][1]); move.append((16, move[0][1]))
+css = [ARC, frames("map", L, move), frames("eat", L, [(0, "stroke-dashoffset:0"), (T0, "stroke-dashoffset:0"), (T1, f"stroke-dashoffset:-{LEN:.0f}"), (15.6, f"stroke-dashoffset:-{LEN:.0f}"), (16, "stroke-dashoffset:0")]),
+       "@keyframes wheel{to{transform:rotate(360deg)}}.wheel{animation:wheel 9s linear infinite;transform-origin:-400px -1262px}@keyframes me{0%{r:26px;opacity:.6}100%{r:62px;opacity:0}}.me{animation:me 1.6s ease-out infinite}"]
+random.seed(11); blocks = ""
+for i in range(-6, 4):
+    for j in range(-10, 4):
+        x, y, s = i * B + ST / 2, j * B + ST / 2, B - ST
+        if i <= -6: continue
+        if (i, j) in ((-3, -7), (-2, -5), (1, -3), (-4, -4), (0, -7)): blocks += f'<rect x="{x}" y="{y}" width="{s}" height="{s}" rx="16" fill="#1D4A3B"/>' + "".join(f'<circle cx="{x + random.randint(24, 130)}" cy="{y + random.randint(24, 130)}" r="{random.randint(9, 16)}" fill="#2F7A5F"/>' for _ in range(6)); continue
+        k = random.choice((0, 0, 1, 2)); f = random.choice(("#23232B", "#28282F", "#2C2C35"))
+        blocks += {0: f'<rect x="{x}" y="{y}" width="{s}" height="{s}" rx="10" fill="{f}"/>', 1: f'<rect x="{x}" y="{y}" width="{s}" height="70" rx="8" fill="{f}"/><rect x="{x}" y="{y + 82}" width="{s}" height="{s - 82}" rx="8" fill="{f}"/>',
+                   2: f'<rect x="{x}" y="{y}" width="70" height="{s}" rx="8" fill="{f}"/><rect x="{x + 82}" y="{y}" width="{s - 82}" height="{s}" rx="8" fill="{f}"/>'}[k]
+sea = '<path d="M-1000 -2200H-1300V900H-980q60-420-10-800t30-900 -40-1400Z" fill="#17386B"/>'
+wheel = (f'<circle cx="-400" cy="-1262" r="112" fill="#000" opacity=".45"/><g class="wheel" fill="none" stroke="{PAPER}" stroke-width="5"><circle cx="-400" cy="-1262" r="72"/>' + "".join(f'<path d="M-400 -1262L{-400 + 72 * math.cos(a):.0f} {-1262 + 72 * math.sin(a):.0f}"/>' for a in (i * math.pi / 4 for i in range(8))) +
+         "".join(f'<circle cx="{-400 + 72 * math.cos(a):.0f}" cy="{-1262 + 72 * math.sin(a):.0f}" r="14" stroke="none" fill="{(MAGENTA, LIME, ICE, CORAL)[i % 4]}"/>' for i, a in enumerate(i * math.pi / 4 for i in range(8))) + f'</g><path d="M-400 -1262l-44 100M-400 -1262l44 100" stroke="{PAPER}" stroke-width="7" stroke-linecap="round"/>')
+ground = (f'<g class="map"><rect x="-1300" y="-2200" width="2300" height="3100" fill="#3D3D47"/>{sea}{blocks}{wheel}<path d="{path}" fill="none" stroke="#5B5B66" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>'
+          f'<path class="eat" d="{path}" fill="none" stroke="{LIME}" stroke-width="20" stroke-linejoin="round" stroke-dasharray="{LEN:.0f} 3000"/></g>')
+me = f'<circle class="me" cx="{AX}" cy="{AY}" r="30" fill="{VIOLET}"/><circle cx="{AX}" cy="{AY}" r="30" fill="{VIOLET}" stroke="{PAPER}" stroke-width="5"/><path d="M{AX} {AY - 17}l13 30-13-8-13 8Z" fill="{PAPER}"/>'
+t_left, t_right = T0 + (600 - corner) / LEN * (T1 - T0), T0 + (600 - corner + 66 + 400 - 2 * corner) / LEN * (T1 - T0)
+def sign(cls, d, label): return f'<g class="{cls}"><rect x="{PX + 24}" y="{PY + 24}" width="{PW - 48}" height="92" rx="26" fill="{INK}" opacity=".92"/><path d="{d}" transform="translate({PX + 72} {PY + 70})" fill="none" stroke="{LIME}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>{text(label, PX + 126, PY + 84, 40, 400)}</g>'
+css += [show("s0", L, (2.0, t_left + .5)), show("s1", L, (t_left + .7, t_right + .5)), show("s2", L, (t_right + .7, T1)), show("s3", L, (T1 + .1, 15.8)), show("q0", L, (.2, 4.4)), show("a0", L, (1.5, 4.4)), show("q1", L, (4.8, 8.4)), show("a1", L, (6.1, 8.4)), show("q2", L, (8.8, 12.4)), show("a2", L, (10.0, 12.4)), show("a3", L, (T1 + .2, 15.8)),
+        show("ear", L, (1.5, 4.4), (6.1, 8.4), (10, 12.4), (T1 + .2, 15.8)), still("q0", "a0", "s0")]
+signs = sign("s0", "M20 22V2q0-16-16-16H-20M-6-28l-14 14 14 14", "Turn left") + sign("s1", "M-20 22V2q0-16 16-16H20M6-28l14 14L6 0", "Turn right") + sign("s2", "M0 24v-48M-14-10L0-24l14 14", "Straight on") + sign("s3", "M-20 0l14 14 26-28", "You\u2019re there")
+def lines(cls, ls, y, size, fill=PAPER): return f'<g class="{cls}">' + "".join(text(l, 64, y + i * size * 1.2, size, 300, fill) for i, l in enumerate(ls)) + "</g>"
+talk = (lines("q0", ["\u201cTake me to", "Luna Park\u201d"], 132, 60) + lines("a0", ["Google Maps is on.", "Off you go."], 382, 44, LIME) + lines("q1", ["\u201cWhat\u2019s the", "next turn?\u201d"], 132, 60) + lines("a1", ["Right, in 90 metres."], 408, 44, LIME) +
+        lines("q2", ["\u201cHow long left?\u201d"], 132, 60) + lines("a2", ["Two minutes."], 408, 44, LIME) + lines("a3", ["Here we are.", "Have fun."], 132, 60, LIME))
+wave = f'<g class="ear" stroke="{LIME}" stroke-width="7" stroke-linecap="round">' + "".join(f'<path class="arc" style="animation-delay:{(i * 37 % 10) / 10:.1f}s" d="M{68 + i * 17} {290 - h}v{2 * h}"/>' for i, h in enumerate((6, 13, 22, 10, 26, 15, 8, 20, 28, 12, 7, 18, 10, 5))) + "</g>"
+defs = GLOWS + f'<clipPath id="p"><rect x="{PX}" y="{PY}" width="{PW}" height="{PH}" rx="30"/></clipPath>'
+save("maps", H, "You ask for Luna Park. The map turns with you while Google Maps gives the turns, and Kish answers what\u2019s next and how long is left.", css, f'<ellipse cx="200" cy="560" rx="620" ry="380" fill="url(#v)"/><g clip-path="url(#p)">{ground}{me}{signs}</g>{talk}{wave}', defs)
+
+# ---------- text: nothing leaves without your yes ----------
+H, L = 500, 16
+WX, WY = 1070, 236
+def bubble(cls, t, y, w): return f'<g class="{cls}"><rect x="64" y="{y - 56}" width="{w}" height="86" rx="43" fill="#26262E"/>{text(t, 98, y, 38, 400)}</g>'
+first, second = "I\u2019m running about ten minutes late, sorry!", "Ten minutes late, sorry!"
+w1, w2 = words(first, 38)[1] + 68, words(second, 38)[1] + 68
+css = [ARC, show("q0", L, (.2, 5.6)), show("q1", L, (5.8, 9.2)), show("q2", L, (9.4, 13)), show("m0", L, (1.5, 7.2)), show("k0", L, (3.8, 5.9)), show("ask", L, (9.0, 11.9)), show("idle", L, (.05, 8.9)), show("done", L, (12.0, 15.8)),
+       frames("m1", L, [(0, "opacity:0;transform:none"), (7.2, "opacity:0;transform:none"), (7.6, "opacity:1;transform:none"), (12.0, "opacity:1;transform:none;animation-timing-function:cubic-bezier(.7,0,.8,.4)"), (12.9, "opacity:0;transform:translate(260px,-420px) scale(.5)"), (16, "opacity:0;transform:none")], origin="300px 300px"),
+       frames("type", L, [(0, "transform:none"), (1.8, "transform:none;animation-timing-function:steps(41,end)"), (4.2, f"transform:translateX({w1 - 60:.0f}px)"), (16, f"transform:translateX({w1 - 60:.0f}px)")]),
+       frames("tap", L, [(0, "opacity:0;transform:translate(60px,90px)"), (10.6, "opacity:0;transform:translate(60px,90px)"), (11.2, "opacity:1;transform:none"), (11.45, "opacity:1;transform:scale(.82)"), (11.7, "opacity:1;transform:none"), (12.1, "opacity:0;transform:translate(30px,50px)"), (16, "opacity:0;transform:translate(60px,90px)")], origin=f"{WX}px {WY + 48}px"),
+       frames("ring", L, [(0, "opacity:0;transform:scale(.3)"), (11.42, "opacity:0;transform:scale(.3)"), (11.5, "opacity:.9;transform:scale(.4)"), (12.3, "opacity:0;transform:scale(1.7)"), (16, "opacity:0;transform:scale(.3)")], origin=f"{WX}px {WY + 48}px"), show("lit", L, (12, 15.8)), still("q0", "m1", "ask")]
+face = (f'<g class="idle"><circle cx="{WX}" cy="{WY}" r="56" fill="{PAPER}"/><g transform="translate({WX - 26} {WY - 26}) scale(2.17)">{MIC}</g></g>'
+        f'<g class="ask">{mid("Text Ravi?", WX, WY - 44, 36, 300)}{mid("Ten minutes late, sorry!", WX, WY - 8, 21, 400, SOFT)}<rect x="{WX - 80}" y="{WY + 20}" width="160" height="56" rx="28" fill="{PAPER}"/>{mid("Send", WX, WY + 58, 28, 500, INK)}</g>'
+        f'<g class="done"><path d="M{WX - 42} {WY + 2}l28 30 56-62" fill="none" stroke="{MINT}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>{mid("Sent", WX, WY + 88, 30, 400)}</g>')
+cover = f'<g clip-path="url(#line)"><g class="type"><rect x="94" y="222" width="900" height="80" fill="#26262E"/><rect x="94" y="234" width="4" height="48" fill="{MAGENTA}"/></g></g>'
+inside = (f'<ellipse cx="180" cy="520" rx="640" ry="360" fill="url(#m)"/>{glow("lit", WX, WY, 260, "n")}'
+          f'<g class="q0">{text("\u201cTell Ravi I\u2019m running late\u201d", 64, 118, 50, 300)}</g><g class="q1">{text("\u201cMake it shorter\u201d", 64, 118, 50, 300)}</g><g class="q2">{text("Shall I send it?", 64, 118, 50, 300, LIME)}</g>'
+          f'<g class="m0"><rect x="64" y="216" width="{w1:.0f}" height="92" rx="46" fill="#26262E"/>{text(first, 98, 275, 38)}{cover}</g><g class="m1"><rect x="64" y="216" width="{w2:.0f}" height="92" rx="46" fill="{VIOLET}"/>{text(second, 98, 275, 38)}</g>'
+          + watch(WX, WY, 142, face) + f'<circle class="ring" cx="{WX}" cy="{WY + 48}" r="80" fill="none" stroke="{MINT}" stroke-width="8"/><circle class="tap" cx="{WX}" cy="{WY + 48}" r="26" fill="#fff" fill-opacity=".45" stroke="#fff" stroke-width="4"/>' + text("Nothing goes out without your yes.", 64, 430, 34, 400, PAPER))
+save("text", H, "Kish writes a text to Ravi, makes it shorter when asked, and sends it only after a tap on Send on the watch.", css, inside, GLOWS + f'<clipPath id="line"><rect x="64" y="216" width="{w1 - 30:.0f}" height="92" rx="46"/></clipPath>')
+
+# ---------- reminder: the day goes by, the watch remembers ----------
+H, L = 500, 14
+WX, WY = 1060, 250
+T_A, T_B = 3.0, 8.0
+hand = lambda cls, l, w, col: f'<path class="{cls}" d="M{WX} {WY + 12}V{WY - l}" stroke="{col}" stroke-width="{w}" stroke-linecap="round"/>'
+css = [frames("day", L, [(0, "opacity:1"), (T_A, "opacity:1"), (T_B, "opacity:0"), (13.6, "opacity:0"), (14, "opacity:1")]), frames("night", L, [(0, "opacity:0"), (T_A + 1.6, "opacity:0"), (T_B, "opacity:1"), (13.6, "opacity:1"), (14, "opacity:0")]),
+       frames("sun", L, [(0, "transform:rotate(0deg)"), (T_A, "transform:rotate(0deg);animation-timing-function:ease-in-out"), (T_B, "transform:rotate(82deg)"), (13.7, "transform:rotate(82deg)"), (14, "transform:rotate(0deg)")], origin="520px 640px"),
+       frames("moon", L, [(0, "transform:rotate(-80deg)"), (T_A + 1, "transform:rotate(-80deg);animation-timing-function:ease-in-out"), (T_B, "transform:rotate(0deg)"), (13.6, "transform:rotate(0deg)"), (14, "transform:rotate(-80deg)")], origin="520px 640px"),
+       frames("hr", L, [(0, "transform:rotate(90deg)"), (T_A, "transform:rotate(90deg);animation-timing-function:ease-in-out"), (T_B, "transform:rotate(210deg)"), (13.7, "transform:rotate(210deg)"), (14, "transform:rotate(90deg)")], origin=f"{WX}px {WY}px"),
+       frames("mn", L, [(0, "transform:rotate(0deg)"), (T_A, "transform:rotate(0deg);animation-timing-function:ease-in-out"), (T_B, "transform:rotate(1440deg)"), (14, "transform:rotate(1440deg)")], origin=f"{WX}px {WY}px"),
+       frames("buzz", L, [(0, "transform:none")] + [(T_B + .1 + i * .07 + (1.1 if i > 9 else 0), f"transform:rotate({(4, -4)[i % 2] if i not in (0, 9, 10, 19) else 0}deg)") for i in range(20)] + [(L, "transform:none")], origin=f"{WX}px {WY}px"),
+       frames("r1", L, [(0, "opacity:0;transform:scale(1)"), (T_B + .1, "opacity:0;transform:scale(1)"), (T_B + .2, "opacity:.9;transform:scale(1)"), (T_B + 1.3, "opacity:0;transform:scale(1.6)"), (T_B + 1.32, "opacity:.9;transform:scale(1)"), (T_B + 2.6, "opacity:0;transform:scale(1.6)"), (L, "opacity:0;transform:scale(1)")], origin=f"{WX}px {WY}px"),
+       show("q0", L, (.2, 3.6)), show("a0", L, (1.4, 5.4)), show("face", L, (0, T_B + .1)), show("call", L, (T_B, 13.8)), show("a1", L, (T_B + .4, 13.8)), ".face{opacity:1}", still("q0", "a0", "day", "face")]
+css = [x.replace("@keyframes face{0%{opacity:0}0.00%{opacity:0}2.14%", "@keyframes face{0%") if x.startswith("@keyframes face") else x for x in css]
+stars = "".join(f'<circle cx="{random.randint(40, 900)}" cy="{random.randint(140, 330)}" r="{random.choice((2, 3, 4))}" fill="#fff" opacity="{random.choice((.5, .8, 1))}"/>' for _ in range(34))
+ticks = "".join(f'<path d="M{WX} {WY - 128}v14" transform="rotate({i * 30} {WX} {WY})" stroke="{PAPER if i % 3 == 0 else "#55555E"}" stroke-width="6" stroke-linecap="round"/>' for i in range(12))
+hills = '<path d="M0 420q180-90 360-30t340-20 300 10 280-30V500H0Z" fill="#0A1B33"/><path d="M0 460q220-60 460-20t420-20 400 10V500H0Z" fill="#050D1A"/>'
+face = f'<g class="face">{ticks}{hand("hr", 66, 11, PAPER)}{hand("mn", 104, 7, MAGENTA)}<circle cx="{WX}" cy="{WY}" r="10" fill="{PAPER}"/></g><g class="call">{mid("7:00", WX, WY - 62, 32, 400, SOFT)}{mid("Call amma", WX, WY + 2, 47, 300)}<rect x="{WX - 62}" y="{WY + 34}" width="124" height="52" rx="26" fill="{PAPER}"/>{mid("Done", WX, WY + 69, 26, 500, INK)}</g>'
+inside = (f'<rect width="{W}" height="{H}" fill="#0B1230"/><rect class="night" width="{W}" height="{H}" fill="url(#dusk)"/><g class="night">{stars}</g><rect class="day" width="{W}" height="{H}" fill="url(#noon)"/><g class="sun"><circle cx="520" cy="250" r="120" fill="#FFE08A" opacity=".3"/><circle cx="520" cy="250" r="60" fill="#FFD45C"/></g>'
+          f'<g class="moon"><circle cx="560" cy="222" r="50" fill="#F5F0DC"/><circle cx="544" cy="210" r="9" fill="#D8D1B4"/><circle cx="576" cy="238" r="12" fill="#D8D1B4"/></g>{hills}<rect width="{W}" height="{H}" fill="url(#shade)"/>'
+          f'<g class="q0">{text("\u201cRemind me to call amma at seven\u201d", 64, 104, 50, 300)}</g><g class="a0">{text("Okay, at seven.", 64, 170, 42, 300, LIME)}</g><g class="a1">{text("It\u2019s seven. Time to call amma.", 64, 104, 50, 300, LIME)}</g>'
+          f'<circle class="r1" cx="{WX}" cy="{WY}" r="150" fill="none" stroke="{MAGENTA}" stroke-width="8"/>' + watch(WX, WY, 146, face, "buzz"))
+defs = (GLOWS + '<linearGradient id="noon" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1F5FB8"/><stop offset="1" stop-color="#7DB6EA"/></linearGradient><linearGradient id="dusk" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#090B26"/><stop offset=".7" stop-color="#4A2368"/><stop offset="1" stop-color="#C5517A"/></linearGradient>'
+        '<linearGradient id="shade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".45" stop-color="#000" stop-opacity="0"/></linearGradient>')
+save("reminder", H, "You ask to be reminded at seven. The sun goes down, and at seven the watch buzzes: call amma.", css, inside, defs)
+
+# ---------- hear: hold while they talk, let go for the meaning ----------
+H, L = 500, 15
+WX, WY, R = 1060, 236, 142
+round_ = 2 * math.pi * 124
+css = [ARC, show("q0", L, (.4, 5.4)), show("a0", L, (6.0, 14.6)), show("a1", L, (8.6, 14.6)), show("ear", L, (6.0, 8.2), (8.6, 11.2)), show("them", L, (.6, 5.2)), show("lab", L, (.3, 5.4)), show("lab2", L, (5.9, 14.6)),
+       frames("fill", L, [(0, f"stroke-dashoffset:{round_:.0f};opacity:1"), (.5, f"stroke-dashoffset:{round_:.0f};opacity:1"), (5.2, "stroke-dashoffset:0;opacity:1"), (5.7, "stroke-dashoffset:0;opacity:0"), (15, f"stroke-dashoffset:{round_:.0f};opacity:0")]),
+       frames("press", L, [(0, "transform:none"), (.35, "transform:none"), (.55, "transform:scale(.86)"), (5.2, "transform:scale(.86)"), (5.5, "transform:scale(1.06)"), (5.8, "transform:none"), (15, "transform:none")], origin=f"{WX}px {WY}px"),
+       frames("hot", L, [(0, "opacity:0"), (.35, "opacity:0"), (.55, "opacity:1"), (5.2, "opacity:1"), (5.6, "opacity:0"), (15, "opacity:0")]), still("q0", "a0", "them")]
+face = (f'<circle class="fill" cx="{WX}" cy="{WY}" r="124" fill="none" stroke="{MAGENTA}" stroke-width="13" stroke-linecap="round" stroke-dasharray="{round_:.0f}" transform="rotate(-90 {WX} {WY})"/>'
+        f'<g class="press"><circle cx="{WX}" cy="{WY}" r="66" fill="{PAPER}"/><circle class="hot" cx="{WX}" cy="{WY}" r="66" fill="{MAGENTA}"/><g transform="translate({WX - 31} {WY - 31}) scale(2.6)">{MIC}</g></g>')
+talkbars = "".join(f'<path class="arc" style="animation-delay:{(i * 7 % 11) / 11:.2f}s;animation-duration:{.6 + i % 4 * .13:.2f}s" d="M{70 + i * 21} {262 - h}v{2 * h}"/>' for i, h in enumerate(int(8 + 38 * abs(math.sin(i * .9) * math.cos(i * .37))) for i in range(36)))
+inside = (f'<ellipse cx="200" cy="540" rx="680" ry="360" fill="url(#o)"/>{glow("hot", WX, WY, 270, "m")}'
+          f'<g class="q0">{text("\u201c¿Me ayudas con la maleta,", 64, 112, 50, 300)}{text("por favor?\u201d", 64, 172, 50, 300)}</g><g class="them" stroke="{PAPER}" stroke-width="9" stroke-linecap="round">{talkbars}</g>'
+          f'<g class="a0">{text("They\u2019d like a hand", 64, 112, 50, 300, LIME)}{text("with their suitcase.", 64, 172, 50, 300, LIME)}</g><g class="a1">{text("You could say:", 64, 284, 36, 300)}{text("\u201cClaro, sin problema.\u201d", 64, 338, 50, 300)}</g>'
+          f'<g class="lab">{text("Hold the button while they talk", 64, 430, 34, 400)}</g><g class="lab2">{text("Let go, and hear what they meant", 64, 430, 34, 400)}</g>' + watch(WX, WY, R, face))
+save("hear", H, "Someone asks for something in Spanish while you hold the button on the watch. When you let go, Kish tells you what they meant and suggests a reply.", css, inside, GLOWS)
+
+# ---------- find: it looks, you finish ----------
+H, L = 500, 14
+A0, A1 = (130, 330), (720, 330)
+arc = f"M{A0[0]} {A0[1]}Q425 90 {A1[0]} {A1[1]}"
+css = [show("q0", L, (.2, 6.2)), show("a0", L, (6.4, 13.8)), frames("trail", L, [(0, "stroke-dashoffset:700"), (.8, "stroke-dashoffset:700;animation-timing-function:ease-in-out"), (6.2, "stroke-dashoffset:0"), (13.7, "stroke-dashoffset:0"), (14, "stroke-dashoffset:700")]),
+       frames("list", L, [(0, "transform:none"), (1.2, "transform:none;animation-timing-function:cubic-bezier(.3,0,.2,1)"), (4.6, "transform:translateY(-588px)"), (13.7, "transform:translateY(-588px)"), (14, "transform:none")]),
+       frames("pick", L, [(0, "opacity:0"), (4.8, "opacity:0"), (5.2, "opacity:1"), (13.7, "opacity:1"), (14, "opacity:0")]), frames("btn", L, [(0, "opacity:0;transform:translateY(40px)"), (6.2, "opacity:0;transform:translateY(40px)"), (6.7, "opacity:1;transform:none"), (13.7, "opacity:1;transform:none"), (14, "opacity:0;transform:translateY(40px)")]),
+       show("pin", L, (6.0, 13.8)), still("q0", "pick")]
+QX = 900
+rows = [("4:40", "1 stop"), ("5:05", "2h 00"), ("5:20", "1 stop"), ("5:55", "1 stop"), ("6:10", "2h 10"), ("6:20", "1 stop"), ("6:35", "1 stop"), ("7:00", "1h 55"), ("7:40", "2h 05"), ("8:10", "1 stop"), ("8:45", "2h 05"), ("9:15", "1 stop")]
+cards = ""
+for i, (at, how) in enumerate(rows):
+    y = 84 + i * 84
+    cards += f'<rect x="{QX + 18}" y="{y}" width="264" height="74" rx="20" fill="#1C1C22"/>' + (f'<rect class="pick" x="{QX + 18}" y="{y}" width="264" height="74" rx="20" fill="{VIOLET}"/>' if at == "7:00" else "") + text(at, QX + 38, y + 49, 34, 400) + text(how, QX + 262, y + 48, 25, 400, PAPER, end=True)
+plane = '<path d="M34 0q0 5-8 5H8L-8 26h-9l7-21h-14l-7 9h-7l4-14-4-14h7l7 9h14l-7-21h9L8-5h18q8 0 8 5Z" fill="#F5F5F7"/>'
+inside = (f'<ellipse cx="300" cy="560" rx="700" ry="340" fill="url(#i)" opacity=".7"/><g class="q0">{text("\u201cFind me the 7 am to Mumbai\u201d", 64, 104, 50, 300)}</g><g class="a0">{text("Found it. The page is on your phone.", 64, 104, 46, 300, LIME)}</g>'
+          f'<path d="{arc}" fill="none" stroke="#4A5A6E" stroke-width="5" stroke-dasharray="3 16" stroke-linecap="round"/><path class="trail" d="{arc}" fill="none" stroke="{ICE}" stroke-width="6" stroke-dasharray="700 700"/><circle cx="{A0[0]}" cy="{A0[1]}" r="13" fill="{PAPER}"/><circle cx="{A1[0]}" cy="{A1[1]}" r="13" fill="{PAPER}"/><circle class="pin" cx="{A1[0]}" cy="{A1[1]}" r="26" fill="none" stroke="{LIME}" stroke-width="6"/>'
+          f'{mid("Bengaluru", A0[0] + 14, A0[1] + 54, 30, 400)}{mid("Mumbai", A1[0], A1[1] + 54, 30, 400)}<g><animateMotion dur="{L}s" repeatCount="indefinite" rotate="auto" path="{arc}" keyPoints="0;0;1;1" keyTimes="0;.057;.443;1" calcMode="spline" keySplines="0 0 1 1;.42 0 .58 1;0 0 1 1"/>{plane}</g>{text("Paying is up to you. Kish never does.", 64, 456, 34, 400)}'
+          f'<g clip-path="url(#ph)"><rect x="{QX}" y="30" width="300" height="600" fill="#0C0C0E"/><g class="list">{cards}</g><rect x="{QX}" y="30" width="300" height="46" fill="#0C0C0E"/><g class="btn"><rect x="{QX}" y="392" width="300" height="110" fill="#0C0C0E"/><rect x="{QX + 18}" y="406" width="264" height="66" rx="33" fill="{PAPER}"/>{mid("Continue", QX + 150, 449, 30, 500, INK)}</g></g>'
+          f'<path d="M{QX} 520V74q0-44 44-44h212q44 0 44 44V520" fill="none" stroke="{PAPER}" stroke-width="6"/><rect x="{QX + 112}" y="46" width="76" height="14" rx="7" fill="#2A2A30"/>')
+save("find", H, "Kish looks through flights to Mumbai, picks the one at seven and leaves the page on your phone for you to finish.", css, inside, GLOWS + f'<clipPath id="ph"><path d="M{QX} 520V74q0-44 44-44h212q44 0 44 44V520Z"/></clipPath>')
+
+# ---------- tv: the big screen listens ----------
+H, L = 500, 15
+TX, TY, TW, TH = 640, 48, 576, 344
+MX, MY = TX + TW // 2, TY + TH // 2
+css = [ARC, show("q0", L, (.2, 6.6)), show("q1", L, (7.0, 10.6)), show("q2", L, (11, 14.7)),
+       frames("on", L, [(0, "transform:scale(0,.01)"), (1.7, "transform:scale(0,.01)"), (2.0, "transform:scale(1,.012)"), (2.3, "transform:none"), (13.0, "transform:none"), (13.25, "transform:scale(1,.012)"), (13.5, "transform:scale(0,.01)"), (15, "transform:scale(0,.01)")], "ease-out", f"{MX}px {MY}px"),
+       frames("play", L, [(0, "opacity:1;transform:none"), (3.0, "opacity:1;transform:none"), (3.5, "opacity:0;transform:scale(1.7)"), (15, "opacity:0;transform:scale(1.7)")], origin=f"{MX}px {MY}px"),
+       frames("vol", L, [(0, "transform:none"), (8.0, "transform:none;animation-timing-function:steps(6,end)"), (9.4, "transform:scaleX(.35)"), (15, "transform:scaleX(.35)")], origin=f"{MX - 130}px 0"), show("vbar", L, (7.7, 10.4)),
+       frames("bar", L, [(0, "transform:scaleX(0)"), (3.2, "transform:scaleX(0)"), (13, "transform:scaleX(.72)"), (15, "transform:scaleX(0)")], origin=f"{TX}px 0"),
+       frames("far", L, [(0, "transform:none"), (3, "transform:none"), (13, "transform:translateX(-60px)"), (15, "transform:none")]), frames("near", L, [(0, "transform:none"), (3, "transform:none"), (13, "transform:translateX(-230px)"), (15, "transform:none")]),
+       frames("rkt", L, [(0, "transform:translate(-80px,460px)"), (3.2, "transform:translate(-80px,460px);animation-timing-function:cubic-bezier(.3,0,.8,.6)"), (9.6, "transform:translate(330px,-330px)"), (15, "transform:translate(330px,-330px)")]),
+       show("lit", L, (2, 13.2)), "@keyframes flame{50%{transform:scaleY(.6)}}.flame{animation:flame .18s linear infinite;transform-origin:0 46px}", still("q0")]
+film = (f'<g clip-path="url(#sc)"><g class="on"><rect x="{TX}" y="{TY}" width="{TW}" height="{TH}" fill="url(#sky)"/>' + "".join(f'<circle cx="{random.randint(TX, TX + TW)}" cy="{random.randint(TY, TY + 220)}" r="{random.choice((2, 3))}" fill="#fff" opacity=".8"/>' for _ in range(28)) +
+        f'<circle cx="{TX + 440}" cy="{TY + 110}" r="52" fill="#FFE3B0"/><g class="far"><path d="M{TX - 20} {TY + TH}V270l90-70 70 60 110-110 120 120 80-60 130 90 160-50V{TY + TH}Z" fill="#4B2A78"/></g><g class="near"><path d="M{TX - 20} {TY + TH}v-60q120-60 260-10t300-20 340 30V{TY + TH}Z" fill="#1C0F38"/></g>'
+        f'<g class="rkt"><g transform="translate({TX + 220} {TY + 200}) rotate(35)"><path class="flame" d="M-13 46q13 62 26 0Z" fill="{LIME}"/><path d="M0-62q34 40 22 108h-44Q-34-22 0-62Z" fill="{PAPER}"/><circle cy="-6" r="11" fill="{VIOLET}"/><path d="M-22 18l-20 34 20-6ZM22 18l20 34-20-6Z" fill="{CORAL}"/></g></g>'
+        f'<rect x="{TX}" y="{TY + TH - 10}" width="{TW}" height="10" fill="#000" opacity=".4"/><rect class="bar" x="{TX}" y="{TY + TH - 10}" width="{TW}" height="10" fill="{MAGENTA}"/>'
+        f'<g class="play"><circle cx="{MX}" cy="{MY}" r="58" fill="#000" opacity=".55"/><path d="M{MX - 18} {MY - 30}l50 30-50 30Z" fill="{PAPER}"/></g>'
+        f'<g class="vbar"><rect x="{MX - 210}" y="{TY + 30}" width="380" height="66" rx="33" fill="#000" opacity=".72"/><path d="M{MX - 184} {TY + 55}h12l15-12v40l-15-12h-12Z" fill="{PAPER}"/><rect x="{MX - 130}" y="{TY + 57}" width="260" height="12" rx="6" fill="#55555E"/><rect class="vol" x="{MX - 130}" y="{TY + 57}" width="260" height="12" rx="6" fill="{PAPER}"/></g></g></g>')
+inside = (f'<ellipse cx="180" cy="540" rx="640" ry="340" fill="url(#v)"/>{glow("lit", MX, MY, 470, "m")}<rect x="{TX - 12}" y="{TY - 12}" width="{TW + 24}" height="{TH + 24}" rx="16" fill="#000" stroke="{PAPER}" stroke-width="6"/>{film}<path d="M{MX - 90} 440h180M{MX - 40} 408v30M{MX + 40} 408v30" stroke="{PAPER}" stroke-width="7" stroke-linecap="round"/>'
+          f'{lines("q0", ["\u201cPlay the trailer", "on the TV\u201d"], 128, 54)}{lines("q1", ["\u201cVolume kammi", "maadi\u201d"], 128, 54)}{lines("q2", ["\u201cTurn off the TV\u201d"], 128, 54)}' + text("Your Wi-Fi, your TV, your voice.", 64, 430, 34, 400))
+defs = GLOWS + f'<clipPath id="sc"><rect x="{TX}" y="{TY}" width="{TW}" height="{TH}" rx="6"/></clipPath><linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#150B3A"/><stop offset=".65" stop-color="#8A2F7E"/><stop offset="1" stop-color="#FF8A5C"/></linearGradient>'
+save("tv", H, "You say play the trailer on the TV, turn it down in Kannada, and turn the TV off.", css, inside, defs)
