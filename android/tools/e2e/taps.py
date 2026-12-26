@@ -336,7 +336,7 @@ if not sees("Talk to Kish", 5): start("--es", "preview", HOST) # the rest can st
 
 def home_cards():
     "Home: tiles and Back"
-    for label, title in (("Change mode", "Modes"), ("/^Not on|Using the phone mic/", "Devices"), ("/brain has identified/", "/things Kish knows/")):
+    for label, title in (("Change mode", "Modes"), ("/^Not on|Using the phone mic/", "Devices")):
         tap(label); check(f"{title.strip('/')} opens from Home", sees(title, 6)); sh("input keyevent KEYCODE_BACK"); time.sleep(0.8)
         check("Back returns to Home", in_kish() and sees("Talk to Kish", 5), front())
     for t, title in (("Modes", "Modes"), ("Memory", "/things Kish knows/"), ("Devices", "Devices"), ("AI", "AI"), ("Home", "Talk to Kish")):
@@ -421,6 +421,8 @@ def listening():
     tab("Home"); to_top(); check("Home says it isn't listening", sees("Not listening", 5)); shot("home-off")
     tap("Turn on \"Hey Kish\""); check("Home turns it on: rests without glasses", reaches("Resting", 25) and pref("wake") == "true", phase()); time.sleep(1); shot("home-resting")
     tap("Use the phone's mic"); check("Home switches to the phone's mic", pref("ear") == "Phone" and reaches("Waiting", 40), phase()); time.sleep(1); shot("home-waiting")
+    # On a short phone the brain makes way for the button that turns hands-free on, and is back once Kish listens.
+    tap("/brain has identified/"); check("the brain opens Memory", sees("/things Kish knows/", 6)); sh("input keyevent KEYCODE_BACK"); time.sleep(0.8)
     tab("Devices"); to_top(); touch(switch("Hands-free")); check("off again", reaches("Off|Ready", 15), phase()); touch(switch("Wait with the glasses' mic")); check("the glasses' mic again", pref("ear") == "Glasses", pref("ear"))
     guide("keep running", "Let Kish keep running"); tap("Let Kish keep running"); check("Android asks about running in the background", sees("/background/", 6)); allow(); time.sleep(1.5)
     check("the question goes away once allowed", in_kish() and not find("Let Kish keep running"))
