@@ -179,17 +179,13 @@ in Hermes on your computer and scroll through.
 **The voice and the model are yours.** The live voice is GPT-Live, through the ChatGPT sign-in or key already set up in your Hermes. For the thinking, pick any
 model your Hermes offers, just for Kish, on the **AI** page of the app.
 
-**It knows its limits:**
+**It gets things done.** By voice it searches the web, remembers what matters, looks things up in your earlier chats, and works with your connected email, calendar
+and files. The phone makes the calls, sends the texts, and runs the TV, the laptop and the lights. Anything that reaches another person or changes something in
+your apps waits for your yes.
 
-| By voice, Hermes can | It can't |
-|---|---|
-| Search and read the web | Run commands or open files |
-| Use and update its memory | Message or call anyone |
-| Look things up in your earlier chats | Pay for or confirm a booking |
-| Read your connected email, calendar and files | Send or change anything there without your yes |
-
-Calls and texts are made by the phone, after your yes to the exact person and words. Kish can't make emergency calls. For connected apps, Kish sets a rule in your
-Hermes: sending, changing and deleting always stop and ask. The rule holds in your other Hermes chats too.
+**Hermes itself can do even more.** In its own app it also runs commands and works on files. Kish leaves those out by voice on purpose, because a misheard word
+shouldn't run something on a computer. It never pays for anything, and it can't make emergency calls. For connected apps, Kish sets a rule in your Hermes: sending,
+changing and deleting always stop and ask, in your other Hermes chats too.
 
 ## What was hard
 
@@ -203,8 +199,6 @@ An assistant in your glasses has to work with the phone in your pocket and nobod
   for all 72 tries in the three Indian voices and for 405 of 456 in the other 19. It never woke for 190 other greetings, like *"hey, kiss me"* or *"okay, case closed"*.
 - **No waiting for the line.** A voice call takes a few seconds to open. Kish records from the beep on and plays that to the voice first, so you
   can ask straight away.
-- **Updates without an app store.** A new version installs from inside Kish, and the phone hands the watch its own.
-- **A robot that presses everything.** Before a release, it makes more than 290 checks on a simulated phone, and the watch app gets a run of its own.
 
 ## Set it up
 
