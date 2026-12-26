@@ -15,6 +15,7 @@ for name, (x1, y1, x2, y2) in json.loads((shots / "guide.json").read_text()).ite
     if not shown: continue
     im = Image.open(shots / f"t-guide-{name.replace(' ', '-')}.png").convert("RGB")
     if name == "tv buttons": x1 = WIDE - x2 # the whole row
+    if name == "apps": x1, x2 = WIDE - x2, WIDE - x1 # "Find my apps", next to the button the test pressed
     # From the top of the page if the button is in that part, else with the button low in the picture, as it is on the phone.
     top = 120 if y2 < 120 + TALL - 90 else min(im.height - TALL, y2 + 170 - TALL)
     im = im.crop((0, top, WIDE, top + TALL)).resize((int(WIDE * K), int(TALL * K)), Image.LANCZOS)

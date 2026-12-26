@@ -296,7 +296,7 @@ An assistant in your glasses has to work with the phone in your pocket and nobod
 - **No waiting for the line.** A voice call takes a few seconds to open. Kish records from the beep on and plays that to the voice first, so you
   can ask straight away.
 - **Updates without an app store.** A new version installs from inside Kish, and the phone hands the watch its own.
-- **A robot that presses everything.** Before a release, it makes more than CHECKS checks on a simulated phone, and the watch app gets a run of its own.
+- **A robot that presses everything.** Before a release, it makes more than 290 checks on a simulated phone, and the watch app gets a run of its own.
 
 ## Set it up
 
@@ -429,6 +429,10 @@ Put the glasses on and try these, in any mix of your languages:
 Not sure that everything's right? In **Devices**, tap **Check everything**, or say *"check yourself"*. Kish tries the microphone, the glasses, Hermes and the
 voice, and gives you a button for whatever needs fixing.
 
+<p>
+<a href="docs/pictures/setup/check.webp"><img src="docs/pictures/setup/check.webp" width="260" alt="The setup check in Devices, with a tick or a button next to each thing it tried"></a>
+</p>
+
 After the phone restarts you get a notification: **Tap once to wake Kish**. Android doesn't let an app start the microphone by itself. Reminders and
 timers come back without that.
 
@@ -443,6 +447,10 @@ timers come back without that.
 1. With Hermes Cloud, open [Connectors](https://portal.nousresearch.com/connectors) and press **Connect** next to Gmail, Google Calendar, or whatever else you use.
    Google asks you to agree.
 2. In Kish open **Devices**, **Your apps**, and tap **Find my apps**. They show up by name.
+
+<p>
+<a href="docs/pictures/setup/apps.webp"><img src="docs/pictures/setup/apps.webp" width="260" alt="2. The apps card in Devices with Gmail and Google Calendar on it, and a ring around Find my apps"></a>
+</p>
 
 That's it. Google Sheets there is what *"put the stocktake in my Google Sheet"* uses.
 </details>
@@ -534,6 +542,10 @@ Now ask out loud, or use the buttons. A game console? Tap the HDMI port it's on,
 1. In Kish open **Devices**, **Lights and plugs**, and tap **Find my lights**.
 2. Philips Hue? Press the round button on the bridge first, then tap **Find my lights** within half a minute.
 3. Tap **Rename** and give each light the name you'd say out loud.
+
+<p>
+<a href="docs/pictures/setup/lights.webp"><img src="docs/pictures/setup/lights.webp" width="260" alt="1. The lights card in Devices with one light found, and a ring around Find my lights"></a>
+</p>
 
 LIFX, WiZ and Kasa need local control to be allowed in their own app. For any other brand, tap **Use Home Assistant** on the same card and
 give it your [Home Assistant](https://www.home-assistant.io) address and an access token.

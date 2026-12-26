@@ -63,7 +63,14 @@ typing() { sleep 3; shot "$2"; infront && fail "$1" || { pass "$1"; $W shell inp
 $W logcat -c
 $W shell am start -n $pkg/$pkg.watch.TestPhoneActivity >/dev/null; sleep 2
 $W shell am start -W -n $pkg/$pkg.watch.MainActivity >/dev/null; sleep 4
-waitlog "watch button: Hello" 15 && pass "the watch says hello" || fail "no hello from the watch"
+# A simulated watch sometimes starts without a network. Then nothing after this could work.
+for _ in 1 2 3; do
+  waitlog "watch button: Hello" 15 && break
+  say "no hello yet: $($W shell ip -4 addr show 2>&1 | grep -o "inet [0-9./]*" | tr '\n' ' ') $($P shell cat /proc/net/tcp6 /proc/net/tcp 2>/dev/null | grep -c ":225C 0")"
+  $W shell am force-stop $pkg; $W shell svc wifi disable; sleep 3; $W shell svc wifi enable; sleep 10
+  $W shell am start -n $pkg/$pkg.watch.TestPhoneActivity >/dev/null; sleep 2; $W shell am start -W -n $pkg/$pkg.watch.MainActivity >/dev/null
+done
+waitlog "watch button: Hello" 5 && pass "the watch says hello" || { fail "no hello from the watch"; shot no-hello; say "SOMETHING FAILED"; exit 0; }
 sees "Hold to listen, tap to talk" "front page is ready"; shot 1-home
 if [ -z "$ONLY_UPDATES" ]; then # what follows can be left out while working on updates, see kish.yml
 $W shell input swipe 227 350 227 80 300; sleep 1; shot 1b-lower; top

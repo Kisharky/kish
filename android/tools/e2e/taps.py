@@ -116,8 +116,10 @@ def scroll(y1, y2, ms=450):
             time.sleep(0.4)
     return False
 def to_top():
-    for _ in range(14):
-        if not scroll(700, 1900, 120): break
+    still = 0
+    for _ in range(18):
+        still = 0 if scroll(700, 1900, 120) else still + 1
+        if still == 2: break # one flick can get lost on a slow machine
 def look(label, nth=0):
     """Scrolls until it's in clear view."""
     for go in range(2):
@@ -449,7 +451,7 @@ step(no_restart)
 
 def setup_check():
     "Devices: the setup check"
-    tab("Devices"); to_top(); tap("Check everything"); check("it says what to fix", sees("/^\\d to fix$/", 60)); shot("setup check"); guide("check", "Check again")
+    tab("Devices"); to_top(); tap("Check everything"); check("it says what to fix", sees("/^\\d to fix$/", 60)); shot("setup check"); guide("check", "Check again"); to_top()
     check("Hermes and the voice are fine", look("Awake and signed in") and look("gpt-live-1")); check("no glasses is explained", look("/Put them on/"))
     check("music and maps need the phone's setting", look("/switch on Appear on top/")); tap("Open the setting"); time.sleep(1.5); check("its button opens that", not in_kish(), front()); sh("input keyevent KEYCODE_BACK"); time.sleep(1.5)
     if not in_kish(): start(); tab("Devices")
