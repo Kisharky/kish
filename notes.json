@@ -1,0 +1,62 @@
+{
+ "libri_dev": {
+  "files": 2703,
+  "hours": 4.8,
+  "seconds": 112
+ },
+ "libri_test": {
+  "files": 1500,
+  "hours": 2.85,
+  "seconds": 65
+ },
+ "fleurs_kn_in_dev": {
+  "files": 368,
+  "hours": 1.22,
+  "seconds": 25
+ },
+ "fleurs_kn_in_test": {
+  "files": 499,
+  "hours": 1.79,
+  "seconds": 38
+ },
+ "fleurs_hi_in_dev": {
+  "files": 239,
+  "hours": 0.66,
+  "seconds": 15
+ },
+ "fleurs_hi_in_test": {
+  "files": 418,
+  "hours": 1.25,
+  "seconds": 27
+ },
+ "fleurs_te_in_dev": {
+  "files": 311,
+  "hours": 0.83,
+  "seconds": 18
+ },
+ "fleurs_te_in_test": {
+  "files": 472,
+  "hours": 1.35,
+  "seconds": 29
+ },
+ "fleurs_en_us_dev": {
+  "files": 394,
+  "hours": 0.96,
+  "seconds": 22
+ },
+ "fleurs_en_us_test": {
+  "files": 500,
+  "hours": 1.26,
+  "seconds": 29
+ },
+ "musan_noise": {
+  "files": 879,
+  "hours": 6.03,
+  "seconds": 2138
+ },
+ "musan_music": {
+  "files": 120,
+  "hours": 7.54,
+  "seconds": 130
+ }
+}
