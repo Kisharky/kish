@@ -164,12 +164,13 @@ $W shell input keyevent KEYCODE_HOME; sleep 2; n=$(logs | grep -c "watch button:
 for _ in $(seq 30); do [ "$(logs | grep -o "phase: [A-Za-z]*" | tail -1)" = "phase: Ready" ] && break; sleep 1; done
 $W shell input keyevent KEYCODE_HOME; sleep 2; quiet "Text the landlord that rent is two days late"; for s in $(seq 20); do $W shell dumpsys notification --noredact | grep -q "Text Ravi Landlord?" && break; sleep 1; done
 [ "$s" -lt 20 ] && pass "a text that waits for a yes comes to the watch as a notification, after $s s" || { fail "no notification about the text"; logs | tail -15; $W logcat -d | grep -i "froz\|freez\|hermesglasses" | tail -40 | cut -c1-200; }
-sleep 1; shot 9g-notified
+card() { say "card $1: $($W shell dumpsys notification --noredact | sed -n '/Notification List/,/^  *$/p' | grep -c "Text Ravi Landlord?") on the list, $($W logcat -d -b events | grep "notification_cancel\|notification_canceled" | grep hermesglasses | tail -2 | cut -c1-230 | tr '\n' ' ')"; }
+card "at once"; sleep 7; shot 9g-notified; card "after 7 s" # it slides in first, and a swipe right then would throw it away
 # A slow watch sometimes misses the swipe, or takes a while before its list can be read.
 for _ in 1 2 3 4 5 6; do
   $W shell input swipe 227 430 227 90 200
   for _ in 1 2 3; do sleep 2; xy=$(at "Text Ravi Landlord?"); [ -n "$xy" ] && [ "$xy" != None ] && break 2; done
-  $W shell input keyevent KEYCODE_HOME; sleep 2
+  card "after a swipe"; shot 9h-swiped; $W shell input keyevent KEYCODE_HOME; sleep 2
 done; shot 9h-notifications
 tap "Text Ravi Landlord?"; sleep 2; shot 9i-notification; press Cancel No "Cancel in a notification reaches the phone"; $W shell input keyevent KEYCODE_HOME; sleep 1; home
 quiet "Set a timer for twenty seconds"; sees "Timer set for 20 seconds" "timer from the watch" 15; $W shell input keyevent KEYCODE_BACK; sleep 1; shot 10-home-timer
