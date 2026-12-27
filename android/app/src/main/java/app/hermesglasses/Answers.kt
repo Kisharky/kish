@@ -46,6 +46,7 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
         if (skill == null && settings.mode.value != Mode.Translator) skill = app.lights.heard(question) ?: Skill.Apps.takeIf { app.apps.justUsed && Skills.followsUp(question) }
         // "Take this photo" belongs in the notes only while there are some being made.
         if (app.notes.on && NoteWords.asksPhoto(question)) skill = Skill.Notes(NoteAct.Photo)
+        else if (app.notes.on && NoteWords.ends(question)) skill = Skill.Notes(NoteAct.Finish)
         // "What did my boss want?" without any notes is a question for Hermes.
         if (skill is Skill.Notes && skill.act == NoteAct.Asked && app.notes.all.value.isEmpty()) skill = null
         // "What did Priya say?" is about WhatsApp only if she wrote there, or if WhatsApp was named.
@@ -270,7 +271,7 @@ class Answers(private val app: GlassesApp, private val aloud: Boolean, private v
             else CallService.makeNotes(app, s.phone) ?: "Making notes."
         }
         NoteAct.Finish -> CallService.finishNotes(app)
-        NoteAct.Still -> app.notes.now.value?.let { "Yes, since ${it.whenItWas().substringAfter(", ")}." } ?: "No, I'm not making notes."
+        NoteAct.Still -> app.notes.now.value?.let { "Yes, since ${it.whenItWas().substringAfter(", ")}." } ?: "I'm not making notes right now.${if (app.notes.all.value.isEmpty()) "" else " ${app.notes.last()}"}"
         NoteAct.Read, NoteAct.Asked, NoteAct.Photo -> app.notes.last()
     }
 

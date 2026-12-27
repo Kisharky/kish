@@ -56,6 +56,14 @@ class Settings(context: Context, private val secure: Store) {
     fun setLanguage(l: Language) { _language.value = l; prefs.edit().putString("language", l.name).apply() }
     fun setEar(e: Ear) { _ear.value = e; prefs.edit().putString("ear", e.name).apply() }
     fun setName(n: String) { _name.value = n.trim(); prefs.edit().putString("name", n.trim()).apply() }
+    private val _withGlasses = MutableStateFlow(prefs.getBoolean("withGlasses", true))
+    /** Whether hands-free goes on by itself when the glasses connect. */
+    val withGlasses: StateFlow<Boolean> = _withGlasses
+    fun setWithGlasses(on: Boolean) { _withGlasses.value = on; prefs.edit().putBoolean("withGlasses", on).apply() }
+    /** Whether it already did, for the time the glasses are connected now. */
+    var greeted: Boolean
+        get() = prefs.getBoolean("greeted", false)
+        set(v) = prefs.edit().putBoolean("greeted", v).apply()
     private val _model = MutableStateFlow(prefs.getString("model", "").orEmpty())
     /** "provider|model" for Kish's own questions, or empty for whatever Hermes uses. */
     val model: StateFlow<String> = _model

@@ -25,8 +25,12 @@ class GlassesMonitor(context: Context) {
         }, Handler(Looper.getMainLooper()))
     }
 
+    /** Test builds only: glasses that connect without Bluetooth. Empty for none. */
+    fun pretend(name: String) { pretended = name; refresh() }
+    private var pretended: String? = null
+
     private fun refresh() {
-        val now = findGlasses(am.availableCommunicationDevices)?.productName?.toString()
+        val now = if (pretended != null) pretended?.ifEmpty { null } else findGlasses(am.availableCommunicationDevices)?.productName?.toString()
         if (now != null && _name.value == null) Mic.gaveUp.value = false // connected again: their microphone gets a new chance
         _name.value = now
     }

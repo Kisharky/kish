@@ -210,10 +210,15 @@ fun NoticeCard(text: String, close: () -> Unit) = Surface(onClick = close, shape
 private fun ListeningSection(app: GlassesApp, screen: MainActivity, act: Actions) {
     val wake by app.settings.wake.collectAsState()
     val phrase by app.settings.phrase.collectAsState()
+    val withGlasses by app.settings.withGlasses.collectAsState()
     val ear by app.settings.ear.collectAsState()
     val ink = Look.ink
     GlowCard(Modifier.fillMaxWidth(), padding = 16.dp) {
         SettingRow(Icons.Outlined.Hearing, "Hands-free", "Say \"${phrase.label}\", even with the screen off. No tapping.") { RSwitch(wake, act.wake) }
+        HorizontalDivider(color = ink.line, modifier = Modifier.padding(vertical = 10.dp))
+        SettingRow(Icons.Outlined.Bluetooth, "Turn on with my glasses", "Hands-free goes on by itself when your glasses connect. Turn it off while you wear them, and it stays off until they connect again.") {
+            RSwitch(withGlasses, app.settings::setWithGlasses)
+        }
         HorizontalDivider(color = ink.line, modifier = Modifier.padding(vertical = 10.dp))
         MonoLabel("Wake phrase")
         Spacer(Modifier.height(8.dp))

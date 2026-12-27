@@ -368,7 +368,7 @@ In the **Meta AI** app open **Settings**, **App info** and tap the version numbe
 
 ### Step 5. Go hands-free
 
-1. In **Devices**, turn on **Hands-free** and allow the microphone.
+1. In **Devices**, turn on **Hands-free** and allow the microphone. After that it goes on by itself whenever your glasses connect. **Turn on with my glasses** switches that off.
 2. Tap **Let Kish keep running**, then **Allow**. Otherwise Android closes it after a while.
 3. Tap **Open the phone setting** and allow Kish. Then maps, videos and Spotify can open when you ask.
 4. If you like, tap **Teach it your voice** and say "Hey Kish" five times, with the glasses on. Other people wake it much less often after that. It isn't a lock: a

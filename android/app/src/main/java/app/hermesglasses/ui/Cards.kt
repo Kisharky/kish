@@ -348,12 +348,17 @@ internal fun NotesBar(app: GlassesApp, screen: MainActivity, act: Actions) {
     val on by app.notes.now.collectAsState()
     val n = on ?: return
     val mic by Mic.of.collectAsState()
+    val loud by app.notes.loudAt.collectAsState()
+    var time by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(n.id) { while (true) { time = System.currentTimeMillis(); delay(1_000) } }
+    val silent = (time - maxOf(loud, n.at)) / 1_000
     GlowCard(Modifier.fillMaxWidth(), glow = Glows.Mint, from = GlowFrom.TopRight, strength = 0.7f, padding = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconBadge(Icons.Outlined.EditNote, bg = Color.Black.copy(alpha = 0.35f))
             Column(Modifier.weight(1f)) {
                 Text("Making notes", style = MaterialTheme.typography.titleMedium, color = Look.ink.onCard)
                 Text("${noteTime(n)}, ${if (mic == Mic.Of.Glasses) "through your glasses" else "through the phone"}${if (n.shots.isEmpty()) "" else ", ${n.shots.size} ${if (n.shots.size == 1) "photo" else "photos"}"}", style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard2)
+                Text(when { mic == Mic.Of.None -> "Getting the microphone"; loud == 0L && silent > 5 -> "Nothing heard yet"; silent > 15 -> "Quiet for $silent seconds"; else -> "Hearing you" }, style = MaterialTheme.typography.bodySmall, color = Look.ink.onCard)
             }
         }
         Spacer(Modifier.height(12.dp))

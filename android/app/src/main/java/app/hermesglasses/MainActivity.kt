@@ -184,6 +184,7 @@ class MainActivity : ComponentActivity() {
         intent.getStringExtra("pc")?.let { app.settings.setPc(it, "ABCDEFGHJKLMNPQR") }
         intent.getStringExtra("lights")?.let { Lights.also = listOf(it) }
         intent.getStringExtra("ear")?.let { app.settings.setEar(Ear.valueOf(it)) }
+        intent.getStringExtra("glasses")?.let { app.glasses.pretend(it.removePrefix("none")) }
         intent.getStringExtra("hear")?.let {
             WakeWord.testAudio = File(filesDir, it)
             CallService.listen(this)

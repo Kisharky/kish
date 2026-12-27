@@ -45,8 +45,10 @@ class Notes(private val app: GlassesApp, private val store: SecureStore) {
     val working: StateFlow<Boolean> = _working
     val on get() = _now.value != null
     /** Asked to use the phone's own microphone, for example with the phone on the table. */
+    /** When a voice, or anything as loud, was last heard: the clock of the notes runs either way. 0 for not yet. */
+    val loudAt = MutableStateFlow(0L)
     @Volatile var byPhone = false
-        private set
+        
 
     // ---------- photos ----------
 
@@ -99,6 +101,7 @@ class Notes(private val app: GlassesApp, private val store: SecureStore) {
     fun start(phone: Boolean = false) {
         if (on) return
         byPhone = phone
+        loudAt.value = 0
         val n = Note(UUID.randomUUID().toString().take(8), System.currentTimeMillis())
         synchronized(this) { pages = 0; heard = 0; page = null; File(folder, n.id).mkdirs() }
         _now.value = n
@@ -108,6 +111,7 @@ class Notes(private val app: GlassesApp, private val store: SecureStore) {
     /** A tenth of a second of sound, from the thread that listens for the wake phrase. */
     fun hear(pcm: ByteArray, bytes: Int) {
         val n = _now.value ?: return
+        if (SoundGate.level(pcm, bytes) >= QUIET) System.currentTimeMillis().let { if (it - loudAt.value > 500) loudAt.value = it }
         val over = synchronized(this) {
             if (_now.value == null) return
             try {

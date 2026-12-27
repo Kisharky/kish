@@ -146,13 +146,29 @@ class CallService : Service() {
             val phrase = app.settings.phrase.value
             ear = WakeWord(applicationContext, phrase, onGlasses,
                 if (onGlasses) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                onReady = { Status.phase(Phase.Waiting) },
+                onReady = { Status.phase(Phase.Waiting); if (app.notes.on) scope.launch { noting(onGlasses) } },
                 onWake = { scope.launch { if (call == null) talk(byVoice = true) } },
                 onError = { why ->
                     Diag.log("wake word: $why")
+                    if (onGlasses && app.notes.on) app.notes.byPhone = true // better the phone's microphone than notes with nothing in them
                     scope.launch { if (call == null && wanted) listen(afterMs = if (app.notes.on) 500 else 5_000) }
                 }, onSound = { pcm, n -> app.notes.hear(pcm, n); app.whisper.hear(pcm, n) }, onPhoto = if (app.notes.on) ({ scope.launch { addPhoto() } }) else null, voice = app.ownVoice.now.value).also { it.start() }
         }
+    }
+
+    /** Says so when the notes have a microphone, and sees to it that something comes from it. */
+    private var noted = ""
+    private suspend fun noting(onGlasses: Boolean) {
+        val n = app.notes.now.value ?: return
+        Diag.log("notes: listening ${if (onGlasses) "through the glasses" else "through the phone"}")
+        if (noted != n.id) { noted = n.id; Chime.noting() }
+        if (!onGlasses) return
+        val since = System.currentTimeMillis() // what the call heard before doesn't count
+        delay(15_000)
+        if (app.notes.now.value?.id != n.id || call != null || app.notes.loudAt.value >= since || Mic.of.value != Mic.Of.Glasses) return
+        Diag.log("notes: nothing from the glasses yet, so the phone listens")
+        app.notes.byPhone = true
+        listen()
     }
 
     /** "Take this photo" while notes are made. */
@@ -202,7 +218,7 @@ class CallService : Service() {
         val c = LiveCall(this, app.hermes, app.settings, button = hold != null, interpreting = app.interpreting.value.takeIf { hold == null }, onEnded = { end -> scope.launch { ended(end) } })
         c.music = played
         call = c
-        if (hold != null) c.hold(auto = hold)
+        if (hold != null) c.hold(auto = hold) else if (byVoice && app.interpreting.value == null) Chime.woke() // at once, before the line is there: what is said from now on is kept
         val before = waiting
         waiting = scope.launch {
             before?.cancel()
@@ -400,6 +416,8 @@ class CallService : Service() {
         fun ready(c: Context) { c.startForegroundService(intent(c, READY)) }
         fun remember(c: Context) { c.startForegroundService(intent(c, WATCH)) }
         private fun intent(c: Context, action: String) = Intent(c, CallService::class.java).setAction(action)
+        /** Starts waiting for the wake phrase if the app is already running. False if it isn't. */
+        fun startListening(): Boolean { val s = running ?: return false; if (s.call == null && !s.onPhone) s.listen(); return true }
         fun talk(c: Context) { c.startForegroundService(intent(c, TALK)) }
         fun listen(c: Context) { c.startForegroundService(intent(c, LISTEN)) }
         fun hangUp(c: Context) { runCatching { c.startService(intent(c, HANG_UP)) } }

@@ -354,6 +354,15 @@ class LiveCall(
             if (Skills.parse(utterance.toString(), settings.mode.value) == Skill.Goodbye) {
                 delay(2_500) // room for the voice's own goodbye
                 end()
+            } else if (working == 0 && aboutNotes(utterance.toString())) {
+                // The voice may answer this by itself, too, and then nothing would happen.
+                val said = utterance.toString().trim()
+                utterance.clear()
+                unasked.clear()
+                val reply = asking.withLock { reply(said, Skills.parse(said, settings.mode.value)) }
+                settledAt = now()
+                settledReply = reply
+                say(null, reply)
             } else if (answers.jobs.waitingForYes && working == 0) {
                 // The voice sometimes answers a bare "yes" itself instead of handing it over.
                 val said = utterance.toString().trim()
@@ -367,6 +376,9 @@ class LiveCall(
             }
         }
     }
+
+    private fun aboutNotes(said: String): Boolean = app.notes.on && NoteWords.ends(said) ||
+        (Skills.parse(said, settings.mode.value) as? Skill.Notes)?.act in listOf(NoteAct.Start, NoteAct.Finish, NoteAct.Still)
 
     private suspend fun answer(delegation: String) {
         working++
@@ -576,7 +588,8 @@ class LiveCall(
                 interpreter?.close()
                 if (spoke) app.talk = System.currentTimeMillis() to said
                 runCatching { send(Wire.close()) }
-                delay(200)
+                // While the call's link to the glasses is still open, so that it's heard: Kish has stopped listening.
+                if (!button && !how.again && !app.notes.on) { Chime.gone(); delay(Chime.LONG) } else delay(200)
                 answers.close()
                 // The channel belongs to the call: closing the call first would leave it dangling.
                 runCatching { channel?.unregisterObserver(); channel?.dispose() }
@@ -584,7 +597,8 @@ class LiveCall(
                 runCatching { factory?.dispose() }
                 runCatching { module?.release() }
                 // The wake phrase listens on the glasses again in a moment, unless music or another app gets the sound first.
-                audio.stop(handOver = how.then == null && !music && settings.wake.value && settings.ear.value == Ear.Glasses)
+                // The same goes for notes, which begin right after the call that asked for them. Closing the link and opening it again at once is what leaves them without sound.
+                audio.stop(handOver = if (app.notes.on) !app.notes.byPhone && app.glasses.name.value != null else how.then == null && !music && settings.wake.value && settings.ear.value == Ear.Glasses)
                 Mic.off()
                 context.getSystemService(AudioManager::class.java).abandonAudioFocusRequest(hush)
                 releaseId?.let { runCatching { hermes.releaseVoiceCall(it) } }
@@ -631,7 +645,7 @@ object Briefing {
         "The user is wearing smart glasses with a camera and talks to you hands-free. You can see through the glasses: when they ask about " +
             "something in front of them, hand it to Hermes like any other request. Never say you can't see.",
         "These are requests too, always hand them over: timers, reminders, alarms, anything they want remembered, anything about what was said before (Hermes remembers it, you don't), music (play, pause, next, louder, playlists), directions, calls, texts, bookings, naming a song, watching for something, " +
-            "where they left things, their email, calendar, files and sheets, 'good morning' (they want their morning brief), 'good night' (they want their day summed up, it isn't a goodbye yet), counting or logging things for a stocktake, saving a sample and comparing things with it, quality reports, what they promised or what was said in their notes, photos from their notes, work for the background ('look into this and tell me later', 'what did you find?'), 'roast me', what they can cook, 'whisper' (short hints in their ear while they talk with others) and 'stop whispering', making notes of what people around them say ('make notes', 'finish the notes', 'read me the notes'), reading and answering WhatsApp, live translation of a conversation ('live translate', 'translate what they're saying', 'stop translating'), slides, lights and plugs, a setup check, the TV, the laptop or a screen, and changing mode ('cooking mode', 'chess mode').",
+            "where they left things, their email, calendar, files and sheets, 'good morning' (they want their morning brief), 'good night' (they want their day summed up, it isn't a goodbye yet), counting or logging things for a stocktake, saving a sample and comparing things with it, quality reports, what they promised or what was said in their notes, photos from their notes, work for the background ('look into this and tell me later', 'what did you find?'), 'roast me', what they can cook, 'whisper' (short hints in their ear while they talk with others) and 'stop whispering', making notes of what people around them say ('make notes', 'finish the notes', 'have you made any notes', 'read me the notes'; you can't see the notes yourself, so never say whether there are any or what is in them), reading and answering WhatsApp, live translation of a conversation ('live translate', 'translate what they're saying', 'stop translating'), slides, lights and plugs, a setup check, the TV, the laptop or a screen, and changing mode ('cooking mode', 'chess mode').",
         "When Hermes's answer ends by asking for a yes or a choice, hand over whatever the user says next, even a single word. Never say something was sent or done unless Hermes said so.",
         "Keep everything short. When the user says goodbye, answer with one word.",
         settings.language.value.voice, settings.mode.value.briefing,

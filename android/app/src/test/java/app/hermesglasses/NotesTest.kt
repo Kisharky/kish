@@ -8,6 +8,12 @@ import org.junit.Test
 import java.time.ZoneOffset
 
 class NotesTest {
+    @Test fun `the notes end however it is said`() {
+        for (s in listOf("Notes, finish notes", "finish note", "Okay, I think finish the notes now", "stop the notes stop", "ನೋಟ್ಸ್ ಫಿನಿಶ್ ಮಾಡು", "ನೋಟ್ಸ್, ನೋಟ್ಸ್ ಸಾಕು", "notes are done")) assertTrue(s, NoteWords.ends(s))
+        for (s in listOf("don't stop the notes", "when will the notes be done?", "make notes", "stop", "remind me to finish the notes for the meeting with everybody by next Friday morning", "tell me when the notes are done")) assertFalse(s, NoteWords.ends(s))
+        for (s in listOf("Have you made any notes current, just now", "did you take notes", "are you making notes", "are there any notes")) assertEquals(s, NoteAct.Still, (Skills.parse(s) as? Skill.Notes)?.act)
+    }
+
     private fun all(want: Skill, vararg said: String) = said.forEach { assertEquals(it, want, Skills.parse(it)) }
     private val n = Note("a1", 1_798_286_400_000, 754, Note.State.Done)
 

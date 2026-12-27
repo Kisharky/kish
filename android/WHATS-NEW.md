@@ -1,3 +1,7 @@
+- Notes keep their microphone when the conversation that started them ends. Before, the glasses could go silent at that moment and nothing was written down. A double note tells you they're really listening, Home shows whether anything is heard, and if nothing comes from the glasses, the phone's microphone takes over
+- A sound when Kish hears "Hey Kish": two soft notes up, and you can talk right away. The same two notes down when it stops listening, also when it stops by itself because it was quiet for a while
+- "Finish notes" works however you say it, such as "notes, finish notes". What you say to Kish itself stays out of the notes, and "have you made any notes?" gets a true answer
+- Hands-free turns on by itself when your glasses connect. Turn it off while you wear them and it stays off until they connect again. You can switch this off in Devices, under Hands-free
 - "Hey Kish" has a listener of its own now. It answers sooner, hears you better over noise and from further away, and if it misses you, saying it again gets through more easily. Names that sound like it wake it much less often
 - Teach it your voice: in Devices, under Hands-free, tap Teach it your voice and say "Hey Kish" five times. Other people wake it much less often after that. It isn't a lock
 - Quality checks: look at the approved piece and say "save this as R26-003". Later, "compare this with R26-003" tells you what's different and what to measure by hand. "Make the quality report" makes a Word file with the photos for the supplier

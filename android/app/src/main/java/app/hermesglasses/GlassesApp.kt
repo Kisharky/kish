@@ -121,5 +121,7 @@ class GlassesApp : Application() {
         super.onCreate()
         runCatching { Wearables.initialize(this).onFailure { error, _ -> Diag.log("glasses SDK didn't start: $error") } }
         GlassesCamera.init(this)
+        Chime.open(this)
+        Arrival(this).watch(scope)
     }
 }
