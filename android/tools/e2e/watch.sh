@@ -64,10 +64,10 @@ $W logcat -c
 $W shell am start -n $pkg/$pkg.watch.TestPhoneActivity >/dev/null; sleep 2
 $W shell am start -W -n $pkg/$pkg.watch.MainActivity >/dev/null; sleep 4
 # A simulated watch sometimes starts without a network. Then nothing after this could work.
-for _ in 1 2 3; do
+for _ in 1 2 3 4 5; do
   waitlog "watch button: Hello" 15 && break
   say "no hello yet: $($W shell ip -4 addr show 2>&1 | grep -o "inet [0-9./]*" | tr '\n' ' ') $($P shell cat /proc/net/tcp6 /proc/net/tcp 2>/dev/null | grep -c ":225C 0")"
-  $W shell am force-stop $pkg; $W shell svc wifi disable; sleep 3; $W shell svc wifi enable; sleep 10
+  $W shell am force-stop $pkg; $W shell svc wifi disable; sleep 3; $W shell svc wifi enable; $W shell cmd connectivity airplane-mode enable; sleep 3; $W shell cmd connectivity airplane-mode disable; $W shell svc data enable; sleep 12
   $W shell am start -n $pkg/$pkg.watch.TestPhoneActivity >/dev/null; sleep 2; $W shell am start -W -n $pkg/$pkg.watch.MainActivity >/dev/null
 done
 waitlog "watch button: Hello" 5 && pass "the watch says hello" || { fail "no hello from the watch"; shot no-hello; say "SOMETHING FAILED"; exit 0; }
@@ -164,7 +164,13 @@ $W shell input keyevent KEYCODE_HOME; sleep 2; n=$(logs | grep -c "watch button:
 for _ in $(seq 30); do [ "$(logs | grep -o "phase: [A-Za-z]*" | tail -1)" = "phase: Ready" ] && break; sleep 1; done
 $W shell input keyevent KEYCODE_HOME; sleep 2; quiet "Text the landlord that rent is two days late"; for s in $(seq 20); do $W shell dumpsys notification --noredact | grep -q "Text Ravi Landlord?" && break; sleep 1; done
 [ "$s" -lt 20 ] && pass "a text that waits for a yes comes to the watch as a notification, after $s s" || { fail "no notification about the text"; logs | tail -15; $W logcat -d | grep -i "froz\|freez\|hermesglasses" | tail -40 | cut -c1-200; }
-sleep 1; shot 9g-notified; for _ in 1 2 3; do $W shell input swipe 227 430 227 90 200; sleep 2; xy=$(at "Text Ravi Landlord?"); [ -n "$xy" ] && [ "$xy" != None ] && break; $W shell input keyevent KEYCODE_HOME; sleep 2; done; shot 9h-notifications # a slow watch sometimes misses the swipe
+sleep 1; shot 9g-notified
+# A slow watch sometimes misses the swipe, or takes a while before its list can be read.
+for _ in 1 2 3 4 5 6; do
+  $W shell input swipe 227 430 227 90 200
+  for _ in 1 2 3; do sleep 2; xy=$(at "Text Ravi Landlord?"); [ -n "$xy" ] && [ "$xy" != None ] && break 2; done
+  $W shell input keyevent KEYCODE_HOME; sleep 2
+done; shot 9h-notifications
 tap "Text Ravi Landlord?"; sleep 2; shot 9i-notification; press Cancel No "Cancel in a notification reaches the phone"; $W shell input keyevent KEYCODE_HOME; sleep 1; home
 quiet "Set a timer for twenty seconds"; sees "Timer set for 20 seconds" "timer from the watch" 15; $W shell input keyevent KEYCODE_BACK; sleep 1; shot 10-home-timer
 $W shell input swipe 227 350 227 80 300; sleep 1; shot 10b-timer
