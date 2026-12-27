@@ -1,3 +1,4 @@
+- "Hey Kish" is set off less often by other people talking, by music and by television. It was taught with hours of real recordings this time
 - Notes keep their microphone when the conversation that started them ends. Before, the glasses could go silent at that moment and nothing was written down. A double note tells you they're really listening, Home shows whether anything is heard, and if nothing comes from the glasses, the phone's microphone takes over
 - A sound when Kish hears "Hey Kish": two soft notes up, and you can talk right away. The same two notes down when it stops listening, also when it stops by itself because it was quiet for a while
 - "Finish notes" works however you say it, such as "notes, finish notes". What you say to Kish itself stays out of the notes, and "have you made any notes?" gets a true answer

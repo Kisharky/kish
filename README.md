@@ -256,7 +256,8 @@ An assistant in your glasses has to work with the phone in your pocket and nobod
   it. Kish checks the sound itself, opens the link again if it has to, and otherwise carries on with the phone's.
 - **Hearing its own name.** "Hey Kish" has a small model of its own, [taught here](android/tools/wake) on thousands of made-up voices, plus everything that sounds a bit like it. In 320 noisy
   rooms that it had never heard, it woke on the first try 92 times out of 100, where the speech model before it managed 77. A second try right after gets through more easily. It all
-  happens on the phone, with nothing sent anywhere. The voices were computer-made, so your room and your television are the real test.
+  happens on the phone, with nothing sent anywhere. It was also taught what to ignore with hours of real
+  people talking, music and noise. The "Hey Kish" voices are computer-made, so your own voice is the real test.
 - **No waiting for the line.** A voice call takes a few seconds to open. Kish records from the beep on and plays that to the voice first, so you
   can ask straight away.
 

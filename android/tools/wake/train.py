@@ -17,7 +17,7 @@ names=sys.argv[1:] ; P,N,Hd=[],[],[]
 for n in ("pos_a","pos_b","pos_e"):
     p,q=split(*load(n)[:2],True,3); P.append(p); N.append(q)
 for n in [n for n in ("hard_a","hard_b","hard_e","hard_k","hard_k") if os.path.exists(f"t/{n}.f.pkl")]: Hd.append(split(*load(n)[:2],False,14)[1])
-for n in ("neg_a","neg_b","neg_n"): N.append(split(*load(n)[:2],False,40)[1])
+for n in ("neg_a","neg_b","neg_n"): N.append(split(*load(n)[:2],False,14)[1])
 for f in sorted(os.listdir("t")):
     if f.startswith("real_"): N.append(np.load("t/"+f))
 P,N,Hd=map(np.concatenate,(P,N,Hd)); print("positive",len(P),"hard",len(Hd),"other",len(N),flush=True)
@@ -41,7 +41,7 @@ for i in range(STEPS):
     a=P[rng.integers(len(P),size=256)].astype(np.float32)
     if i>1500: h=mine(Hd,192); n=mine(N,192); h=np.concatenate([h,Hd[rng.integers(len(Hd),size=64)].astype(np.float32)]); n=np.concatenate([n,N[rng.integers(len(N),size=192)].astype(np.float32)])
     else: h=Hd[rng.integers(len(Hd),size=256)].astype(np.float32); n=N[rng.integers(len(N),size=384)].astype(np.float32)
-    x=np.concatenate([a,h,n]); y=np.r_[np.ones(len(a)),np.zeros(len(h)+len(n))]; w=np.r_[np.ones(len(a)),np.full(len(h),1.5),np.full(len(n),2.)]
+    x=np.concatenate([a,h,n]); y=np.r_[np.ones(len(a)),np.zeros(len(h)+len(n))]; w=np.r_[np.ones(len(a)),np.full(len(h),1.5),np.full(len(n),2.5)]
     key,k=jax.random.split(key); p,s,l=step(p,s,x,y,w,k)
     if i%1500==0: print(i,round(float(l),4),round(time.time()-t0),"s",flush=True)
 p={k:np.asarray(v,np.float32) for k,v in p.items()}; np.savez("model.npz",mu=mu,sd=sd,W=W,**p)
