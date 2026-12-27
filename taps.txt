@@ -1,0 +1,431 @@
+PASS Get started opens the name page
+PASS the arrow goes back
+PASS Continue waits for a name
+PASS the phone's Back puts the keyboard away and stays on the page
+PASS Continue opens the sign-in page
+PASS the phone's Back goes back one page
+PASS a wrong address can be cancelled
+PASS Cancel stops waiting
+PASS the browser opens
+PASS a refused sign-in is explained
+PASS Back to the app returns to Kish
+PASS signed in
+PASS the help opens the guide
+PASS saying no to Nearby devices is explained
+PASS without Meta's app it says so
+PASS the old warning is gone
+PASS last page
+PASS Home greets by name
+PASS a warning can be closed
+PASS Modes opens from Home
+PASS Back returns to Home
+PASS Devices opens from Home
+PASS Back returns to Home
+PASS tab Modes
+PASS tab Memory
+PASS tab Devices
+PASS tab AI
+PASS tab Home
+PASS a warning shows
+PASS the button to talk is still there, in sight
+PASS also with text at 1.3
+PASS also with text at 1.0
+PASS the warning can be closed
+PASS Talk connects
+PASS an answer comes back during the call
+PASS a second call isn't offered during one
+PASS Stop ends the call
+PASS a call that fails says why, in sight
+PASS the message can be dismissed
+PASS mode Translator
+PASS mode Game
+PASS mode Cooking
+PASS mode Interview practice
+PASS mode Workout
+PASS mode Tour guide
+PASS mode Coding
+PASS mode Focus
+PASS mode Assistant
+PASS pressing the current mode changes nothing
+PASS Save waits for a change
+PASS the name is saved
+PASS Remember saves
+PASS Hermes got it
+PASS the list shows it
+PASS search narrows the list
+PASS no match says so
+PASS editing opens
+PASS Cancel leaves it
+PASS a correction reaches Hermes
+PASS forgetting asks first
+PASS Keep it keeps it
+PASS Forget it forgets it
+PASS hands-free on: rests without glasses
+PASS waiting with the phone's mic
+PASS wake phrase Hey Hermes
+PASS wake phrase Hey Computer
+PASS wake phrase Hey Jarvis
+PASS wake phrase Hey Kish
+PASS hands-free is off
+PASS glasses that connect turn it on
+PASS a moment without Bluetooth doesn't count
+PASS and not when that's switched off
+PASS by hand it still works
+PASS teaching starts
+PASS five times is enough
+PASS and nothing woke meanwhile
+PASS the page says so
+PASS that voice wakes it
+PASS with a sound at once
+PASS and it waits again
+PASS and a sound when it stops
+PASS cancelling keeps what it knew
+PASS forgetting asks nothing and is done
+PASS the notification has Talk
+PASS Talk in the notification connects
+PASS then it has Hang up
+PASS Hang up goes back to waiting
+PASS and Turn off
+PASS Turn off turns hands-free off
+PASS the switch shows it's off
+PASS and it can be switched on again
+PASS hands-free off stops the microphone
+PASS back to the glasses' mic
+PASS Home says it isn't listening
+PASS Home turns it on: rests without glasses
+PASS Home switches to the phone's mic
+PASS the brain opens Memory
+PASS off again
+PASS the glasses' mic again
+PASS Android asks about running in the background
+PASS the question goes away once allowed
+PASS Kish isn't started again
+PASS still on Devices
+PASS it says what to fix
+PASS Hermes and the voice are fine
+PASS no glasses is explained
+PASS music and maps need the phone's setting
+PASS its button opens that
+PASS it looks again by itself afterwards
+PASS the apps are found too
+PASS Hands-free can be switched on from there
+PASS and off again
+PASS Check again looks once more
+PASS Hermes was told to ask first
+PASS reading isn't in that
+PASS they're listed
+PASS Connectors opens the page in the browser
+PASS no watch is explained
+PASS the phone's setting opens
+PASS Kish notices it was allowed
+PASS the phone's setting for the next turn opens
+PASS Kish notices the next turn is allowed
+PASS Kish reads the next turn
+PASS calls and texts are asked for
+PASS calls and texts allowed
+PASS the token is saved
+PASS the token is removed
+PASS looking for updates answers
+PASS a wrong code is explained
+PASS pairs with the laptop
+PASS forgetting asks first
+PASS the laptop is forgotten
+PASS pairs again
+PASS and again over the old one
+PASS console on HDMI 1
+PASS console on HDMI 2
+PASS console on HDMI 3
+PASS console on HDMI 4
+PASS tapping it again clears it
+PASS the TV shows its code
+PASS Cancel puts the page back
+PASS a wrong code is explained
+PASS pairs with the TV
+PASS TV button Power
+PASS TV button Home
+PASS TV button Play or pause
+PASS TV button Volume down
+PASS TV button Volume up
+PASS pairing again shows a new code
+PASS Cancel keeps the old pairing
+PASS the voice model shows
+PASS its models show
+PASS a model is chosen
+PASS a model of another account
+PASS back to Hermes's own
+PASS language English
+PASS language Kannada
+PASS language Hindi + English
+PASS language Whatever I speak
+PASS language Bengaluru mix (Kannada + English)
+PASS the music plays
+PASS asked to pause
+PASS it pauses
+PASS asked to resume
+PASS it resumes
+PASS asked for the next song
+PASS it skips
+PASS asked for the song before
+PASS it goes back
+PASS Hermes can skip too
+PASS Hermes's skip arrives
+PASS louder
+PASS quieter
+PASS Spotify's own things say it isn't connected
+PASS music stops when a call starts
+PASS next, said in a call
+PASS music is back after it, one song on
+PASS pause, said in a call
+PASS a paused song stays paused after the call
+PASS any Kannada song
+PASS Hermes can start one too
+PASS the address is copied
+PASS Connect waits for a Client ID
+PASS Spotify's page opens
+PASS Kish waits
+PASS Cancel stops it
+PASS a refusal is explained
+PASS Back to the app returns to Kish
+PASS Spotify is connected
+PASS only Kish could use the code
+PASS a song
+PASS a song: PUT /v1/me/player/play  spotify:album:b spotify:track:k
+PASS a playlist of theirs, shuffled
+PASS a playlist of theirs, shuffled: /v1/me/player/shuffle true
+PASS a playlist of theirs, shuffled: PUT /v1/me/player/play  spotify:playlist:g
+PASS a kind of music
+PASS a kind of music: spotify:playlist:l
+PASS any Kannada song, in loose Kannada
+PASS any Kannada song, in loose Kannada: kannada songs
+PASS any Kannada song, in loose Kannada: PUT /v1/me/player/play
+PASS a mood
+PASS a mood: PUT /v1/me/player/play
+PASS a mood: /v1/me/player/queue spotify:track:n
+PASS just music, with nothing to resume
+PASS just music, with nothing to resume: GET /v1/me/tracks
+PASS just music, with nothing to resume: PUT /v1/me/player/play  spotify:album:b spotify:track:n
+PASS queue
+PASS queue: /v1/me/player/queue spotify:track:n
+PASS like
+PASS like: PUT /v1/me/library spotify:track:k
+PASS what's playing
+PASS add to a playlist
+PASS add to a playlist: POST /v1/playlists/g/items
+PASS which playlist
+PASS disconnecting asks first
+PASS disconnected
+PASS a timer in Kannada
+PASS time left on it
+PASS no timer after cancelling
+PASS an ambulance
+PASS ಅಮ್ಮಂಗೆ ಫೋನ್ ಮಾಡು asks before calling Amma
+PASS ammange call maadu asks before calling Amma
+PASS ಕಿರಣ್‌ಗೆ ಕಾಲ್ ಮಾಡು asks before calling Kiran Kumar
+PASS nobody was called
+PASS a text asks first
+PASS Change asks again
+PASS Send sends it, once
+PASS WhatsApp is honest
+PASS a question that needs eyes takes a photo
+PASS one photo was taken
+PASS the eye button on the watch takes a photo
+PASS a mode picked on the watch
+PASS a trailer
+PASS a video page opens
+PASS directions
+PASS a map opens
+PASS Google Maps guides, and Kish reads it
+PASS the next turn
+PASS how long left
+PASS stopping
+PASS Google Maps really stops
+PASS tomorrow
+PASS the same in Kannada
+PASS the main chat passes it on
+PASS an email asks first, with its exact words
+PASS nothing was sent yet
+PASS Change asks again with the new words
+PASS still nothing sent
+PASS Send sends exactly that, once
+PASS and says so
+PASS deleting names the event
+PASS Cancel leaves it
+PASS good morning
+PASS nothing from the apps reaches the chat that can use the web
+PASS by voice it's read out first
+PASS and goes after a spoken yes
+PASS a spoken no stops it
+PASS count these
+PASS a correction
+PASS ಎಣಿಸು counts too
+PASS undo
+PASS the list is in Memory
+PASS sharing opens the phone's own list of apps
+PASS the sheet asks first and shows the rows
+PASS then they're added
+PASS sharing by voice
+PASS leaves a notification
+PASS a line can be removed
+PASS starting over asks first
+PASS the list is empty
+PASS nothing to compare with yet
+PASS a sample is saved
+PASS another one isn't guessed
+PASS the difference is told
+PASS ಕನ್ನಡ counts too
+PASS the report by voice
+PASS leaves a notification
+PASS the check opens
+PASS it can be sent anywhere
+PASS with both photos and what's different
+PASS deleting asks first
+PASS deleting asks first
+PASS the sample is gone
+PASS nothing yet
+PASS it doesn't keep you waiting
+PASS asked too early
+PASS Memory shows it
+PASS the watch gets the result
+PASS so does the phone
+PASS asked for it again
+PASS all of it is there
+PASS and can go
+PASS good night
+PASS roast me
+PASS with a photo
+PASS what to cook
+PASS no notes yet
+PASS nothing to finish
+PASS the page says so
+PASS the microphone is on without hands-free
+PASS Home says that something is heard
+PASS Home shows that notes are being made
+PASS the watch knows
+PASS so does the notification
+PASS asked whether it still does
+PASS a photo goes into the notes, after the first page
+PASS and the microphone goes on
+PASS Home counts it
+PASS Home is itself again
+PASS the microphone is off again
+PASS Hermes got the sound
+PASS a whole sound file, and not silence
+PASS the watch gets the notes
+PASS so does the phone
+PASS read out
+PASS what did my boss say
+PASS the apps get the notes themselves
+PASS the main chat knows about them, once
+PASS what was promised
+PASS who said what
+PASS only from the notes
+PASS a photo from the notes is found
+PASS and shown on the phone
+PASS they open
+PASS the photo is there, with what is on it
+PASS with every word
+PASS the sound can be played
+PASS and stopped
+PASS the document can be sent anywhere
+PASS and has the photo between the words
+PASS sharing opens the phone's own list
+PASS the watch's button starts them
+PASS and finishes them
+PASS those are written down too
+PASS a moment is nothing
+PASS deleting asks first
+PASS one of them is gone
+PASS deleting asks first
+PASS they're gone
+PASS never in a real interview
+PASS nothing to stop
+PASS it starts with the notes
+PASS notes are being made
+PASS Home says so
+PASS the hint gets to the watch
+PASS and to Home
+PASS Hermes knows what it's about and what was said
+PASS the same isn't said twice
+PASS hush keeps the notes going
+PASS whispering again
+PASS the end of it is the end of the notes
+PASS the button starts both
+PASS and stops the hints only
+PASS the notes are gone
+PASS it says what to allow
+PASS the phone's own setting opens
+PASS Kish notices
+PASS Only when I ask
+PASS From groups too
+PASS From people
+PASS nothing yet
+PASS messages arrive
+PASS not read out without glasses
+PASS read when asked
+PASS only once
+PASS the answer is shown first
+PASS and not sent yet
+PASS a no sends nothing
+PASS a yes sends exactly that
+PASS and only once
+PASS a group, with who said it
+PASS what one person said
+PASS someone who didn't write is a question for Hermes
+PASS what others write stays out of the main chat
+PASS Home shows the translation
+PASS the watch knows
+PASS and it ends
+PASS the watch's button starts and stops it
+PASS Next slide: Next
+PASS ಹಿಂದಿನ ಸ್ಲೈಡ್: Back
+PASS Start the presentation: Start
+PASS End the slideshow: End
+PASS the watch's button moves them too
+PASS the watch knows there's a laptop
+PASS no lights yet
+PASS a light on the Wi-Fi is found
+PASS it has its new name
+PASS Turn off the bedroom light
+PASS ಲೈಟ್ ಆನ್ ಮಾಡು
+PASS Dim the bedroom lamp to 30 percent
+PASS a wrong token is explained
+PASS Home Assistant connects
+PASS a plug by its own name
+PASS it's told
+PASS forgetting asks first
+PASS they're gone
+PASS Kish notices
+PASS a notification says what to do
+PASS it goes away once Kish is open
+PASS the reminder is listed
+PASS it can be deleted
+PASS remembering starts and sees something
+PASS and stops
+PASS one thing seen can be forgotten
+PASS clearing asks first
+PASS everything seen is cleared
+PASS Test photo shows the photo
+PASS and the picture itself
+PASS the watch's talk button can be switched off and on again
+PASS the test arrives
+PASS a newer version is offered for the watch
+PASS the whole update reaches the watch undamaged
+PASS and isn't offered again
+PASS Reconnect connects
+PASS signing out asks first
+PASS and forgets it was asked
+PASS every button on Home was pressed
+PASS every button on Modes was pressed
+PASS every button on Memory was pressed
+PASS every button on Devices was pressed
+PASS every button on AI was pressed
+PASS signed out
+PASS signing in again goes straight to Home
+PASS the keyboard opens for every field
+PASS no field hides behind it
+PASS Back only puts it away
+PASS buttons put it away
+PASS what's typed stays as typed
+PASS no crashes
+PASS Kish never hung
+430 of 430 checks passed. ALL PASSED

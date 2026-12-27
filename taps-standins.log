@@ -1,0 +1,176 @@
+1798345631.2 up
+1798345742.6 sign-in page
+1798345753.0 sign-in page
+1798345755.8 hermes token hermes-code
+1798345829.6 call refused
+1798345874.0 call opened
+1798345875.4 asked What's the capital of Karnataka? {}
+1798345877.4 call: What's the capital of Karnataka? -> Stand-in answer 1.
+1798345883.6 call released
+1798345886.1 call refused
+1798345997.0 asked Save this to your memory about me, using your memory tool: I cycle to work {}
+1798346029.1 memory PUT memory:3 Learning chess endings
+1798346034.4 memory DELETE memory:3 
+1798346234.0 call opened
+1798346239.6 call released
+1798346267.6 call opened
+1798346271.2 call released
+1798346448.5 settings changed
+1798346728.0 pc: wrong code
+1798346737.9 pc {"do":"hello"}
+1798346751.2 pc {"do":"hello"}
+1798346759.7 pc {"do":"hello"}
+1798346782.7 tv shows a code
+1798346783.2 tv connection over: 6467 ZeroReturnError
+1798346785.6 tv shows a code
+1798346792.6 tv shows a code
+1798346797.9 tv connection over: 6467 SysCallError
+1798346798.3 tv paired True
+1798346800.2 tv ping answered
+1798346801.0 tv key 26
+1798346801.5 tv key 3
+1798346802.3 tv key 85
+1798346803.0 tv key 25
+1798346803.8 tv key 24
+1798346814.2 tv shows a code
+1798346814.6 tv connection over: 6467 ZeroReturnError
+1798346864.7 asked skip the song for me, will you  [On the phone since your last answer: 4:47 AM "pause the m {}
+1798346894.4 call opened
+1798346899.5 call released
+1798346900.5 call: next song -> Next one.
+1798346903.6 call opened
+1798346908.1 call released
+1798346909.1 call: pause the music -> Paused.
+1798346920.6 asked I feel like hearing Rajkumar tonight  [On the phone since your last answer: 4:47 AM "turn  {}
+1798346988.7 spotify consent 0123456789abcdef0123456789abcdef http://127.0.0.1:43827/spotify/callback
+1798346995.4 spotify consent 0123456789abcdef0123456789abcdef http://127.0.0.1:43827/spotify/callback
+1798347003.7 spotify consent 0123456789abcdef0123456789abcdef http://127.0.0.1:43827/spotify/callback
+1798347015.8 spotify token True
+1798347016.3 spotify GET /v1/me/player/devices   
+1798347047.2 spotify GET /v1/search kesariya  
+1798347047.2 spotify GET /v1/me/playlists   
+1798347047.2 spotify GET /v1/me/player/devices   
+1798347047.2 spotify PUT /v1/me/player/play  spotify:album:b spotify:track:k
+1798347048.0 spotify GET /v1/me/player/devices   
+1798347048.0 spotify PUT /v1/me/player/shuffle true  
+1798347048.0 spotify PUT /v1/me/player/play  spotify:playlist:g 
+1798347048.0 spotify PUT /v1/me/player/shuffle true  
+1798347048.8 spotify GET /v1/search lofi songs  
+1798347048.8 spotify GET /v1/me/player/devices   
+1798347048.8 spotify PUT /v1/me/player/play  spotify:playlist:l 
+1798347049.6 spotify GET /v1/search kannada songs  
+1798347049.6 spotify GET /v1/me/player/devices   
+1798347049.6 spotify PUT /v1/me/player/play  spotify:album:b spotify:track:k
+1798347050.4 asked play something calm for studying  [On the phone since your last answer: 4:50 AM "play Kesa {}
+1798347050.4 spotify GET /v1/search Kesariya Pritam  
+1798347050.4 spotify GET /v1/search Naatu Naatu Rahul Sipligunj  
+1798347050.4 spotify GET /v1/me/player/devices   
+1798347050.4 spotify PUT /v1/me/player/play  spotify:album:b spotify:track:k
+1798347050.5 spotify POST /v1/me/player/queue spotify:track:n  
+1798347051.2 spotify GET /v1/me/player/devices   
+1798347051.2 spotify PUT /v1/me/player/play   
+1798347051.2 spotify GET /v1/me/tracks   
+1798347051.2 spotify PUT /v1/me/player/play  spotify:album:b spotify:track:n
+1798347052.0 spotify GET /v1/search naatu naatu  
+1798347052.0 spotify POST /v1/me/player/queue spotify:track:n  
+1798347052.8 spotify GET /v1/me/player   
+1798347052.8 spotify PUT /v1/me/library spotify:track:k  
+1798347053.6 spotify GET /v1/me/player   
+1798347054.4 spotify GET /v1/me/player   
+1798347054.4 spotify POST /v1/playlists/g/items   
+1798347069.5 asked ಅಮ್ಮಂಗೆ ಮೆಸೇಜ್ ಕಳಿಸು, ಲೇಟ್ ಆಗುತ್ತೆ ಅಂತ  [On the phone since your last answer: 4:50 AM "pla {}
+1798347070.3 asked ಅಮ್ಮಂಗೆ ಮೆಸೇಜ್ ಕಳಿಸು, ಲೇಟ್ ಆಗುತ್ತೆ ಅಂತ {}
+1798347077.0 asked is this vegetarian? {}
+1798347077.2 asked is this vegetarian? {}
+1798347078.0 asked What am I looking at? {}
+1798347121.3 asked in the apps What's on tomorrow?
+1798347121.9 asked in the apps ನಾಳೆ ಏನಿದೆ?
+1798347122.7 asked Is there anything new from Dana  [On the phone since your last answer: 4:51 AM "play the K {}
+1798347122.8 asked in the apps Is there anything new from Dana
+1798347123.5 asked in the apps Email Priya that I'm running late
+1798347124.3 asked in the apps Do it again with this change: say ten minutes
+1798347124.7 app did ["connectors__gmail__SEND_EMAIL", {"recipient_email": "priya@example.com", "subject": "Late", "body": "I'm running ten minutes late."}]
+1798347125.1 asked in the apps Cancel my dentist appointment
+1798347127.4 asked in the apps Cancel my dentist appointment
+1798347128.2 asked Good morning  [On the phone since your last answer: 4:52 AM "Is there anything new from Da {}
+1798347128.2 asked in the apps Good morning
+1798347152.2 call opened
+1798347153.3 asked in the apps Email Priya that I'm running late
+1798347155.3 call: Email Priya that I'm running late -> Email to priya@example.com. Subject: Late. "I'm running late." Shall I send it?
+1798347156.1 app did ["connectors__gmail__SEND_EMAIL", {"recipient_email": "priya@example.com", "subject": "Late", "body": "I'm running late."}]
+1798347158.1 call: Yes, send it -> Sent to Priya.
+1798347158.9 asked in the apps Email Priya that I'm running late
+1798347161.0 call: Email Priya that I'm running late -> Email to priya@example.com. Subject: Late. "I'm running late." Shall I send it?
+1798347163.7 call: No -> Okay, I won't.
+1798347165.6 call released
+1798347166.2 asked Count these  [On the phone since your last answer: 4:52 AM "Good morning": Their connected {}
+1798347168.4 asked ಇದನ್ನ ಎಣಿಸು  [On the phone since your last answer: 4:52 AM "Count these": 12 × Cable ties  {}
+1798347202.3 asked in the apps Put the stocktake in my Google Sheet
+1798347203.1 app did ["connectors__googlesheets__VALUES_APPEND", {"spreadsheetId": "sheet12345", "values": [["2026-12-27 04:52", "Cable ties 200 mm", "14", "CT-200", ""]]}]
+1798347229.5 asked Count these  [On the phone since your last answer: 4:52 AM "ಇದನ್ನ ಎಣಿಸು": 12 × Cable ties  {}
+1798347234.3 asked [The user keeps this as an approved sample for later quality checks. In one or two short s {}
+1798347236.4 asked [The photo has two pictures side by side. Left: the approved sample R26-003 (A navy polo s {}
+1798347237.6 asked [The photo has two pictures side by side. Left: the approved sample R26-003 (A navy polo s {}
+1798347472.1 asked What did you find?  [On the phone since your last answer: 4:53 AM "Count these": 12 × Cabl {}
+1798347473.3 asked find the best polo suppliers {}
+1798347541.6 asked Good night  [On the phone since your last answer: 4:57 AM "Find the best polo suppliers an {}
+1798347541.6 asked in the apps Good night
+1798347542.6 asked Roast me  [On the phone since your last answer: 4:59 AM "Good night": Their connected apps {}
+1798347543.4 asked What can I cook with this? {}
+1798347637.6 written down audio/mp4 195006
+1798347637.7 written down audio/mp4 37170
+1798347638.5 asked Photo 1, Sun 27 Dec, 4:59 AM {}
+1798347638.5 asked Notes, Sun 27 Dec, 4:59 AM {}
+1798347641.5 asked in the apps Put the notes in a Google Doc
+1798347642.2 asked What is a stocktake?  [On the phone since your last answer: 5:00 AM "Notes of a conversati {}
+1798347644.8 asked What did they say about the stocktake?  [Answer only from these notes of conversations the {}
+1798347724.2 written down audio/mp4 26559
+1798347724.9 asked Notes, Sun 27 Dec, 5:01 AM {}
+1798347807.2 written down audio/mp4 17249
+1798347811.2 asked So the stocktake is on Friday at nine. Please count aisle four by Thursday. {}
+1798347812.1 written down audio/mp4 17249
+1798347815.7 asked So the stocktake is on Friday at nine. Please count aisle four by Thursday. {}
+1798347817.2 written down audio/mp4 17633
+1798347820.7 asked So the stocktake is on Friday at nine. Please count aisle four by Thursday. {}
+1798347822.2 written down audio/mp4 17633
+1798347825.7 asked So the stocktake is on Friday at nine. Please count aisle four by Thursday. {}
+1798347827.1 written down audio/mp4 17249
+1798347830.6 asked So the stocktake is on Friday at nine. Please count aisle four by Thursday. {}
+1798347832.2 written down audio/mp4 17633
+1798347835.8 asked So the stocktake is on Friday at nine. Please count aisle four by Thursday. {}
+1798347837.2 written down audio/mp4 17633
+1798347840.8 asked So the stocktake is on Friday at nine. Please count aisle four by Thursday. {}
+1798347842.2 written down audio/mp4 17633
+1798347845.7 asked So the stocktake is on Friday at nine. Please count aisle four by Thursday. {}
+1798347847.1 written down audio/mp4 17249
+1798347850.7 asked So the stocktake is on Friday at nine. Please count aisle four by Thursday. {}
+1798347852.2 written down audio/mp4 16865
+1798347855.7 asked So the stocktake is on Friday at nine. Please count aisle four by Thursday. {}
+1798347857.2 written down audio/mp4 17633
+1798347860.7 asked So the stocktake is on Friday at nine. Please count aisle four by Thursday. {}
+1798347862.1 written down audio/mp4 17249
+1798347865.7 asked So the stocktake is on Friday at nine. Please count aisle four by Thursday. {}
+1798347867.1 written down audio/mp4 17249
+1798347870.6 asked So the stocktake is on Friday at nine. Please count aisle four by Thursday. {}
+1798347872.1 written down audio/mp4 17249
+1798347876.8 written down audio/mp4 234990
+1798347877.5 asked Notes, Sun 27 Dec, 5:03 AM {}
+1798348116.6 asked What did Zoe say?  [On the phone since your last answer: 5:04 AM "Stop whispering": Finish {}
+1798348128.0 call opened
+1798348163.8 call released
+1798348167.0 call opened
+1798348171.2 call released
+1798348173.7 pc {"do":"slide","to":"Next"}
+1798348175.1 pc {"do":"slide","to":"Back"}
+1798348176.4 pc {"do":"slide","to":"Start"}
+1798348177.5 pc {"do":"slide","to":"End"}
+1798348178.8 pc {"do":"slide","to":"Next"}
+1798348229.4 light {"state": false}
+1798348230.2 light {"state": true}
+1798348231.0 light {"state": true, "dimming": 30}
+1798348250.4 home /api/services/homeassistant/turn_on {"entity_id":"switch.coffee"}
+1798348333.0 asked Remind me to stretch  [On the phone since your last answer: 5:09 AM "ಹಿಂದಿನ ಸ್ಲೈಡ್": Back  {}
+1798348362.1 asked [Automatic note from the user's smart glasses, to help them find things later. In at most  {}
+1798348367.4 asked remember where I put my keys {}
+1798348701.5 sign-in page
+1798348703.9 hermes token hermes-code
