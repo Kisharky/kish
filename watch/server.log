@@ -1,0 +1,3 @@
+127.0.0.1 - - [27/Dec/2026 04:41:26] "GET /latest/download/version.json HTTP/1.1" 200 -
+127.0.0.1 - - [27/Dec/2026 04:41:36] "GET /download/kish-2092/Kish-Watch.apk HTTP/1.1" 200 -
+127.0.0.1 - - [27/Dec/2026 04:42:00] "GET /download/kish-2092/Kish.apk HTTP/1.1" 200 -
